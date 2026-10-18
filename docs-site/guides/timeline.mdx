@@ -1,0 +1,36 @@
+---
+title: "Smart edit"
+description: "Cut connected clips on a multi-track timeline, let the AI edit, and export to MP4, Premiere or CapCut."
+---
+
+A **Smart edit** node is a timeline over the videos and audio connected to it. Add one from the Add node menu, connect clips (or let a script connect them), then click **Open smart edit**.
+
+<Frame>
+  <img src="/images/timeline.webp" alt="The smart edit editor: preview with picture-in-picture, text track, main track, overlay and audio tracks" />
+</Frame>
+
+## Tracks
+
+- Main track (magnetic): clips play back to back. Split, trim the edges, trim left or right of the playhead, reorder, delete, copy and paste.
+- Overlay tracks above it: picture-in-picture clips with scale, position and a circle mask, edited directly on the preview.
+- Audio tracks: music, voice-over, or audio detached from a video clip. Gain in dB, mute and hide per track.
+- Text tracks: **Add text** and **Add subtitle** with style presets, fonts from the font library and animations (fade in, spring up, blur in, zoom in, slide in, wipe in, pulse, wave). Text renders the same in preview and export.
+
+Change a clip's speed by rate or duration. **Add transition** between main-track clips: crossfade, dip to black or dip to white. Undo, redo, snapping and zoom work as in any editor.
+
+## AI edit
+
+Select the smart edit node on the canvas to open its AI edit panel. Describe the cut ("a tight 20 second trailer with the title at the start"), pick the ratio, resolution and length, and the AI Director reads the sources and writes the timeline for you. It can also add subtitles and transitions on request.
+
+The edit mode presets the task: **Default** (free-form), **Explainer video** (a narration voice and script text), **Batch ads** (product images and a reference video), **Talking video** (trims pauses, filler words and repeats from talking-head takes) and **Footage montage** (a beat-synced quick cut).
+
+## Export
+
+**Export** offers:
+
+| Target | Result |
+|---|---|
+| **Export to canvas** | A new final-cut video node, rendered by the **ComfyReel Timeline Render** node at 480P, 720P or 1080P. |
+| **Download** | The rendered MP4. |
+| **Export Premiere Project File** | A Premiere XML with the media packed alongside. |
+| **Export CapCut / Jianying Draft** | A CapCut draft with packed media. |

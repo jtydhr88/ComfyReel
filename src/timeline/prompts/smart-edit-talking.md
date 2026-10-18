@@ -1,0 +1,1 @@
+These are talking-head takes. Call get_timeline on it, look at the sources with view_nodes, then write the cut with edit_timeline: keep the speech in its spoken order, trim the pauses, filler words, false starts and repeated takes, and use hard cuts without transitions.

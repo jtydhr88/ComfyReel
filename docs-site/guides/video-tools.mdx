@@ -1,0 +1,56 @@
+---
+title: "Video tools"
+description: "The toolbar above a selected video: upscale, reshoot, extend, shot breakdown, trim, subtitle and object removal, matting, audio separation and the creative opening."
+---
+
+Select a video node to open its toolbar. Like the image tools, each tool writes its result into a new linked node. A tool that cannot be used on the current clip is disabled, and hovering it tells you why.
+
+<Frame>
+  <img src="/images/video-toolbar.webp" alt="The video toolbar above a selected clip" />
+</Frame>
+
+## Toolbar
+
+| Tool | Menu items | What it does |
+|---|---|---|
+| **Upscale** | | Creates an **Upscale** node; pick 1080p, 2K or 4K in its panel and press generate (4x-UltraSharp per frame, audio kept). Shown for videos up to 10 minutes. |
+| **Reshoot segment** | **Reshoot segment**, **Extend** | Reshoot up to five segments of 4.1 to 30 s picked on a filmstrip range bar (no segment picked reshoots the whole clip), or continue the shot from a 4 to 30 s reference range, optionally **Join with the original**. Both need a clip of at least 4 s and use MiniMax H3. |
+| **Shot breakdown** | **Shot breakdown**, **Trim**, **Crop frame**, **Motion capture** | See below. **Trim** keeps a time range (videos up to 10 minutes with a short side up to 1080 px), **Crop frame** crops the picture, **Motion capture** turns the video into a depth or body-pose control video at 480P or 720P (720P up to 30 s; videos up to 3 minutes; the choice is remembered). |
+| **Remove subtitles** | **Remove subtitles**, **Remove subtitles in area** | Cleans burned-in Chinese and English subtitles from the whole video (LTX 2.3 IC-LoRA). **Smart erase** asks you to confirm first; the area mode erases only inside boxes you draw. |
+| **Extract audio** | **Extract audio**, **Extract vocals**, **Extract background**, **Extract sound effects** | Splits into an audio track (`<name>_audio`) and a silent video (`<name>_silent`). Vocals, background and sound effects also create the silent video next to the separated audio (`<name>_vocals`, `<name>_background`, `<name>_SFX`). Sound effects take a description such as "dog barking" (SAM-Audio), optionally keeping the rest. Needs an audio track; vocal and sound-effect separation take videos up to 3 minutes. |
+| **Remove object** | **Video restyle**, **Remove object**, **Modify subject**, **Replace subject**, **Smart matting** | See below. |
+| **Creative Opening** | | A full-screen title-card editor, see below. |
+| Frame capture | **Capture current frame**, **Capture first frame**, **Capture last frame** | Saves a frame as a new image node (current frames are named `Screenshot mm:ss.mmm`). Repeated captures stack 30 px apart beside the source. |
+
+## Trim shortcuts
+
+**Trim** opens a range bar on the node; playback loops inside the range. ←/→ move the range by 0.1 s (Ctrl: 1 s), ↑/↓ shorten or extend its end, I and O set the in and out points at the playhead, Space plays, Enter confirms and Esc exits. Half-second snapping and the loop can be toggled on the bar, and holding Shift switches to precise mode. The bar lists these **Shortcuts**. The minimum length is 1 s.
+
+## Subjects: remove, modify, replace
+
+Mark the subjects on the first frame with **Click**, **Box** or **Brush** (up to 5 marks); they are tracked through the whole video with SAM 3.
+
+- **Remove object** erases only the marked subjects and fills in the background with LTX 2.3; every pixel outside the tracked mask is kept from the source.
+- **Modify subject** (describe the change for each mark) and **Replace subject** (upload a replacement image for each mark) use Wan 2.2 VACE, for clips up to 15 s.
+- **Video restyle** regenerates the video from up to 3 material images while keeping its motion: **Motion transfer** keeps only the motion, **Element swap** swaps elements in the scene. Uses Wan 2.2 VACE, clips up to 15 s.
+- **Smart matting** keeps a subject (**Auto**, **Describe** or **Click**) on a **Transparent** background (a WEBM with alpha, the default), **Green screen**, **Black**, a **Colour** or an **Image**.
+
+The AI Director can also remove an object you name; it is located with SAM 3 and removed the same way.
+
+## Shot breakdown
+
+**Shot breakdown** finds the cuts of a video in the browser, captures a keyframe per shot into a contact sheet, then asks the default agent to break the shots down by the dimensions you pick: **Shots**, **Motion** and **Music** (at least one). The result is a script node with a remakeable shot list. The **Shot breakdown** entry in the Add node menu does the same for a video file you upload.
+
+## Creative Opening
+
+Pick a frame of the video, design a title card on it (Qwen Image 2.1 edit), adjust color and filters, edit text layers, then animate it with MiniMax H3, optionally with a blend clip from the footage. Custom styles, motions and versions are saved for reuse.
+
+## Video node extras
+
+- The player bar plays, scrubs, mutes and captures the current frame.
+- **Replace media** swaps the file of a node.
+- A video with audio feeds the [smart edit](/guides/timeline) with its own sound.
+
+## Models
+
+Upscale, trim, crop and plain audio extraction use core nodes and `4x-UltraSharp.pth`. Reshoot and extend use MiniMax H3, subtitle and object removal LTX 2.3 (with SAM 3 masks for objects), subject modify / replace and restyle Wan 2.2 VACE, vocal and background separation the bundled **ComfyReel Stem Separation** node, sound-effect extraction the SAM-Audio node pack. See [Models](/guides/models#video).

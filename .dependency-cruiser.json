@@ -1,0 +1,50 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sverweij/dependency-cruiser/v18.5.0/src/schema/configuration.schema.json",
+  "forbidden": [
+    {
+      "name": "no-circular",
+      "severity": "error",
+      "from": {},
+      "to": { "circular": true, "dependencyTypesNot": ["type-only", "dynamic-import"], "viaOnly": { "dependencyTypesNot": ["type-only", "dynamic-import"] } }
+    },
+    {
+      "name": "platform-is-base",
+      "comment": "platform/ is the bottom layer: it may only import platform/ (and load locales)",
+      "severity": "error",
+      "from": { "path": "^src/platform/" },
+      "to": { "path": "^src/", "pathNot": "^src/(platform|locales)/" }
+    },
+    {
+      "name": "ui-primitives-are-generic",
+      "comment": "src/ui/ holds shared primitives: they may only import ui/, platform/ and styles/",
+      "severity": "error",
+      "from": { "path": "^src/ui/" },
+      "to": { "path": "^src/", "pathNot": "^src/(ui|platform|styles)/" }
+    },
+    {
+      "name": "logic-not-ui",
+      "comment": "logic modules (.ts outside ui/ folders) must not import a domain ui/ folder",
+      "severity": "error",
+      "from": { "path": "^src/.+\\.ts$", "pathNot": "(^src/ui/|/ui/|\\.test\\.ts$|/__tests__/)" },
+      "to": { "path": "^src/.+/ui/", "dependencyTypesNot": ["type-only"] }
+    },
+    {
+      "name": "logic-not-components",
+      "comment": ".ts modules must not import component files; only the ui/ primitives (toast, ask) are allowed",
+      "severity": "error",
+      "from": { "path": "^src/.+\\.ts$", "pathNot": "(\\.test\\.ts$|/__tests__/)" },
+      "to": { "path": "\\.tsx$", "pathNot": "^src/ui/", "dependencyTypesNot": ["type-only"] }
+    }
+  ],
+  "options": {
+    "tsConfig": { "fileName": "tsconfig.json" },
+    "tsPreCompilationDeps": false,
+    "parser": "swc",
+    "doNotFollow": { "path": "node_modules" },
+    "exclude": { "path": ["\\.test\\.tsx?$", "/__tests__/"] },
+    "enhancedResolveOptions": {
+      "extensions": [".ts", ".tsx", ".js", ".json"],
+      "mainFields": ["module", "main", "types"]
+    }
+  }
+}

@@ -1,0 +1,203 @@
+import { addEdge, applyEdgeChanges, applyNodeChanges, type Connection, type Edge, type EdgeChange, type Node, type NodeChange, type Viewport, type XYPosition } from '@xyflow/react'
+import { create } from 'zustand'
+
+import type { Board } from './board'
+import type { Composition, DirectorPanorama } from '../director3d/model'
+import { shortId } from '../platform/id'
+import type { PromptMark } from '../generation/marks'
+import { t } from '../platform/i18n'
+import type { SubjectLink } from '../library/library'
+import { modelsFor, type Kind } from '../generation/models'
+import { defaultSettings, type Settings, type SettingsOf } from '../generation/settings'
+import type { Opening } from '../opening/store'
+import type { Op } from '../tools/ops'
+import type { Script } from '../script/script'
+import type { Role } from '../storyboard/storyboard'
+import type { AgentEditing, AiEditParams } from '../timeline/aiModes'
+import type { Timeline } from '../timeline/model'
+
+interface Job { id: string; started: number; result: string; queue?: string[] }
+
+type BaseData = {
+  name: string
+  prompt: string
+  model: string
+  outputs: string[]
+  current: number
+  text: string
+  job: Job | null
+  error: string
+  failedJob?: string
+  genKey?: string
+  aspect?: number
+  op?: Op
+  scriptRef?: string
+  marks?: PromptMark[]
+  rating?: number
+  ratings?: Record<string, number>
+  favorite?: boolean
+}
+
+type MediaData = { subject?: SubjectLink; key?: boolean | Role }
+
+type EditData = { timeline?: Timeline; aiEdit?: Partial<AiEditParams>; agentEditing?: AgentEditing }
+
+type KindData = {
+  text: { versions?: string[]; bg?: string }
+  image: MediaData & { capture?: [string, number] }
+  video: MediaData & { opening?: Opening; long?: [string, string][] }
+  audio: MediaData & { clips?: boolean }
+  script: { script?: Script; accepted?: string }
+  group: { board?: Board; shotNumbers?: boolean; preset?: string }
+  director3d: { composition?: Composition; cover?: string; coverRevision?: string; panorama?: DirectorPanorama }
+  memo: { size?: [number, number]; bg?: string }
+  style: Record<never, never>
+}
+
+type DataOf<K extends Kind> = BaseData & KindData[K] & { settings: SettingsOf[K] }
+
+export type ReelNode =
+  | Node<DataOf<'text'>, 'text'>
+  | Node<DataOf<'image'>, 'image'>
+  | Node<DataOf<'video'>, 'video'>
+  | Node<DataOf<'audio'>, 'audio'>
+  | Node<DataOf<'script'>, 'script'>
+  | Node<DataOf<'group'>, 'group'>
+  | Node<DataOf<'director3d'>, 'director3d'>
+  | Node<DataOf<'memo'>, 'memo'>
+  | Node<DataOf<'style'>, 'style'>
+
+export type NodeOf<K extends Kind> = Extract<ReelNode, { type: K }>
+
+export type EditNode = Node<DataOf<'video'> & EditData, 'video'>
+
+export const isKind = <K extends Kind>(n: ReelNode | undefined, kind: K): n is NodeOf<K> => n?.type === kind
+
+export const isMedia = (n: ReelNode | undefined): n is NodeOf<'image' | 'video' | 'audio'> => n?.type === 'image' || n?.type === 'video' || n?.type === 'audio'
+
+export const isEdit = (n: ReelNode | undefined): n is EditNode => n?.type === 'video' && n.data.op?.type === 'concat'
+
+export const kindOf = (n: ReelNode) => (isEdit(n) ? 'edit' : n.type)
+
+type AnyFields = { [K in Kind]: (x: KindData[K]) => void }[Kind] extends (x: infer F) => void ? F : never
+
+export type NodePatch = Partial<BaseData & AnyFields & EditData & { settings: Settings }>
+
+export interface Project {
+  name: string
+  nodes: ReelNode[]
+  edges: Edge[]
+  viewport: Viewport
+  rev?: number
+  schema?: number
+}
+
+interface State extends Project {
+  id: string
+  progress: Record<string, number>
+  picked: string[]
+  load: (id: string, project: Project) => void
+  setName: (name: string) => void
+  onNodesChange: (changes: NodeChange<ReelNode>[]) => void
+  onEdgesChange: (changes: EdgeChange[]) => void
+  onConnect: (c: Connection) => void
+  setViewport: (v: Viewport) => void
+  addNode: (kind: Kind, position: XYPosition, data?: NodePatch) => string
+  patch: (id: string, data: NodePatch) => void
+  link: (source: string, target: string) => void
+  setProgress: (promptId: string, value: number | null) => void
+  setGraph: (nodes: ReelNode[], edges: Edge[]) => void
+}
+
+const PREFIX: Record<Kind, string> = { text: 't', image: 'i', video: 'v', audio: 'a', group: 'g', script: 's', director3d: 'd', memo: 'm', style: 'y' }
+
+export const newNodeId = (kind: Kind) => `${PREFIX[kind]}-${shortId()}`
+
+function nextName(nodes: ReelNode[], kind: Kind): string {
+  const base = t(`node.${kind}`)
+  const used = new Set(nodes.filter((n) => n.type === kind).map((n) => n.data.name))
+  let i = 1
+  while (used.has(`${base} ${i}`)) i++
+  return `${base} ${i}`
+}
+
+export const withData = (n: ReelNode, data: NodePatch) => ({ ...n, data: { ...n.data, ...data } }) as ReelNode
+
+export const edgeId =(source: string, target: string) => `e-${source}-${target}`
+
+export const useReel = create<State>((set, get) => ({
+  id: '',
+  name: '',
+  nodes: [],
+  edges: [],
+  viewport: { x: 0, y: 0, zoom: 1 },
+  progress: {},
+  picked: [],
+  load: (id, project) => set({ id, ...project, nodes: project.nodes.map((n) => ({ ...n, selected: false })), picked: [] }),
+  setName: (name) => set({ name }),
+  onNodesChange: (changes) => {
+    let picked = get().picked
+    for (const c of changes) if (c.type === 'select') picked = c.selected ? [...picked.filter((id) => id !== c.id), c.id] : picked.filter((id) => id !== c.id)
+    set({ nodes: applyNodeChanges(changes, get().nodes), picked })
+  },
+  onEdgesChange: (changes) => set({ edges: applyEdgeChanges(changes, get().edges) }),
+  onConnect: (c) => {
+    if (!c.source || !c.target || c.source === c.target) return
+    set({ edges: addEdge({ ...c, id: edgeId(c.source, c.target) }, get().edges) })
+  },
+  setViewport: (viewport) => set({ viewport }),
+  addNode: (kind, position, data = {}) => {
+    const id = newNodeId(kind)
+    const node = {
+      id,
+      type: kind,
+      position,
+      selected: true,
+      data: {
+        name: nextName(get().nodes, kind),
+        prompt: '',
+        model: modelsFor(kind)[0]?.id ?? '',
+        settings: defaultSettings(kind),
+        outputs: [],
+        current: 0,
+        text: '',
+        job: null,
+        error: '',
+        ...data,
+      },
+    } as ReelNode
+    set({ nodes: [...get().nodes.map((n) => (n.selected ? { ...n, selected: false } : n)), node] })
+    return id
+  },
+  patch: (id, data) => set({ nodes: get().nodes.map((n) => (n.id === id ? withData(n, data) : n)) }),
+  link: (source, target) => set({ edges: addEdge({ id: edgeId(source, target), source, target }, get().edges) }),
+  setProgress: (promptId, value) => {
+    const { [promptId]: _, ...rest } = get().progress
+    set({ progress: value === null ? rest : { ...rest, [promptId]: value } })
+  },
+  setGraph: (nodes, edges) => set({ nodes, edges }),
+}))
+
+export function persisted(): Project {
+  const { name, nodes, edges, viewport } = useReel.getState()
+  return { name, nodes: nodes.map(({ selected: _, dragging: __, ...n }) => n), edges: edges.map(({ selected: _, ...e }) => e), viewport }
+}
+
+export const nodeById = (id: string) => useReel.getState().nodes.find((n) => n.id === id)
+
+export function kindNode<K extends Kind>(id: string, kind: K) {
+  const n = nodeById(id)
+  return isKind(n, kind) ? n : undefined
+}
+
+export const editData = (name = t('add.edit')): NodePatch => ({ op: { type: 'concat' }, name })
+
+export function upstream(id: string): ReelNode[] {
+  const { nodes, edges } = useReel.getState()
+  return edges.filter((e) => e.target === id).map((e) => nodes.find((n) => n.id === e.source)).filter((n): n is ReelNode => !!n)
+    .sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x)
+}
+
+export function currentOutput(node: ReelNode): string | null {
+  return node.data.outputs[node.data.current] ?? node.data.outputs[0] ?? null
+}

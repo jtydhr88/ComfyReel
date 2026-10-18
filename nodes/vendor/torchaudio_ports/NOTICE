@@ -1,0 +1,19 @@
+Stem separation and speed change for ComfyReel
+
+hdemucs.py, separate.py and vocoder.py are derived from torchaudio 2.11
+(https://github.com/pytorch/audio): the Hybrid Demucs model (MIT, originally
+from https://github.com/facebookresearch/demucs), the chunked separation of the
+Hybrid Demucs tutorial with transforms.Fade, and functional.phase_vocoder
+(BSD-2-Clause). See LICENSE in this folder.
+
+They replace the AudioSeparation and AudioSpeedShift nodes of
+audio-separation-nodes-comfyui (https://github.com/christian-byrne/audio-separation-nodes-comfyui),
+whose results they reproduce.
+
+Changes made for ComfyReel:
+- kept only the hdemucs_high configuration used by HDEMUCS_HIGH_MUSDB_PLUS;
+  initialisation-only code was removed and layers use ComfyUI ops
+- separation and the phase vocoder accept a batch of clips
+
+The HDEMUCS_HIGH_MUSDB_PLUS weights are not included; they are published by
+torchaudio at https://download.pytorch.org/torchaudio/models/hdemucs_high_trained.pt

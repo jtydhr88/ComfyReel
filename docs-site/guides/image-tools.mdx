@@ -1,0 +1,54 @@
+---
+title: "Image tools"
+description: "The toolbar above a selected image: angles, relight, grids, upscale, expand, inpaint, erase, element edit, layers and more."
+---
+
+Select an image node to open its toolbar. Most tools create a **new node linked to the source**, so the original stays untouched and you can compare versions. Tools with options open an editor on the node first. Preset tools (the grids, **Portrait**, **Panorama**) and **Upscale** create a node that waits for you to press generate, so you can check its settings or add a request to the prompt first; **Remove background** runs at once.
+
+<Frame>
+  <img src="/images/image-toolbar.webp" alt="The image toolbar above a selected shot" />
+</Frame>
+
+## Toolbar
+
+| Tool | What it does |
+|---|---|
+| **Portrait texture** | **Portrait** retouches skin texture. **Mood** finds the faces on the node: click one to make it the role (or **Add manually** to crop it yourself), then pick an expression on a 5×5 grid of 25 named emotions, each with an example image, and set the resolution and count. |
+| **Panorama** | Makes a 360° equirectangular panorama of the scene. On a panorama, **View panorama** opens a viewer where you can **Capture this view**, 4 or 12 views as new images. |
+| **Angles** | The multi-angle editor: **Orbit**, **Tilt** and **Shot size** (wide, medium, close-up) on a sphere you can drag, presets (fisheye, tilted, front high and low angle, wide high angle, back view) and an optional prompt. Uses the QMA camera-angles LoRA. |
+| **Relight** | **Lighting Effect**: 26 light directions on a sphere, **Rim light** (behind the subject, only with a front or side key light), five **Brightness** levels, a **Color** picker, **Presets** (golden hour, Rembrandt, cyberpunk…), **Smart mode** (remembered) with a prompt and an optional **Lighting reference** image. Generate is enabled once you change something. |
+| **Grids** | Nine camera angles, four story beats, 25-panel storyboard, character and face turnarounds, character, environment and product sheets, cinematic regrade, 3 seconds later, 5 seconds earlier. |
+| **Upscale** menu | **Upscale**, **Expand**, **Inpaint**, **Erase**, **Remove background**, **Crop** (free or ratio-locked, with **Focus close-up**), **One-Click Fill Frame**, **Edit text** and **Mockup**. The menu button shows and runs the tool you picked last. See below. |
+| **Edit element** | Mark objects with **Click select**, **Box select** or **Brush** (SAM 3). A clicked object is named for you by the default agent. For each one choose **Modify** (describe the change, optionally with a reference image) or **Move** (drag it, resize it and **Add move notes**). Up to 10 edits, generated together. |
+| **Layers** | Splits the image into layers (Qwen Image Layered). Box the objects you want as separate layers or describe them; leave it empty to split automatically. On the result, **Edit layers** opens the layers on the node itself: move, resize, rotate, flip, reorder, redraw single layers and **Merge** into a new image (no compute used). The background stays locked. Drag a layer outside the node to move it onto the canvas as its own image; **Separate again** reruns the split. |
+| **Split grid** | Splits a grid image into cells (2×2 to 5×5, or **Custom grid** up to 5×5): click, Shift-click or sweep to pick cells and drag the lines to adjust them. **Storyboard group** turns the picked cells into a group of image nodes laid out at their row and column (2×2 and 3×3 cells get a prompt to redraw that frame on its own); **Generate HD images** upscales the picked cells 2× or 4× (remembered). |
+| **Annotate** | **Pen**, **Arrow**, **Box** and **Text** in seven colors, with undo and redo. Saved as a new image on white, or sent as an edit instruction (**Edit as marked**). |
+| **Rotate and flip** | An angle from 0 to 360°, **Rotate 90°** and mirroring. Leaving with unsaved changes asks whether to save them as a new node. |
+
+Download and full-screen view sit at the right end of the toolbar.
+
+<Frame>
+  <img src="/images/tool-node.webp" alt="A new Upscale node linked to its source, waiting for its Scale to be picked and run" />
+</Frame>
+
+## Upscale menu
+
+- **Upscale** creates an **Upscale** node linked to the source. Pick **Scale** 2x, 4x or 6x in its panel, then press generate. Disabled for images with a side of 4096 px or more, or under 256 px.
+- **Expand** opens an editor on the node: pick **Original ratio**, 1:1, 4:3, 3:4, 16:9 or 9:16, or drag any of the eight handles to set the frame yourself (**Custom**; corners keep the ratio unless it is custom). Set the resolution (1K, 2K, 4K) and count (1 to 4). Disabled for images larger than 8192 px or under 256 px.
+- **Inpaint** paints a mask with a brush, box or eraser, then redraws it from your prompt with Qwen Image 2.1. Options: ratio (**Auto** or one of five), resolution and count.
+- **Erase** removes what you paint and fills it with the background. With **Qwen Image 2.1** the hole is filled by LaMa, then redrawn by Qwen Image 2.1 with a prompt that names what was erased (named by the default agent) so it does not come back; resolution can be set. **LaMa** alone is fast; with a count above 1 the extra results are Qwen Image 2.1 variations.
+- **Remove background** (BiRefNet) is disabled for images larger than 4096 px and while a removal of the same image is running.
+
+The toolbar explains why a tool is disabled when you hover it.
+
+## Edit text in image
+
+**Edit text** asks the default agent to read every line of text in the image. Change any line in **Change to** and Qwen Image 2.1 redraws it, keeping the font, color and position.
+
+## Mockup
+
+Upload a design and place it on a product photo. **Follow surface** warps it to the photo's depth (Depth Anything V2); **Bake** composites it directly and **AI blend** lets Qwen Image 2.1 match folds, texture and lighting.
+
+## Models
+
+These tools mostly use Qwen Image 2.1. Upscale, remove background, erase, edit element, mood, layers and mockup need extra files; see [Models](/guides/models#image-tools). Element naming, erase naming and edit text use the default agent.

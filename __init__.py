@@ -1,0 +1,41 @@
+from pathlib import Path
+
+from aiohttp import web
+from server import PromptServer
+
+from . import api
+from .nodes import NODE_CLASS_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS
+
+ROOT = Path(__file__).parent
+DIST = ROOT / "dist"
+WORKFLOWS = ROOT / "workflows"
+
+routes = PromptServer.instance.routes
+
+
+@routes.get("/comfyreel")
+async def comfyreel_redirect(request: web.Request) -> web.Response:
+    raise web.HTTPFound("/comfyreel/")
+
+
+@routes.get("/comfyreel/")
+async def comfyreel_index(request: web.Request) -> web.StreamResponse:
+    index = DIST / "index.html"
+    if not index.is_file():
+        return web.Response(status=503, text="ComfyReel is not built yet: run `npm install && npm run build` in " + str(ROOT))
+    return web.FileResponse(index, headers={"Cache-Control": "no-cache"})
+
+
+@routes.get("/comfyreel/workflows/{name}")
+async def comfyreel_workflow(request: web.Request) -> web.StreamResponse:
+    name = request.match_info["name"]
+    path = (WORKFLOWS / name).resolve()
+    if path.parent != WORKFLOWS.resolve() or path.suffix != ".json" or not path.is_file():
+        raise web.HTTPNotFound()
+    return web.FileResponse(path)
+
+
+if (DIST / "assets").is_dir():
+    routes.static("/comfyreel/assets", DIST / "assets")
+
+__all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS"]

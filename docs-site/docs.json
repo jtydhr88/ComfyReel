@@ -1,0 +1,126 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "almond",
+  "name": "ComfyReel",
+  "colors": {
+    "primary": "#E8553D",
+    "light": "#F4917F",
+    "dark": "#C43D27"
+  },
+  "favicon": "/favicon.svg",
+  "logo": {
+    "light": "/logo.svg",
+    "dark": "/logo-dark.svg"
+  },
+  "appearance": {
+    "default": "dark"
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "GitHub",
+        "href": "https://github.com/jtydhr88/ComfyReel"
+      }
+    ],
+    "primary": {
+      "type": "button",
+      "label": "Install",
+      "href": "/guides/getting-started"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/jtydhr88/ComfyReel"
+    }
+  },
+  "contextual": {
+    "options": [
+      "copy",
+      "view",
+      "chatgpt",
+      "claude"
+    ]
+  },
+  "navigation": {
+    "languages": [
+      {
+        "language": "en",
+        "tabs": [
+          {
+            "tab": "Guides",
+            "groups": [
+              {
+                "group": "Get started",
+                "pages": [
+                  "index",
+                  "guides/getting-started",
+                  "guides/models"
+                ]
+              },
+              {
+                "group": "Create",
+                "pages": [
+                  "guides/canvas",
+                  "guides/generate",
+                  "guides/image-tools",
+                  "guides/video-tools",
+                  "guides/audio",
+                  "guides/script-storyboard",
+                  "guides/timeline",
+                  "guides/director-3d"
+                ]
+              },
+              {
+                "group": "Assets and Agent",
+                "pages": [
+                  "guides/characters-assets",
+                  "guides/agent",
+                  "guides/mcp"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "language": "zh",
+        "tabs": [
+          {
+            "tab": "指南",
+            "groups": [
+              {
+                "group": "开始使用",
+                "pages": [
+                  "zh/index",
+                  "zh/guides/getting-started",
+                  "zh/guides/models"
+                ]
+              },
+              {
+                "group": "创作",
+                "pages": [
+                  "zh/guides/canvas",
+                  "zh/guides/generate",
+                  "zh/guides/image-tools",
+                  "zh/guides/video-tools",
+                  "zh/guides/audio",
+                  "zh/guides/script-storyboard",
+                  "zh/guides/timeline",
+                  "zh/guides/director-3d"
+                ]
+              },
+              {
+                "group": "资产与 AI 导演",
+                "pages": [
+                  "zh/guides/characters-assets",
+                  "zh/guides/agent",
+                  "zh/guides/mcp"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

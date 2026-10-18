@@ -1,0 +1,94 @@
+---
+title: "模型"
+description: "ComfyReel 每个功能需要哪些模型和自定义节点包，放在哪里。"
+---
+
+画布上的每个操作都会通过 ComfyUI 的 `/prompt` 运行 `workflows/` 里的一份 API 工作流（或代码里拼出的小工作流）。只需要装你会用到的功能对应的模型。生成面板的模型菜单会列出全部模型，缺文件的模型和工具都会被禁用，并提示 **未安装** 和缺少的文件名。
+
+下面的文件夹都相对于 `ComfyUI/models/`。文件也可以放在子文件夹里，ComfyReel 会按文件名找到。`audio_separation` 和 `speech_enhance` 两个文件夹是 ComfyReel 为自带节点注册的，不存在时请自己新建。
+
+## 图片
+
+**Qwen Image 2.1** 是主力图片模型，负责文生图、连接参考图的编辑、重绘、擦除、打光、情绪调节、九宫格预设、全景、扩图、改文字、一键补齐画面、Mockup 样机、人像质感调节、超长视频的关键帧和角色造型室。
+
+| 文件 | 文件夹 |
+|---|---|
+| `qwen_image_2.1_int8_convrot.safetensors` | `diffusion_models` |
+| `qwen3vl_8b_int8_convrot.safetensors` | `text_encoders` |
+| `qwen_image_2.1_vae_bf16.safetensors` | `vae` |
+
+**Z-Image Turbo**（可选，8 步快速文生图）：`z_image_turbo_bf16.safetensors`（`diffusion_models`）、`qwen_3_4b.safetensors`（`text_encoders`）、`ae.safetensors`（`vae`）。
+
+## 图片工具
+
+| 功能 | 文件 | 文件夹 |
+|---|---|---|
+| 多角度 | [`qwen-image-2.1-qma-camera-angles.safetensors`](https://huggingface.co/gribbliest/qwen-image-2.1-qma-camera-angles)，配合 Qwen Image 2.1 | `loras` |
+| 图层分离 | `qwen_image_layered_bf16.safetensors`（`diffusion_models`）、`qwen_image_layered_vae.safetensors`（`vae`）、`qwen_2.5_vl_7b_fp8_scaled.safetensors`（`text_encoders`） | |
+| 高清（图片和视频）、角色造型室头像 | `4x-UltraSharp.pth` | `upscale_models` |
+| 抠图、智能抠像、样机、角色造型室去背景 | `birefnet.safetensors` | `background_removal` |
+| 擦除、移动对象 | `big-lama.pt`，需要 [comfyui-inpaint-nodes](https://github.com/Acly/comfyui-inpaint-nodes)。擦除选 **Qwen Image 2.1** 时先用 LaMa 填补，再用 Qwen Image 2.1 精修；选 **LaMa** 且只生成一张时只用 LaMa | `inpaint` |
+| 元素编辑、情绪调节的人脸选择、按文字或点选的抠像与主体标记、角色造型室头像 | `sam3.1_multiplex_fp16.safetensors` | `checkpoints` |
+| 样机深度、角色造型室贴纸的实时预览 | 通过 [jtydhr88/comfyui_controlnet_aux](https://github.com/jtydhr88/comfyui_controlnet_aux) 使用 `depth_anything_v2_vitl.pth`（首次使用时自动下载），蒙版用 `birefnet.safetensors` | |
+| 风格库里带自定义 LoRA 的风格 | 你为该风格选的任意 LoRA | `loras` |
+
+## 视频
+
+**MiniMax H3** 负责所有带同步音频的视频生成：文生视频、图生视频、首尾帧、音频驱动、智能续写、片段重拍、超长视频（30 到 300 秒，由核心节点 ConcatenateVideo 把各段拼起来）和创意片头的动效。
+
+| 文件 | 文件夹 |
+|---|---|
+| `minimax_h3_fl2va_pruned_int8_convrot.safetensors` | `diffusion_models` |
+| `minimax_h3_fl2v_turbo_8step_v1.0_comfyui_bf16.safetensors` | `loras` |
+| `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors` | `text_encoders` |
+| `minimax_h3_video_vae_fp16.safetensors`、`minimax_h3_audio_vae_fp32.safetensors` | `vae` |
+
+**参考类模式**（全能参考、图片参考、视频参考、音频参考）使用 `minimax_h3_ref2va_pruned_int8_convrot.safetensors`（`diffusion_models`）和 `minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors`（`loras`），文本编码器和 VAE 同上。
+
+| 功能 | 文件与节点 |
+|---|---|
+| 深度动作捕捉（深度图或人体骨骼控制视频） | `minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors`（`model_patches`）；[jtydhr88/comfyui_controlnet_aux](https://github.com/jtydhr88/comfyui_controlnet_aux) 的 Depth Anything V2 或 DWPose（`yolox_l.onnx`、`dw-ll_ucoco_384_bs5.torchscript.pt`，首次使用时下载）；[ComfyUI-VideoHelperSuite](https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite) |
+| 视频编辑模式、视频转绘、主体修改 / 替换 | Wan 2.2 Fun VACE：`wan2.2_fun_vace_high_noise_14B_fp8_scaled.safetensors` 和 `wan2.2_fun_vace_low_noise_14B_fp8_scaled.safetensors`（`diffusion_models`）、`wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors` 和 `..._low_noise.safetensors`（`loras`）、`umt5_xxl_fp8_e4m3fn_scaled.safetensors`（`text_encoders`）、`wan_2.1_vae.safetensors`（`vae`），另需上面的 SAM 3 和 ComfyUI-VideoHelperSuite |
+| 智能去字幕 | LTX 2.3：`ltx-2.3-22b-dev-fp8.safetensors`（`checkpoints`）、`gemma_3_12B_it_fp4_mixed.safetensors`（`text_encoders`）、`ltx-2.3-spatial-upscaler-x2-1.1.safetensors`（`latent_upscale_models`）、`ltx2.3-ic-subtitles-remove-general.safetensors`（`loras`）；[jtydhr88/ComfyUI-LTXVideo](https://github.com/jtydhr88/ComfyUI-LTXVideo) 和 [jtydhr88/ComfyUI-KJNodes](https://github.com/jtydhr88/ComfyUI-KJNodes) |
+| 主体消除（视频工具栏和 AI 导演） | 上面的 SAM 3（只跟踪指定目标）、LTX 2.3 模型和文本编码器，加 `ltx-2.3-22b-distilled-lora-384-1.1.safetensors` 和 `ltx23-obscura_remova.safetensors`（`loras`）；ComfyUI-LTXVideo 和 ComfyUI-VideoHelperSuite |
+| 智能抠像（默认输出透明背景 WEBM） | `birefnet.safetensors`，按文字或点选时用 SAM 3；ComfyUI-VideoHelperSuite |
+| 片段截取、画面裁切、音视频分离、截帧、智能剪辑导出 | 只用核心节点（导出使用 ComfyReel 自带的 **ComfyReel Timeline Render** 节点） |
+
+## 音频
+
+| 功能 | 模型 | 文件与节点 |
+|---|---|---|
+| 配乐 | ACE-Step | `ace_step_v1_3.5b.safetensors`（`checkpoints`） |
+| 音效 | Stable Audio Open | `stable-audio-open-1.0.safetensors`（`checkpoints`）、`t5-base.safetensors`（`text_encoders`） |
+| 配音 | Kokoro | [comfyui-kokoro](https://github.com/stavsap/comfyui-kokoro)，首次使用时下载模型 |
+| 声音克隆（可调情绪与稳定性，没装 IndexTTS 2 时使用）、语气词（笑声、叹气、呼吸……） | CosyVoice 3 | [jtydhr88/ComfyUI_FL-CosyVoice3](https://github.com/jtydhr88/ComfyUI_FL-CosyVoice3)，首次使用时下载 Fun-CosyVoice3-0.5B |
+| 声音克隆（按情绪向量调情绪，可调稳定性；装了就优先使用） | IndexTTS 2 | [jtydhr88/ComfyUI-Easy-IndexTTS2](https://github.com/jtydhr88/ComfyUI-Easy-IndexTTS2)，首次使用时下载 `IndexTTS-2` |
+| 按描述设计音色 | VoxCPM2 | [jtydhr88/ComfyUI-VoxCPM](https://github.com/jtydhr88/ComfyUI-VoxCPM)，模型 `VoxCPM2` 放在 `tts/VoxCPM/VoxCPM2`（首次使用时下载）；数字和符号的读法规范化需要另装 `pip install inflect wetext` |
+| 音调（半音） | | [comfyui-audio-pitch](https://github.com/Takenoko3333/comfyui-audio-pitch) |
+| 音色效果（音高、强度、音色调节、回音、电话失真、电音） | | ComfyReel 自带的 **ComfyReel Voice Effect** 节点，不需要模型文件 |
+| 人声和背景音分离 | Hybrid Demucs | 下载 [`hdemucs_high_trained.pt`](https://download.pytorch.org/torchaudio/models/hdemucs_high_trained.pt)（`audio_separation`）；由 ComfyReel 自带的 **ComfyReel Stem Separation** 节点运行 |
+| 音频变速 | | ComfyReel 自带的 **ComfyReel Audio Speed** 节点 |
+| 录音降噪 | MossFormer2 SE 48K | 下载 [`last_best_checkpoint.pt`](https://huggingface.co/alibabasglab/MossFormer2_SE_48K/resolve/main/last_best_checkpoint.pt)，另存为 `MossFormer2_SE_48K.pt`（`speech_enhance`）；由 ComfyReel 自带的 **ComfyReel Speech Denoise** 节点运行 |
+| 按描述提取或去除音效 | SAM-Audio | [ComfyUI-SAM-Audio](https://github.com/ethanfel/ComfyUI-SAM-Audio)，模型 `facebook/sam-audio-base` |
+
+上面推荐的节点包都可以用 ComfyUI Manager 安装，不会改动 ComfyUI 安装的任何包。
+
+上面有几个链接指向 jtydhr88 的 fork，请装 fork 而不是原版，原版会改动 ComfyUI 的包：
+
+- **comfyui_controlnet_aux**：原版通过 mediapipe 再装一份 cv2 发行版，节点运行时还会 pip 安装 mediapipe 并把 protobuf 升到最新。
+- **ComfyUI-KJNodes**：原版装的 opencv-python-headless 会覆盖其他节点包用的 opencv-python。
+- **ComfyUI-LTXVideo**、**ComfyUI-VoxCPM**、**ComfyUI_FL-CosyVoice3**：原版会装 diffusers，把 huggingface-hub 从 2.x 降到 1.x。LTXVideo 和 VoxCPM 根本没用到它；CosyVoice 的 fork 只有 CosyVoice2 和 CosyVoice-300M 需要它，选这两个模型时请自己装 diffusers。
+- **ComfyUI-Easy-IndexTTS2**：这个 fork 能在 transformers 5 下运行，并去掉了原版会安装的 `descript-audiotools`（它会把 protobuf 降到 3.19）。
+
+comfyui_controlnet_aux 仍会装 onnxruntime-gpu，和 Kokoro、CosyVoice 3 需要的 onnxruntime 并存；ComfyUI 本身不用 onnxruntime。
+
+## 3D 导演台
+
+| 功能 | 文件 | 文件夹 |
+|---|---|---|
+| 从图片生成身体姿势、从视频或摄像头动作捕捉 | `sam_3d_body_dinov3_bf16.safetensors`（`detection`）、`rt_detr_v4-x-hgnet_fp32.safetensors`（`diffusion_models`） | |
+| 全景转3D 网格 | `moge_2_vitl_normal_fp16.safetensors` | `geometry_estimation` |
+
+## 文本、剧本与语音输入
+
+文本节点、剧本、提示词优化、翻译、镜头表、自定义切分、元素命名、角色造型室的人设解析和 AI 导演都使用 [AI 导演全局设置](/zh/guides/agent)里的 Agent，不需要 ComfyUI 模型。AI 导演的语音输入由本地的 `gemma4_e4b_it_fp8_scaled.safetensors`（`text_encoders`）转写。

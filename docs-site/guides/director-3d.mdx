@@ -1,0 +1,64 @@
+---
+title: "3D Director"
+description: "Block scenes with mannequins, props and cameras, animate them, drive a camera with your phone and send shots to the canvas."
+---
+
+The **Director** node is a 3D previs stage inside the canvas. Build a rough set, pose characters, place cameras, animate everything on a timeline, then capture stills or record video back onto the canvas as references for generation.
+
+<Frame>
+  <img src="/images/director-3d.webp" alt="The 3D Director: scene outline, viewport with two characters, a bench and a street lamp, and the scene panel" />
+</Frame>
+
+Add a **Director** node and click **Open director**. The left rail switches between the **Scene** outline, **Add character**, **Add camera**, **Panorama**, **Aspect ratio**, **Code** and **AI scene import**. **Director view** and **Camera view** at the top switch between the free view and the selected camera.
+
+## Scene
+
+- **Scene edit** lists every object with hide and lock; **Templates** start from a scene preset. Copy, paste, group and transform objects in the viewport.
+- Props: primitives, library props (bench, chair, car, tree, street lamp…), image boards from canvas images and your own GLB files.
+- Environments: a panorama sky from a connected image, **Panorama to 3D** (a ground-snapped mesh from the panorama, MoGe), Gaussian splat environments, or **AI scene import** that builds a scene from an image.
+
+## Characters and poses
+
+- Rigged mannequins in several body types, with joint controls, pose presets and a full bone list with per-bone rotation and translation.
+- Body from an image, and motion capture from a video or the webcam (SAM 3D Body). Takes play as clips on the timeline.
+- Crowds for background extras.
+
+## Cameras and shots
+
+<Frame>
+  <img src="/images/director-camera.webp" alt="A selected camera with its preview, position, follow and rotation" />
+</Frame>
+
+Select a camera to see its **Properties** (preview, position, follow target, rotation, look-at, FOV), **Motion** and **Shots**. Use shot presets, aspect guides and camera-move presets (orbit, push in, pull out, crane, dolly, zoom orbit, follow…), or describe a move and let the agent generate it from the current view. **Shots** captures screenshots straight to the canvas.
+
+## Animation timeline
+
+<Frame>
+  <img src="/images/director-timeline.webp" alt="The animation timeline with tracks for a character and a camera" />
+</Frame>
+
+**Animation timeline** opens keyframe tracks per character and camera: auto key, drawn motion paths, speed curves, action clips (split, reverse, play rate, source in and out), clip layers, loops and locks. **Export video to canvas** records the selected camera as a video node with the duration and frame rate from export settings.
+
+## Phone virtual camera
+
+Select a camera, open **Motion** and start the **Virtual Camera**: scan the QR code with a phone on the same Wi-Fi. The phone becomes the camera, steered by its gyroscope or on-screen joysticks, with a live preview of the scene. Recorded takes land on the camera's timeline track.
+
+- Opening it starts an HTTPS listener on the LAN at ComfyUI's port + 1 (8189 by default). It serves only the phone page and its socket, with a self-signed certificate kept in the ComfyReel system user folder. Allow that port in the firewall and accept the certificate warning on the phone.
+- The phone talks only to your ComfyUI; the preview streams over WebRTC on the LAN with no STUN, relay or cloud service.
+- If that port cannot be opened, the phone uses ComfyUI's own address instead: start ComfyUI with `--listen 0.0.0.0`, and add `--tls-keyfile` / `--tls-certfile` for the gyroscope (phone browsers only expose it over HTTPS). Over plain HTTP the joysticks still work.
+
+## Code panel
+
+<Frame>
+  <img src="/images/director-code.webp" alt="The Code panel with Save and run" />
+</Frame>
+
+**Code** runs your own JavaScript in the director as `function(director, THREE)`: add effects to `director.group`, read `director.composition()` and register `director.onFrame(fn)`. Code only runs after you trust the project; the AI Director can read and write it through the `director_code` tool.
+
+## 3D Studio
+
+<Frame>
+  <img src="/images/studio3d.webp" alt="3D Studio: build a set from one sentence" />
+</Frame>
+
+**3D Studio** on the home page is a standalone previs workspace. Describe the scene, what the characters do and how the camera moves, and the agent builds a 3D animatic. It has its own projects with saved versions, monitors, editable camera paths (keyframes, draggable waypoints, look-at target, move presets), an annotation overlay, reference images, GLB import and export, image and video export, and **Send to canvas**.

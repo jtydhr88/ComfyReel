@@ -1,0 +1,71 @@
+---
+title: "Script and storyboard"
+description: "From an outline to a shot list, character and scene assets, storyboard images, videos and voice-overs."
+---
+
+The **Script** node turns an idea into a production plan. It is written by the default agent and drives batch generation for a whole short film.
+
+<Frame>
+  <img src="/images/script-node.webp" alt="A script node with its batch toolbar and prompt panel" />
+</Frame>
+
+## Write a script
+
+1. Add a **Script** node and type an outline, a full story or a scene ("A snowy night at an old train station: a girl in a red coat waits for her father…"). You can also connect text nodes, a reference video, or character images.
+2. Pick a **Script preset** (structure, shot count, length and style) and the agent model.
+3. Generate. The node card shows the three stages and the total length: **Confirm shots**, **Prepare assets**, **Compose prompts**.
+
+An empty script node offers quick starts: **Shot list from a story** (adds a text node with a sample story), **Shot list from a reference video** (adds a video node to fill), **Shot list from characters** (adds two character image nodes) and **Write the shot list yourself** (one blank 5 second shot). **Regenerate** asks for confirmation only when the script already has shots.
+
+Click **Open script →** for the full-screen editor. Its header shows each stage with progress and sets the **Aspect ratio** for everything the script creates.
+
+## Confirm shots
+
+<Frame>
+  <img src="/images/script-shots.webp" alt="The shot table: duration, description, assets, shot size, lighting, emotion, dialogue, sound and camera" />
+</Frame>
+
+Each shot has a duration (5 to 15 seconds), description, linked assets, shot size, lighting, emotion, dialogue and narration, sound, camera move and the final prompt. Edit any cell, **Add shot**, drag rows by the grip to reorder, color-tag them, show or hide columns with **Fields** and narrow the table with **Filter**. You can also write a script entirely by hand.
+
+- Type `@` in the description or prompt cells to pick an asset; mentioned assets show as chips with a thumbnail and decide which reference images a shot uses.
+- **Dialogue · narration** holds separate lines: switch each between **Line** and **Voice-over** and bind a speaker (or leave it **Unbound**).
+- Renaming, merging or deleting an asset keeps the mentions in every shot in sync.
+
+The stage is ready when every shot has a description.
+
+## Prepare assets
+
+<Frame>
+  <img src="/images/script-assets.webp" alt="Prepared character and scene assets with voice pickers" />
+</Frame>
+
+The script lists its **Characters**, **Scenes** and **Props**. The stage is ready when every asset has an image.
+
+- Each asset card's menu can **Select image** from the canvas, generate one with **Generate … with AI** (the prompt defaults to the description), **Show on canvas**, **Clear image**, **Save to my assets**, **Merge**, **Split** or **Delete**. Generating creates a new image node to the left of the script and links it; the old node stays on the canvas.
+- **Generate all assets** lists the assets that have no image yet, with an editable prompt per row. They run as a new asset group next to the script, and the dialog shows each row as queued, running, done or failed, with **Retry** and **Retry failed**.
+- Pick a voice per character with **Pick a voice**. A character placed from the [character studio](/guides/characters-assets#character-studio) brings its own voice; the card shows **Voice from library character** until you pick another one.
+
+## Compose prompts
+
+**Compose all prompts** writes a storyboard prompt and a video motion prompt for each shot. The dialog preselects shots missing either prompt; choose **Smart** (the agent writes them) or **Template** (assembled from the shot fields). A shot only counts as composed when both prompts are filled.
+
+## Batch generate
+
+The script node's toolbar holds **Regenerate**, **Generate all shots**, **Generate all videos**, **Generate voice-overs** and **Download**. The two batch actions stay disabled until shots and assets are ready and every shot has prompts; the tooltip lists what is missing.
+
+| Action | Result |
+|---|---|
+| **Generate all shots** | A new group of image nodes, **Shot 1**, **Shot 2**…, with each shot's assets linked as references and named in the prompt. The nodes do not run: run the group from its toolbar. |
+| **Generate all videos** | A new group of video nodes, one per shot, in all-round reference mode with the shot's asset images (up to 9). Set each shot's duration in the dialog first. The nodes do not run either. |
+| **Generate voice-overs** | Speaks each dialogue line with its character's voice and the voice tone set in the character studio, skipping shots that already have voice-overs. |
+| **Download** | The shot table and asset list as a CSV file (once all three stages are ready). |
+
+Each batch makes a new group, so earlier results stay. A [style node](/guides/characters-assets#materials) connected to the script is linked to every shot image. Finished clips go straight into a [smart edit](/guides/timeline).
+
+## Screenplays
+
+For longer stories, the AI Director writes a **screenplay** node section by section: outline, characters, locations, props and episodes. Every change the agent makes is shown for review; **Accept** or **Reject** each change, a section or all, and edit while changes are pending. From a screenplay you can generate character, location and prop images or hand it back to the director to storyboard and shoot.
+
+## Storyboard view
+
+The **Storyboard** switch at the top left shows the canvas as **Key elements**, **Text**, **Images** and **Videos** columns, with audio in its own tab. Script assets appear as key elements; use **Set as key element** on any card to file it under **Characters**, **Scenes**, **Props** or **Other**. Items are listed newest first, and cards can be dragged onto a generation panel's references or into the AI Director chat. See [The canvas](/guides/canvas#storyboard-view).

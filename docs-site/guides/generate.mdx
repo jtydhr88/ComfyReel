@@ -1,0 +1,114 @@
+---
+title: "Generate"
+description: "The generation panel under image, video, audio and text nodes."
+---
+
+Select an empty image, video, audio or text node and the generation panel opens under it. Type a prompt, pick a model and settings, then press the arrow (or Ctrl/Cmd+Enter; Enter adds a new line). The arrow turns into a stop button while ComfyUI works.
+
+<Frame>
+  <img src="/images/gen-panel.webp" alt="An image node with two linked references and its generation panel" />
+</Frame>
+
+## When you can generate
+
+The arrow is enabled once the node has what it needs, and its tooltip says what is missing (**Enter a prompt**, **Add a reference**, **Enter a prompt or add a reference**):
+
+- Image: a prompt or a reference image. A linked text node counts as a prompt; a style does not.
+- Video: a prompt or any reference; **Text to video** needs a prompt (**Text to video needs a prompt**).
+- Text, script and audio: a prompt (a script also accepts a reference video; voice cloning needs a voice sample).
+- Presets: **Storyboard** and **Blocking storyboard** need a prompt; **Nine camera angles**, **Cinematic regrade**, **3 seconds later** and **5 seconds earlier** need an image; **25-panel storyboard** needs either.
+
+Switching the model resets the settings to the new model's defaults.
+
+## The prompt
+
+- **@ mentions**: type `@` to pick a node by name. The list offers every image, video, audio and text node on the canvas, with or without a result: **Referenced** nodes first (12, then **More**), then the rest grouped as **Images**, **Videos**, **Audio** and **Text**. Nodes that would exceed the model's reference limit or that the model cannot use are shown disabled (**Reference limit reached**, **The current model can't use this as a reference**). ↑/↓ move the highlight, Enter picks it, Esc closes. Picking an unlinked node links it, and mentions map to the model's reference slots, so `@少女 stands on @老火车站台` uses those two images.
+- Mentions, camera presets, pauses and fillers show as badges inside the prompt; paste is plain text.
+- **Reference** picks references from the canvas, the subject library or the generation history. Thumbnails above the prompt show what is linked and in what order.
+- **Mark** (image and video): click spots on a connected reference image to point at them; the prompt gets `[Mark 1]`, `[Mark 2]`… tokens.
+- **Translate prompt** translates Chinese to English and anything else to Chinese with the default agent. Mentions, pauses and fillers are kept as they are. An empty prompt only shows a hint.
+- The expand button opens a larger editor.
+
+## Image
+
+| Setting | Options |
+|---|---|
+| Model | **Qwen Image 2.1** (precise generation and editing, accurate text) or **Z-Image Turbo** (fast 8-step images) |
+| **Quality** | Low, Standard, High, Ultra, Extreme (step presets, Qwen Image 2.1 only) |
+| **Resolution** | 1K, 2K, 4K |
+| **Background** | Auto, Keep, Transparent |
+| **Aspect ratio** | 13 ratios from 21:9 to 9:21 |
+| **Count** | 1, 2 or 4 |
+
+<Frame>
+  <img src="/images/image-settings.webp" alt="Image settings: quality, resolution, background, aspect ratio and count" />
+</Frame>
+
+- **Presets** applies a ready-made task (storyboards, character sheet, nine camera angles, turnarounds, 720° panorama…) to the node. A preset sets the ratio to 16:9 (the panorama 2:1) and the resolution to 4K (the face turnaround and the panorama 2K); its settings show the resolution and the locked ratio.
+- **Style** opens the style library. Picking a style places a style node (**Material-Style-{name}**) linked to the image; one style per node. A style node can also feed a script node, which passes it to its shot images. Click the style node to change the style.
+- **Director Studio** adds narrative, visual style and cinematography settings (camera body, lens, focal length, aperture) and saved film looks to the prompt.
+- **Advanced settings** sets the seed, steps and a custom size.
+
+<Frame>
+  <img src="/images/director-studio.webp" alt="Director Studio with camera, lens, focal length and aperture dials" />
+</Frame>
+
+With connected images, Qwen Image 2.1 edits instead of generating: describe the change, for example "turn the background into a snowy night".
+
+## Video
+
+Video nodes generate with **MiniMax H3**, 5 to 15 seconds with synced audio. The prompt takes up to 2000 characters. **Video mode** sets how connected nodes are used, and is picked automatically from what is linked: nothing linked gives **Text to video**, images (with or without videos) **All-round reference**, videos alone **Video reference** or **Video edit**.
+
+| Mode | Inputs |
+|---|---|
+| Text to video | prompt only |
+| All-round reference | at least one image or video: up to 9 images, 3 videos and 3 audio clips, cited as `<Picture 1>`, `<Video 1>`, `<Audio 1>` |
+| Image to video | one image as the first frame |
+| First / last frame | one or two images |
+| Image reference / Video reference | 1 to 9 images, or 1 to 3 videos |
+| Video edit | one video (plus up to 4 images) and an instruction; motion and framing are kept |
+| Audio-driven | one image and one audio clip: a talking or singing shot |
+| Long video | a 30 to 300 second video, see below |
+
+Audio clips alone use audio reference automatically. A mode whose inputs do not fit is disabled with the reason; a **!** marks inputs the current mode ignores.
+
+Settings: **Aspect ratio** (only **Adaptive**, which follows the first frame, in **Image to video** and **First / last frame**; six fixed ratios for text to video), **Speed** (**Turbo** or **Standard**), **Duration** and **Count**.
+
+The chips above the prompt add:
+
+- **Camera**: **Presets** (camera movements and angles), **My presets** and **Favorites**. Picking one inserts a camera badge at the cursor; up to 6 per prompt. Click a badge to replace it, delete it to remove it. Camera presets are not supported in **First / last frame** and **Video edit** (the badges turn grey).
+- **Effect** from the effects library. An effect and camera presets exclude each other.
+- **Characters** from the subject library, and a **Document** or **Link** attachment.
+
+**Director-level prompt** rewrites the prompt in one of six directing styles; the prompt may be empty. The result opens with a before/after **Compare**, can be edited, and **Fill the input** replaces the prompt; **Regenerate** picks another style. If the node is not selected when it finishes, a toast offers **View**.
+
+**Optimize prompt** (video only) rewrites the prompt with the default agent and keeps mentions. The first run only marks the button with a dot; click it again to open the result, then copy it, **Regenerate** or **Fill into the input** (which replaces the prompt).
+
+<Frame>
+  <img src="/images/effects-library.webp" alt="The effects library: camera moves, speed and visual effects" />
+</Frame>
+
+### Long video
+
+**Long video** makes one continuous video of 30 to 300 seconds (**Resolution** 480P, 720P or 1080P, count 1). The default agent splits the idea into shots of up to 15 seconds; each shot gets a keyframe image and a clip, which run in a hidden group and are stitched into the result on the same node. The run continues after a page reload. **View process** shows the keyframes and clips on the canvas; if a clip fails, **View finished clips** shows what was made.
+
+## Audio
+
+| Model | Use |
+|---|---|
+| ACE-Step | songs with vocals or instrumentals; add lyrics with `[verse]` / `[chorus]` tags; 30 s, 1, 2, 3 or 4 min |
+| Stable Audio Open | sound effects and ambience, 5 to 47 s |
+| Kokoro | text to speech with 14 voices (Chinese, English, Japanese) |
+| CosyVoice 3 | voice cloning from a connected or chosen clip, with emotion, stability and non-verbal fillers |
+| IndexTTS 2 | voice cloning with an emotion vector and stability; preferred for cloning when installed (see [Models](/guides/models#audio)) |
+
+Speech settings: **Speaking rate** 0.5× to 2×, **Pitch** (with the pitch node pack), **Volume** and **Voice effects** (pitch, intensity, timbre and a **Sound effect**). The counter shows the characters used of 50000. See [Audio](/guides/audio) for voices, pauses and fillers.
+
+## Text and script
+
+Text and script nodes are written by the default agent. The model chip picks the agent model; see [AI Director](/guides/agent).
+
+## Results
+
+- Several results stack in one node; page through them and **Keep only this one**.
+- Rate results with stars. **Generation history** keeps every result of every canvas, filterable by type and rating.

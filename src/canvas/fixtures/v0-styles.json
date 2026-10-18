@@ -1,0 +1,12 @@
+{
+ "name": "Style settings before style nodes",
+ "nodes": [
+  { "id": "i-a1", "type": "image", "position": { "x": 400, "y": 0 }, "data": { "name": "Hero", "prompt": "a fox", "model": "qwen-image-2.1", "settings": { "ratio": "1:1", "quality": "standard", "resolution": "2K", "count": 1, "duration": 5, "style": "anime" }, "outputs": ["/api/view?filename=fox_2.png&type=output", "/api/view?filename=fox_1.png&type=output"], "current": 1, "text": "", "job": null, "error": "" } },
+  { "id": "v-a2", "type": "video", "position": { "x": 900, "y": 0 }, "data": { "name": "Shot", "prompt": "the fox runs", "model": "minimax-h3", "settings": { "ratio": "16:9", "quality": "standard", "resolution": "1K", "count": 1, "duration": 5, "style": "cinematic" }, "outputs": ["/api/view?filename=run.mp4&type=output"], "current": 0, "text": "", "job": null, "error": "" } },
+  { "id": "s-a3", "type": "script", "position": { "x": 400, "y": 600 }, "data": { "name": "Script", "prompt": "", "model": "", "settings": { "ratio": "16:9", "quality": "standard", "resolution": "2K", "count": 1, "duration": 5, "style": "realistic" }, "outputs": [], "current": 0, "text": "", "job": null, "error": "" } },
+  { "id": "a-a4", "type": "audio", "position": { "x": 900, "y": 600 }, "data": { "name": "Music", "prompt": "calm", "model": "ace-step", "settings": { "ratio": "1:1", "quality": "standard", "resolution": "1K", "count": 1, "duration": 30, "style": "anime" }, "outputs": ["/api/view?filename=music.flac&type=output"], "current": 0, "text": "", "job": null, "error": "" } },
+  { "id": "i-a5", "type": "image", "position": { "x": 400, "y": 1200 }, "data": { "name": "Lost style", "prompt": "", "model": "qwen-image-2.1", "settings": { "ratio": "1:1", "quality": "standard", "resolution": "2K", "count": 1, "duration": 5, "style": "my:gone" }, "outputs": ["/api/view?filename=keep.png&type=output"], "current": 0, "text": "", "job": null, "error": "" } }
+ ],
+ "edges": [{ "id": "e-i-a1-v-a2", "source": "i-a1", "target": "v-a2" }],
+ "viewport": { "x": 0, "y": 0, "zoom": 1 }
+}

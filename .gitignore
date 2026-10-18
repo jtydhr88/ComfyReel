@@ -1,0 +1,6 @@
+node_modules/
+__pycache__/
+*.pyc
+.worktrees/
+assets/scene3d/
+assets/fonts/

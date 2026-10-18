@@ -1,0 +1,40 @@
+[project]
+name = "ComfyReel"
+description = "A free, open-source AI video creation canvas that runs fully on your own ComfyUI"
+version = "0.1.0"
+license = {text = "MIT"}
+dependencies = ["cryptography"]
+
+[project.urls]
+Repository = "https://github.com/jtydhr88/ComfyReel"
+
+[tool.comfy]
+PublisherId = "jtydhr88"
+DisplayName = "ComfyReel"
+Icon = ""
+includes = ["dist"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+extend-exclude = ["nodes/vendor", "docs-site", "node_modules", "dist", ".worktrees"]
+lint.select = ["N805", "S307", "S102", "E", "T", "W", "F"]
+lint.ignore = ["E501", "E722", "E731", "E712", "E402", "E741"]
+lint.unfixable = ["F401"]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]
+"api/bot.py" = ["F401"]
+"tests/conftest.py" = ["F401"]
+
+[tool.coverage.run]
+branch = true
+source = ["."]
+omit = ["tests/*", "nodes/vendor/*", "docs-site/*", "node_modules/*", ".worktrees/*"]
+
+[tool.coverage.report]
+show_missing = true

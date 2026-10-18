@@ -1,0 +1,19 @@
+MossFormer2 speech enhancement for ComfyReel
+
+model.py and enhance.py are derived from ClearerVoice-Studio
+(https://github.com/modelscope/ClearerVoice-Studio, clearvoice 0.1.2),
+by Shengkui Zhao, Zexu Pan, Trung Hieu Nguyen and contributors,
+licensed under the Apache License, Version 2.0 (see LICENSE in this folder).
+ClearerVoice-Studio itself builds on SpeechBrain (Apache-2.0) and
+FLASH-pytorch by Phil Wang (MIT).
+
+Changes made for ComfyReel:
+- kept only the MossFormer2_SE_48K inference network; training code, dropout
+  and the other models were removed
+- layers use ComfyUI ops and the rotary embedding uses ComfyUI's apply_rope1
+  instead of rotary-embedding-torch and einops
+- the Kaldi filterbank, deltas, STFT and segmented decoding were rewritten with
+  torch ops instead of torchaudio, librosa and numpy
+
+The MossFormer2_SE_48K weights are not included; they are published at
+https://huggingface.co/alibabasglab/MossFormer2_SE_48K under Apache-2.0.

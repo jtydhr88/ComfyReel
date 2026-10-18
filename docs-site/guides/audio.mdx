@@ -1,0 +1,72 @@
+---
+title: "Audio"
+description: "Music, sound effects, voice-over, voice cloning, voice design, voice effects and audio tools."
+---
+
+Audio nodes make music, sound effects and speech. Pick the model in the generation panel; the panel changes with it. Models whose files or node packs are missing stay in the menu, disabled with **Not installed** and the missing file.
+
+<Frame>
+  <img src="/images/audio-models.webp" alt="The audio model menu: ACE-Step, Stable Audio Open, Kokoro, IndexTTS 2 and CosyVoice 3" />
+</Frame>
+
+## Music and sound effects
+
+- **ACE-Step** writes songs from a style description ("warm solo piano, slow tempo"). Add **Lyrics** with `[verse]` and `[chorus]` tags, or leave them empty for an instrumental. **Music length** is 30 s or 1 to 4 minutes.
+- **Stable Audio Open** makes sound effects and ambience of 5, 10, 20, 30 or 47 seconds.
+
+Music and sound-effect prompts take up to 4,000 characters.
+
+## Speech
+
+<Frame>
+  <img src="/images/audio-speech.webp" alt="A Kokoro speech node with its settings: speaking rate, pitch, volume and voice effects" />
+</Frame>
+
+Type the text to speak (up to 50,000 characters; the counter shows `n/50000`). The settings menu has:
+
+- **Speaking rate** from 0.5× to 2× in 0.01 steps, and **Volume** from 0.1× to 10× (applied in dB).
+- **Pitch** (±12 semitones) when the [comfyui-audio-pitch](https://github.com/Takenoko3333/comfyui-audio-pitch) pack is installed; **Stability** for cloned voices.
+- **Voice effects**: **Pitch**, **Intensity** and **Timbre** from -100 to 100, and a **Sound effect**: **None**, **Spacious echo**, **Auditorium PA**, **Lo-fi telephone** or **Robotic**. They run in the bundled **ComfyReel Voice Effect** node and appear when it is loaded.
+
+In the prompt:
+
+- **Pause** inserts a timed pause such as `<#0.5#>`.
+- **Filler** inserts a non-verbal sound: **Laugh**, **Breath**, **Pant**, **Sigh**, **Cough**, **Hmm**, **Hiss**, **Lip smack**. Fillers are spoken by CosyVoice 3.
+
+Models:
+
+- **Kokoro** speaks with 14 built-in voices in Chinese, English and Japanese. Script voice-overs for a speaker without a voice use the Kokoro voice that matches the line's language.
+- **IndexTTS 2** clones a voice: connect an audio clip, or pick one of your voices. It takes an emotion with its intensity and a stability setting, and is used for cloning whenever it is installed (see [Models](/guides/models#audio)).
+- **CosyVoice 3** also clones, with emotion and intensity described in words; it is used when IndexTTS 2 is not installed.
+
+## Voices
+
+<Frame>
+  <img src="/images/voice-dialog.webp" alt="Choose a voice: Library, My voices, Favorites, Design a voice and Clone a voice" />
+</Frame>
+
+Click the voice chip to **Choose a voice**: the **Library** of built-in voices, **My voices** and **Favorites**, with search and filters.
+
+- **Design a voice** creates a voice from a description with VoxCPM2: language, accent, gender, age group and a free description. It generates three previews to pick from.
+- **Clone a voice** records a 10 to 60 second sample with the microphone, or uses an audio clip from the canvas, makes a short preview and saves it as one of your voices with its name, language, gender and age group. **Remove Noise** (on by default) cleans the sample first with the bundled **ComfyReel Speech Denoise** node.
+- **Save as voice** on any audio node's toolbar adds that clip to My voices.
+
+<Frame>
+  <img src="/images/voice-design.webp" alt="Design a voice: language, accent, gender, age group and description" />
+</Frame>
+
+Characters carry their own voice and tone, one per character state, and script voice-overs use it; see [Characters and assets](/guides/characters-assets#character-studio).
+
+## Audio toolbar
+
+<Frame>
+  <img src="/images/audio-toolbar.webp" alt="The audio toolbar: Trim, Speed, Smart split, Extract vocals, Save as voice" />
+</Frame>
+
+| Tool | What it does |
+|---|---|
+| **Trim** | Drag a range on the waveform (it starts on the first third, at least 0.5 s) and keep it as a new node named `<name>_trim`. |
+| **Speed** | 0.1× to 4×, saved as `<name>_<rate>x`. Applying at 1× just closes the bar. |
+| **Smart split** | **Smart split** cuts at speech pauses and beats; **Custom split** follows an instruction such as "cut at 5s and 12s" (written by the default agent). Both create one **Audio generator** node that holds every clip, stacked. |
+| **Extract vocals** | **Extract vocals** or **Extract background** with the bundled **ComfyReel Stem Separation** node, or **Extract sound effects**: describe a sound such as "dog barking" and SAM-Audio pulls it out, optionally keeping the rest as a second clip (**Also keep the rest**). |
+| **Save as voice** | Add the clip to My voices. |

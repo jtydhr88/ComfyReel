@@ -1,0 +1,81 @@
+---
+title: "Characters and assets"
+description: "Character studio, subject library, materials and style nodes, the assets panel and generation history."
+---
+
+## Character studio
+
+<Frame>
+  <img src="/images/characters.webp" alt="My characters in grid view with filters" />
+</Frame>
+
+**Character studio** in the bottom toolbar opens **My characters**: filter by gender, age, culture / region, era, body type and hair color, search, switch between list, carousel and grid, and multi-select to delete or add to the canvas. **Character assets** on a character shows its half-body portrait, expression grid and character sheet, and generates any that are missing.
+
+### Create a character
+
+**Create character** offers three ways in:
+
+- **From a description**: describe the look, age, era, outfit and personality, then **Generate character**.
+- **Import an existing character**: upload a reference photo, optionally add a description, tick **I confirm I have the legal right to use this material and this person's likeness** and **Import and create**.
+- **Start from an existing character**: copy one of your characters and edit the copy on its own.
+
+Creating runs without touching the canvas: the default agent reads the description (and the image, which needs an agent that accepts images) into a name, gender, age, region, era, build, hair color and a full-body prompt; Qwen Image 2.1 then draws a 3:4 2K full-body image, and its background is removed. The new character opens in the studio.
+
+<Frame>
+  <img src="/images/character-studio.webp" alt="Edit character: Face retouch on the Brows & eyes tab with the Catchlight choices" />
+</Frame>
+
+### Edit a character
+
+**Edit character** opens the studio:
+
+| Section | What you can change |
+|---|---|
+| **Face retouch** | Skin, **Brows & eyes**, nose, lips and face sliders; **Catchlight** styles with per-eye opacity, size, rotation, position and flip; **Makeup** materials with a **Color** and **Makeup intensity**; **Smart adjust** applies a preset retouch in one click. |
+| **Face & body features** | **Basics** (gender, age, region and more), **Features** (face shape and features with sliders) and **Marks**: place moles, scars, freckles or your own uploaded images on the character, move, scale and rotate them, and see them follow the face's depth in a live preview before you apply them. |
+| **Body shaping** | **Fine shaping** sliders for body shape, height and posture. |
+| **Outfit & styling** | Hairstyles, hair and lip colors, makeup and outfits from a catalog. |
+| **Voice & tone** | **Voice library**, **My voices**, **AI generate** (design a voice from a description) or **Voice clone**, then speed, pitch, stability and (for clones) emotion and intensity with a preview. The voice is used for this character's voice-overs. |
+
+The left column lists **Character states**: variants of the same character, each with its own image, sheets and voice. Hold the compare button to see the original. **Generate other age versions** creates a new character at the chosen age from the full body.
+
+**Save** or **Save and add to canvas** asks whether to **Update this character** or **Save as a new character** (a brand-new character saves directly). With **Generate character assets on save** on, missing or outdated assets are generated after saving: a half-body portrait cropped around the face and upscaled, an expression grid and a character sheet.
+
+**Save and add to canvas** places the character as a group: avatar, full body, expressions and turnaround image nodes, plus a voice audio node when the state has a cloned voice. When the character is saved again, its nodes on the canvas show **Update available** to sync them.
+
+<Frame>
+  <img src="/images/character-voice.webp" alt="Voice & tone with the voice library" />
+</Frame>
+
+## Subject library
+
+<Frame>
+  <img src="/images/subject-library.webp" alt="The subject library on the home page" />
+</Frame>
+
+The **Subject library** holds characters, scenes and props shared by all canvases. **Create Subject** from 2 to 4 angle images (**Smart Complete** fills in missing views with AI) or a 3 to 8 second reference video. A name (up to 20 characters) and a description (up to 100, **Smart Generate** writes one from the images) are required. Pick a **Tag** (**No tag**, **Characters**, **Scenes**, **Props**, **Effect** or **Other**); a **Voice** can be bound only to person subjects. Place subjects on any canvas, link them as references, or @ mention them in the AI Director.
+
+## Materials
+
+**Materials** in the bottom toolbar opens the **Style library** (built-in prompt styles plus your own, each with an optional local LoRA) and the **Effect library** (camera moves, speed and visual effects for video), with **Favorites** and **Recently used**.
+
+Picking a style places a **style node** (**Material-Style-** plus the style name). Connect it to image or script nodes, one style per node: image nodes use its prompt and LoRA, and a script passes it on to every shot image of a batch. **Change style** on the node swaps it for all connected nodes. Picking a style in an image node's generation panel creates and links the node for you. Picking an effect sets it on the selected video node, or on a new one.
+
+## Assets panel
+
+<Frame>
+  <img src="/images/assets-drawer.webp" alt="The Assets panel listing every node on the canvas" />
+</Frame>
+
+**Assets** at the bottom left opens a side panel:
+
+- **Canvas** lists every node with search, favorites, a type filter and a rating filter; click to jump to a node.
+- **Assets** organizes the subject library in folders (Characters, Scenes, Props and your own), with tags, batch move and delete. Rows can be dragged onto the canvas or into the AI Director chat.
+
+## Generation history
+
+<Frame>
+  <img src="/images/history.webp" alt="Generation history across all canvases" />
+</Frame>
+
+**Generation history** shows every image, video and audio result of **All canvases** or **This canvas**, grouped by day and sorted **Newest first** or **Oldest first**. The rating filter picks one value: all, **Unrated** or an exact star count. The tab, scope, filter, sort and thumbnail size are kept the next time you open it. Bring a result onto the canvas with **From generation history** in the Add node menu.

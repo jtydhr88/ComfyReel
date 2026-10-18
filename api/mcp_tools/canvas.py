@@ -1,0 +1,298 @@
+from ..mcp_commands import submit_command
+from ._context import CLIENT, PROJECT
+from .bot_tools import maybe_ask_run_approval
+
+WAIT_MAX_S = 170
+
+_ID = {"type": "string", "description": "node id exactly as get_canvas returns it, e.g. i-3f9a2c1b7d4e"}
+_IDS = {"type": "array", "items": {"type": "string"}}
+_NUM = {"type": "number"}
+_STR = {"type": "string"}
+_SETTINGS = {
+    "type": "object",
+    "description": "keys depend on the node kind; unknown keys are rejected. "
+                   "image: ratio (e.g. 16:9), quality (low, standard, high, ultra, max), resolution (1K, 2K, 4K), count (1-4), "
+                   "background (auto, keep, transparent), seed, steps, size ([width, height]), lens. "
+                   "video: ratio, quality (fast, standard), resolution, count, duration (seconds), "
+                   "camera (camera move id), cameras, effect, attachment, "
+                   "mode (frames uses connected images as first/last frame, "
+                   "reference uses up to 9 connected images plus videos and audio as references, "
+                   "cited in the prompt as <Picture 1>, <Video 1>, <Audio 1>). "
+                   "audio: duration (seconds), voice (speech voice id), voiceRef, speed, emotion, intensity, pitch, volume, "
+                   "stability, modify, soundEffect, lyrics. "
+                   "script: ratio, preset. group and director3d: ratio. style: style (material id)",
+    "additionalProperties": True,
+}
+_NODE_FIELDS = {
+    "name": _STR,
+    "prompt": {"type": "string", "description": "generation prompt; English works best for image and video"},
+    "text": {"type": "string", "description": "content of a text node, or the Markdown document of a screenplay (script node with \"# \" sections; "
+                                              "edit its sections with write_screenplay, and replace the whole document only on the user's request)"},
+    "model": {"type": "string", "description": "model id from list_models"},
+    "settings": _SETTINGS,
+    "x": _NUM, "y": _NUM,
+}
+_TOOLS_ENUM = ["upscale", "cutout", "outpaint", "angles", "relight", "panorama", "layers", "scene",
+               "video_upscale", "extract_audio", "mute_video", "trim_video", "separate_audio", "remove_subtitles",
+               "remove_object", "replace_text"]
+
+
+def _schema(properties: dict, required: list[str] = ()) -> dict:
+    return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
+
+
+def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
+    async def handler(args: dict) -> dict:
+        if approval:
+            detail = args.get("prompt") or args.get("tool") or args.get("action") or ", ".join(map(str, args.get("ids") or []))
+            blocked = await maybe_ask_run_approval(approval, str(detail))
+            if blocked is not None:
+                return blocked
+        result = await submit_command(action, args, PROJECT.get(), timeout, CLIENT.get())
+        images = result.pop("pngs", None)
+        if images:
+            result["_images"] = [{"data": data, "mime": "image/png"} for data in images]
+        return result
+    return handler
+
+
+async def _wait_nodes(args: dict) -> dict:
+    timeout = max(1, min(int(args.get("timeout_s") or WAIT_MAX_S), WAIT_MAX_S))
+    return await submit_command("wait_nodes", {**args, "timeout_s": timeout}, PROJECT.get(), timeout + 15, CLIENT.get())
+
+
+def _tool(description: str, properties: dict, required: list[str] = (), **relay) -> dict:
+    return {"description": description, "inputSchema": _schema(properties, required), "relay": relay}
+
+
+SPECS: dict[str, dict] = {
+    "get_canvas": _tool(
+        "List the open canvas: every node (id, type text/image/video/audio/script/group, name, position and size, "
+        "prompt, text, model, settings, current output URL, number of outputs, running or error, group), "
+        "every link (source -> target) and the selection. "
+        "A link makes the source node an input of the target: connected text is added to the prompt, "
+        "connected images are references (the first is the base image for edits and the first frame for video, "
+        "the second the last frame), connected videos feed smart edit, connected audio is the voice to clone.",
+        {}),
+    "view_nodes": _tool(
+        "See the current output of image or video nodes as pixels (videos show their first frame) so you can judge "
+        "results. "
+        "max_px caps the long side (default 768).",
+        {"ids": _IDS, "max_px": {"type": "integer"}}, ["ids"]),
+    "list_models": _tool(
+        "Installed models per node type with ids and what they are good at, plus the valid settings (ratios, "
+        "durations, qualities, voices, camera moves).", {}),
+    "add_node": _tool(
+        "Add a node. "
+        "kind: text, image, video, audio, script or edit (smart edit cuts its connected videos and audio on a "
+        "timeline; shape it with edit_timeline). "
+        "inputs: node ids to link into it. "
+        "near: place it to the right of that node; without x/y it goes to a free spot. "
+        "url: an attached file's /api/view URL from the chat, kept as the output of an image, video or audio node. "
+        "Does not generate; call run_nodes.",
+        {"kind": {"type": "string", "enum": ["text", "image", "video", "audio", "script", "edit"]},
+         "inputs": _IDS, "near": _ID, "url": _STR, **_NODE_FIELDS},
+        ["kind"]),
+    "update_node": _tool(
+        "Change a node's name, prompt, text, model, settings or position.",
+        {"id": _ID, **_NODE_FIELDS}, ["id"]),
+    "connect": _tool(
+        "Link nodes: each pair makes source an input of target. remove=true unlinks instead.",
+        {"links": {"type": "array", "items": _schema({"source": _ID, "target": _ID}, ["source", "target"])},
+         "remove": {"type": "boolean"}},
+        ["links"]),
+    "delete_nodes": _tool("Delete nodes by id.", {"ids": _IDS}, ["ids"]),
+    "group_nodes": _tool("Put nodes into a named group frame.", {"ids": _IDS, "name": _STR}, ["ids"]),
+    "run_nodes": _tool(
+        "Start generation on nodes with their current prompt, inputs, model and settings. "
+        "Returns at once; call wait_nodes with the same ids.",
+        {"ids": _IDS}, ["ids"], approval="generate"),
+    "apply_tool": _tool(
+        "Run a tool on an image or video node; the result goes into a new linked node, "
+        "which is returned and already running (wait_nodes on it). "
+        "tools: upscale {factor 2|4}, cutout, outpaint {ratio}, angles {horizontal 0-359, vertical -30..60, zoom 1-8}, "
+        "relight {direction left|right|top|front|back|bottom, tone warm|cool|neutral|sunset|neon|moon}, panorama, "
+        "layers {count 2-4}, scene {scene: multi_camera_grid_9, story_beat_grid_4, character_turnaround_3view, "
+        "character_face_turnaround_3view, character_setting_sheet, scene_setting_sheet, product_setting_sheet, "
+        "continuous_storyboard_grid_25, cinematic_lighting_correction, frame_prediction_plus_3s, "
+        "frame_prediction_minus_5s, portrait_texture_adjustment, expression_adjustment}, "
+        "video_upscale {long 1920|2560|3840}, extract_audio, mute_video, trim_video {start, duration in seconds}, "
+        "separate_audio {stem vocals|instrumental|sfx|residual, "
+        "sound: the sound to extract or remove for sfx|residual, "
+        "a short English phrase like dog barking} (video or audio), remove_subtitles, "
+        "remove_object {target: what to remove, in English, e.g. the coffee cup; "
+        "add left/right/top/bottom/middle/largest/smallest to pick one of several, e.g. the figurine on the left; "
+        "it must be visible in the first frame}, replace_text {from: text as it appears in the image, to: new text}. "
+        "prompt adds an extra request where the tool takes one.",
+        {"id": _ID, "tool": {"type": "string", "enum": _TOOLS_ENUM}, "params": {"type": "object", "additionalProperties": True},
+         "prompt": _STR},
+        ["id", "tool"], approval="tool"),
+    "create_script": _tool(
+        "Create a script node from a shot list you wrote. "
+        "shots: number, duration (2-10 s), plot, shot_size, camera, lighting, emotion, dialogue, audio, "
+        "characters (character ids), image_prompt (English, first frame), video_prompt (English, motion and camera). "
+        "characters and scenes: id, name, description. "
+        "aspect_ratio sets the frame of every shot image and video (default 16:9). "
+        "Then use script_action.",
+        {"title": _STR, "style": _STR,
+         "aspect_ratio": {"type": "string", "enum": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]},
+         "characters": {"type": "array", "items": {"type": "object"}},
+         "scenes": {"type": "array", "items": {"type": "object"}},
+         "shots": {"type": "array", "items": {"type": "object"}}, "x": _NUM, "y": _NUM},
+        ["shots"]),
+    "script_action": _tool(
+        "Batch actions on a script node: prepare_assets makes and runs a reference image per character and scene; "
+        "generate_shots makes and runs one image per shot (characters linked as references, waits for assets first); "
+        "generate_videos turns finished shot images into videos; "
+        "generate_voiceovers speaks each shot's dialogue with Kokoro. "
+        "Without shots, generate_shots and generate_videos make only the shots that have none yet; "
+        "with shots (shot numbers or keys) they make or redo exactly those. "
+        "Returns the new node ids.",
+        {"id": _ID, "action": {"type": "string", "enum": ["prepare_assets", "generate_shots", "generate_videos", "generate_voiceovers"]},
+         "shots": {"type": "array", "items": _STR, "description": "shot numbers or keys, e.g. [\"1\", \"3\"]"}},
+        ["id", "action"], approval="batch"),
+    "read_screenplay": _tool(
+        "Read a screenplay script node. "
+        "Without section it lists the sections in order (name, kind outline, character, location, prop or episode, "
+        "length, unreviewed when the user has not reviewed your change yet); "
+        "with section it returns that section's full text. "
+        "Use it instead of get_canvas, which cuts text at 2000 characters.",
+        {"id": _ID, "section": {"type": "string", "description": "section name exactly as listed"}}, ["id"]),
+    "write_screenplay": _tool(
+        "Add or replace one \"# \" section of a screenplay script node: Outline, Characters, Locations, "
+        "Props or one episode, named in the screenplay's language like its other sections. "
+        "text is the section body without its \"# \" heading (## and deeper headings are fine). "
+        "A new section goes in the canonical order (Outline, Characters, Locations, Props, "
+        "then episodes in the order you add them), or right after the section named in after. "
+        "The user reviews your change like any rewrite. "
+        "Write only the sections that change: never rewrite, "
+        "reorder or restate a section you were not asked to change, "
+        "and never use update_node text on a screenplay except to replace the whole document on the user's request.",
+        {"id": _ID, "section": _STR, "text": _STR,
+         "after": {"type": "string", "description": "for a new section: the existing section to put it after"}},
+        ["id", "section", "text"]),
+    "get_timeline": _tool(
+        "Read a smart edit node: its connected video and audio sources (id, name, duration in seconds, "
+        "size) and its timeline (main track clips in order with source, in, out, speed, volume_db, muted, "
+        "transition and picture-in-picture scale/x/y/mask; overlays on tracks above the main track; "
+        "audio clips with their track and the clip they were detached from; "
+        "subtitles and texts with track, style and animation; total duration).",
+        {"id": _ID}, ["id"]),
+    "edit_timeline": _tool(
+        "Replace the timeline of a smart edit node. "
+        "clips: main track in order, each {source: video node id, in, out: seconds inside that source, "
+        "speed (optional, 0.25-4), transition (optional, into this clip: {type fade|fadeblack|fadewhite, "
+        "duration 0.2-2}, ignored on the first clip), volume_db, muted (mute its own sound), scale, x, "
+        "y (pixels at 1080p), mask circle}; the same source may appear several times. "
+        "overlays: picture-in-picture clips {source, start, in, out, track (1 = just above the main track), speed, "
+        "volume_db, muted, scale, x, y, mask}. "
+        "audio: {source: audio or video node id, start on the timeline, in, out, volume_db (-60..20), track, "
+        "video_clip or overlay_clip (index of the clip it was detached from)}. "
+        "subtitles and texts: {start, end, text, track, style, animation {type, duration}}; "
+        "texts may set y (0-100, percent from the top). "
+        "overlays, audio, subtitles and texts that are left out keep their current content. "
+        "Sources are linked to the node automatically. "
+        "Use view_nodes on the sources first to pick good moments. "
+        "Export the final cut with run_nodes on the edit node only when the user asks for it.",
+        {"id": _ID,
+         "clips": {"type": "array", "items": {"type": "object"}},
+         "overlays": {"type": "array", "items": {"type": "object"}},
+         "audio": {"type": "array", "items": {"type": "object"}},
+         "subtitles": {"type": "array", "items": {"type": "object"}},
+         "texts": {"type": "array", "items": {"type": "object"}}},
+        ["id", "clips"]),
+    "add_subtitles": _tool(
+        "Add subtitles to a smart edit node's timeline without touching its clips: subtitles {start, "
+        "end in seconds on the timeline, text, style (optional), animation (optional {type, duration})}. "
+        "They join the existing subtitles unless replace=true.",
+        {"id": _ID, "subtitles": {"type": "array", "items": {"type": "object"}}, "replace": {"type": "boolean"}},
+        ["id", "subtitles"]),
+    "add_transition": _tool(
+        "Set the transition into one main track clip of a smart edit node: clip is its index in get_timeline clips (1 "
+        "or more; the first clip has none), type fade|fadeblack|fadewhite|dissolve or none to remove it, "
+        "duration 0.2-2 seconds.",
+        {"id": _ID, "clip": {"type": "integer"}, "type": {"type": "string", "enum": ["fade", "fadeblack", "fadewhite", "dissolve", "none"]},
+         "duration": _NUM},
+        ["id", "clip", "type"]),
+    "director_apply": _tool(
+        "Build or edit a 3D director scene by running commands in order (characters, props, cameras, environment, "
+        "animation) and optionally capture stills or record the animation onto the canvas. "
+        "target_node: the director node to edit; omit it to create a new director node with a new scene. "
+        "Editing a scene that has content needs base_revision = the current_revision returned by the last call (or by "
+        "a revision_required error); never rebuild a scene to avoid this. "
+        "Commands (op required): add_character {ref, body, at, facing, pose, scale, "
+        "color}: ref is your short name (letters, digits, _ or -, Chinese allowed, "
+        "no spaces) used to refer to it later; body mannequin|female|muscular|slim|teen|child|broad|chibi|wolf; "
+        "pose stand|tpose|walk|run|sit|crouch|one_knee|two_knees|hands_hips|lean|bow|think|fight|kick|throw|push|wave|stretch|arms_crossed|phone; facing camera|away|left|right. "
+        "add_prop {ref, asset, at, rotation_deg, scale, color, "
+        "image_ref}: asset cube|sphere|cylinder|chair|sofa|square_table|round_table|wall_2m|wall_3m|column|staircase|tree|rock|bush|car|bicycle|street_lamp|bench|trash_can|arrow_marker|area_marker|image_board (image_board needs image_ref, an image node id). "
+        "add_camera {ref, shot_size closeup|close|medium|full|long, angle level|bird_eye|worm_eye|over_shoulder, "
+        "side front|left|right|back, look_at ref, fov 20-90}. "
+        "add_empty_object {ref, at}. "
+        "add_group {ref, members: 2+ refs}. "
+        "update {ref, fields to change}. "
+        "remove {ref} (not the main camera). "
+        "set_environment {sky_color #rrggbb, panorama_ref image node id}. "
+        "set_duration {seconds 1-15}. "
+        "animate_character {ref, keyframes: [{at_sec, at?, facing?, pose?}], walk_cycle?, path? line|ring|rectangle}. "
+        "animate_camera {ref, keyframes: [{at_sec, shot_size?, angle?, look_at?, fov?}] or moves: [{from_sec, to_sec, "
+        "preset orbit|half_arc|push_in|pull_out|pedestal_up|truck_right|spiral_up, follow?: character ref}]}. "
+        "read {}: returns scene_summary. "
+        "Output commands go last: capture {ref? camera, views current|4|12, "
+        "aspect_ratio 1:1|3:4|4:3|9:16|16:9|21:9} adds image nodes; "
+        "record {aspect_ratio, resolution 720p|1080p, "
+        "continue_from? video node id} renders the timeline to an MP4 video node. "
+        "at is a stage position {x, z}: x in [-1, 1] left to right, z in [0, 1] near to far from the camera. "
+        "scale in (0, 10], color #rrggbb. "
+        "Errors come back with a message and failed_command_index; fix that command and retry.",
+        {"commands": {"type": "array", "items": {"type": "object"}, "description": "commands run in order"},
+         "base_revision": _STR,
+         "target_node": {"type": "string", "description": "director node id; omit to create a new director node"}},
+        ["commands"], timeout=180.0),
+    "director_code": _tool(
+        "Read or write the Code panel script of a 3D director node: JavaScript run in the open director as the body of "
+        "function(director, THREE). "
+        "director has scene, root, camera, renderer, group (a THREE.Group cleared on every reset; "
+        "add effect objects there), composition() (the current scene document) and onFrame(fn(dt seconds)). "
+        "Return a cleanup function if the code adds listeners. "
+        "Omit code to read the saved code. "
+        "Writing saves it and runs it right away when the user has trusted this project in the Code panel; "
+        "otherwise it returns status storedUntrusted and runs after the user authorizes it. "
+        "status error comes with the runtime error message: fix the code and write it again.",
+        {"target_node": _ID, "code": _STR}, ["target_node"]),
+    "analyze_video": _tool(
+        "Analyze a video node: detects its shot cuts and returns duration, size, "
+        "every shot's start and end in seconds and a contact sheet image with the middle frame of each shot, "
+        "numbered in order. "
+        "Use it to study a reference video before remaking it or to pick in and out points for edit_timeline.",
+        {"id": _ID}, ["id"], timeout=180.0),
+    "extract_frames": _tool(
+        "Extract still frames of a video node into new image nodes linked from it, "
+        "e.g. the last frame to continue a shot or the first and last frames as references. "
+        "times: seconds inside the video; without times it extracts the first and the last frame. "
+        "Returns the new image node ids.",
+        {"id": _ID, "times": {"type": "array", "items": _NUM}}, ["id"], timeout=120.0),
+    "focus": _tool("Show nodes to the user: select them and zoom to them.", {"ids": _IDS}, ["ids"]),
+    "subjects": _tool(
+        "The user's subject library of characters, scenes and props shared by all canvases. "
+        "action list; place puts subject id on the canvas as an image node (linked into target when given) and returns "
+        "the node id; save stores image node id as a subject with name, kind (character, scene, prop) and description. "
+        "Use library characters as references to keep them consistent.",
+        {"action": {"type": "string", "enum": ["list", "place", "save"]}, "id": _STR, "target": _ID,
+         "name": _STR, "kind": {"type": "string", "enum": ["character", "scene", "prop"]}, "description": _STR},
+        ["action"]),
+}
+
+TOOLS: dict[str, dict] = {
+    name: {"description": spec["description"], "inputSchema": spec["inputSchema"],
+           "handler": _relay(name, **spec["relay"])}
+    for name, spec in SPECS.items()
+}
+TOOLS["wait_nodes"] = {
+    "description": (
+        "Wait until nodes finish generating. "
+        "Returns each node's status (done, error, idle) with its output URLs, "
+        "or status running when timeout_s (max 170) passed first; then call it again."),
+    "inputSchema": _schema({"ids": _IDS, "timeout_s": {"type": "integer"}}, ["ids"]),
+    "handler": _wait_nodes,
+}

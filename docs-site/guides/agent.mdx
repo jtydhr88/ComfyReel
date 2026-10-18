@@ -1,0 +1,70 @@
+---
+title: "AI Director"
+description: "Chat with an agent that writes, shoots and edits on your canvas."
+---
+
+The **AI Director** is a tool-using agent that runs on your machine and works on the open canvas: it reads it, adds and links nodes, writes scripts, generates, applies image and video tools, cuts timelines and builds 3D scenes. Open it with the **AI Director** button at the bottom.
+
+<Frame>
+  <img src="/images/agent-panel.webp" alt="The AI Director docked on the right, next to a smart edit node" />
+</Frame>
+
+## Turn it on
+
+The agent is off by default. Open **AI Director settings** (the sliders icon in the chat header) and, under **Agents on this machine**, turn on **Enable MCP: let the agent read and edit the canvas** and **Enable the agent: use Claude Code, Codex, Qwen Code, DeepSeek Harness or a local LLM on this machine**.
+
+<Frame>
+  <img src="/images/agent-machine.webp" alt="Agents on this machine: Enable MCP, Enable the agent, and the detected agents" />
+</Frame>
+
+| Agent | What it needs |
+|---|---|
+| Claude Code | `claude` on PATH, logged in |
+| Codex | `codex` on PATH, logged in |
+| Qwen Code | `qwen` on PATH with a model configured |
+| DeepSeek Harness | `dsh` on PATH, signed in |
+| Local LLM | any OpenAI-compatible endpoint with tool calling, set in **Local LLM URL (OpenAI compatible)**; set `COMFYREEL_LOCAL_LLM_API_KEY` before starting ComfyUI if it needs a key |
+
+Pick the agent and its model per chat. ComfyReel never stores credentials; each agent uses its own login.
+
+<Note>
+Text nodes, scripts, prompt translation and optimization, edit text, shot breakdown and other one-shot writing tasks also go through the agent (the one picked last, or the first available), so they need the agent turned on too.
+</Note>
+
+## Settings
+
+<Frame>
+  <img src="/images/agent-settings.webp" alt="AI Director settings: automatic generation, autonomy level and notifications" />
+</Frame>
+
+- **Generate images/videos/audio/scripts automatically**: off means the agent asks before each generation. It applies to new chats; switch the current chat at the bottom of the input box, which also becomes your default.
+- **Agent Autonomy Level**: **Low Autonomy**, **Balanced** or **High Autonomy**, sent with every request.
+- Browser notifications and a sound when a reply finishes.
+- **Also mount the official comfy-mcp (read-only tools)** and **Let Claude Code use its own web search and web page tools** are opt-in.
+
+## Chatting
+
+- **Creation modes**: **All-round**, **Original script** (with hot presets and script settings), **Story adaptation** and **Directing**. A request that fits another mode can be handed over to a new chat in that mode.
+- Starters on a new chat: continue from the canvas, write an original script from a preset, adapt an uploaded story, improve prompts in bulk, plus scenario cards (one-click short drama and micro film, production workflow, novel adaptation, camera language, music MV, ad recreation, nine-grid storyboard).
+- **Add attachment**: images, videos, audio, PDF, Word (.docx), text and Markdown files up to 20 MB each, with **Upload from computer** or **Add from library**. Text in PDF and Word files is read locally and given to the agent; attached audio and media can be placed on the canvas as nodes.
+- @ mention canvas nodes or subjects, and use **Voice input** (transcribed locally).
+- **Skill**: type `/` to pick a skill. Built-in skills cover an explainer video, batch ad variants, a beat-synced montage, a short drama, a character sheet and a product showcase. The skill library lets you view, create (from the canvas or the chat), edit with AI optimize and a diff view, import, favorite and delete skills, including multi-file skills.
+- **Director roles**: custom style-rule personas you create, import (.md), switch and edit.
+- While it works, messages you send are queued (**Send now** pushes one into the running turn); the stop button shows when the input is empty.
+- Questions replace the input box with a card: single or multiple choice, an **Other** answer or free text. Several questions page with **Continue**; **Required** ones must be answered before **Submit**, and **Ignore** dismisses the card. The answers stay in the chat under **Asked**.
+- Before a generation in ask mode, an approval card offers **Cancel** or **Generate**, **View prompt** and **Auto-confirm in this chat**. Plans show as a card to **Carry out** or **Revise**, and a bar above the input shows the current step and progress.
+- Finished tool calls of the same kind collapse into one line.
+- **Chat history** lists saved chats by relative time, with search; rename them inline or delete them after a confirmation. Unnamed chats are called **Untitled chat** with their creation time.
+- With Claude Code, a context meter shows how full the session is; compress it manually or automatically into a summary that seeds a fresh session.
+
+## What it can do
+
+The agent works through the [MCP tools](/guides/mcp): read the canvas and look at results, add, edit, link, group and delete nodes, generate and wait, apply image and video tools, write scripts and run script batches, write screenplays section by section, read and edit smart edit timelines (clips, subtitles, transitions), analyze videos and extract frames, build 3D Director scenes and their code, use the subject library, keep notes in a per-project workspace, and run self-contained tasks in parallel sub-agents.
+
+Canvas tools are executed by the open ComfyReel tab of the project, so keep it open while the agent works.
+
+## Where things are stored
+
+- Chats: `user/__comfyreel/data.db` (SQLite).
+- Your skills: `user/<user>/comfyreel/skills/`; built-in skills ship in `skills/`.
+- Project workspace files: `user/<user>/comfyreel/workspace/<project>/`.

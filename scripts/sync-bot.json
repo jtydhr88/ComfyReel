@@ -1,0 +1,14 @@
+{
+  "brand": "ComfyReel",
+  "ref": "main",
+  "files": {
+    "bot/_acp.py": {
+      "from": "ComfyTV",
+      "sha256": "fbf46279a07c313331b22d073879af2c339728424343a799d2a5bbc2de6623be"
+    },
+    "bot/deepseek_harness_runtime.py": {
+      "from": "ComfyArt",
+      "sha256": "7972ae97c63581505faa9ec9e1a861bcdc3137c7b577d5e84c61b39bb6e59710"
+    }
+  }
+}

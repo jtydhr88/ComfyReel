@@ -1,0 +1,31 @@
+import type { PromptGraph } from '../platform/comfy/api'
+import { t } from '../platform/i18n'
+import { ask } from '../platform/llm'
+import { fill } from '../platform/prompt'
+import soundName from './prompts/sound-name.md?raw'
+
+export const SAM_AUDIO = 'facebook/sam-audio-base'
+
+export const SFX = 'sound-extract'
+
+export const STEM_MODEL = 'hdemucs_high_trained.pt'
+
+export const STEMS = 'stem-separate'
+
+export const STEM_MODELS: PromptGraph = {
+  s1: { class_type: 'ComfyReelSeparate', inputs: { model_name: STEM_MODEL } },
+}
+
+export const SFX_MODELS: PromptGraph = {
+  s1: { class_type: 'SAMAudioPipelineLoader', inputs: {} },
+  s2: { class_type: 'SAMAudioTextSeparator', inputs: {} },
+}
+
+export const stemName = (stem: 'vocals' | 'instrumental' | 'sfx', name: string) => t(`pav.stemName.${stem}`, name)
+
+const SYSTEM = fill(soundName)
+
+export async function soundQuery(text: string): Promise<string> {
+  const phrase = /^[\x20-\x7e]+$/.test(text) ? text : await ask(text, SYSTEM)
+  return phrase.replace(/["'.]/g, '').trim().toLowerCase()
+}

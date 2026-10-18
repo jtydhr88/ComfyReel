@@ -1,0 +1,79 @@
+---
+title: "Getting started"
+description: "Install ComfyReel, open a canvas and generate your first shot."
+---
+
+## Requirements
+
+- A working [ComfyUI](https://github.com/comfyanonymous/ComfyUI) install with a GPU that can run the models you pick.
+- The models for the features you want. See [Models](/guides/models). Qwen Image 2.1 alone covers image generation and most image tools; MiniMax H3 covers video.
+- The `cryptography` Python package in ComfyUI's environment (`pip install cryptography` if it is missing). It signs the certificate for the [phone camera](/guides/director-3d#phone-virtual-camera).
+
+## Install
+
+<Steps>
+  <Step title="Clone into custom_nodes">
+    ```bash
+    cd ComfyUI/custom_nodes
+    git clone https://github.com/jtydhr88/ComfyReel
+    ```
+  </Step>
+  <Step title="Optional: 3D props and fonts">
+    ```bash
+    cd ComfyReel
+    node scripts/fetch-scene3d.mjs
+    node scripts/fetch-fonts.mjs
+    ```
+
+    The first copies the 3D Director's rigged characters, animation clips and library props from a [ComfyTV](https://github.com/jtydhr88/ComfyTV) checkout next to ComfyReel (or a folder you pass). The second downloads a curated set of open-license (OFL / Apache) Latin and CJK fonts with their licenses. They land in `assets/scene3d/` and `assets/fonts/`, which are not in git. Without them the 3D Director falls back to procedural mannequins and the font list shows only your uploaded and system fonts.
+  </Step>
+  <Step title="Restart ComfyUI and open ComfyReel">
+    Open [http://127.0.0.1:8188/comfyreel/](http://127.0.0.1:8188/comfyreel/).
+  </Step>
+</Steps>
+
+The built page ships in `dist/`. Only if you change the frontend source in `src/`, rebuild it with `npm install && npm run build`.
+
+<Frame>
+  <img src="/images/home.webp" alt="The ComfyReel home page" />
+</Frame>
+
+The home page has **New canvas**, quick starts per model and node type, your four **Recent projects** with **View all**, and **Features**: **Original and adapted scripts**, **AI director**, **Character studio**, **Smart edit** and **3D Studio**. The sidebar opens **Home**, **Projects**, the **Subject library** and the **3D Studio**.
+
+- New canvases are named **Canvas 1**, **Canvas 2**… (the next number after the highest one).
+- **Projects** lists every project newest first, 20 at a time as you scroll, with **Search projects**. Cards open in a new tab and show the creation date.
+- A card's **More** menu has **Open**, **Rename** (up to 20 characters), **Change cover** (upload an image, pick one from the project, or go back to automatic, which uses the first image or video of the canvas), **Duplicate** (named "… - Copy", then offers **Open new project**) and **Delete** (asks first).
+- Deleted projects stay in **Trash** for 30 days; select them (or **Select all**) and **Restore**.
+
+## Your first shot
+
+<Steps>
+  <Step title="Add an image node">
+    Click **New canvas**, then double-click the canvas (or press **Tab**) and pick **Image**.
+  </Step>
+  <Step title="Describe the shot">
+    Type a prompt in the panel under the node. Pick **Qwen Image 2.1** or **Z-Image Turbo**, the aspect ratio, resolution and count, then press the arrow to generate.
+  </Step>
+  <Step title="Animate it">
+    Drag from the image's right handle into empty space and pick **Video**. The image is linked as a reference (**All-round reference**); pick **Image to video** in the mode menu to use it as the first frame. Describe the motion and generate with MiniMax H3.
+  </Step>
+</Steps>
+
+Progress and elapsed time show on the node and survive a page reload. Results are saved under ComfyUI's `output/comfyreel/`.
+
+## Projects and language
+
+- Each canvas is a URL, `/comfyreel/?project=<id>`, saved in the ComfyUI user directory under `comfyreel/projects/`. Canvases autosave and sync between open browser tabs.
+- Click the canvas name at the top left to rename it (up to 120 characters). The arrow next to it switches canvases and adds, renames, duplicates, opens in a new window or deletes them; the last canvas cannot be deleted, and deleting the open one moves to the next.
+- The interface follows ComfyUI's language setting (English or Chinese).
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="The canvas" icon="diagram-project" href="/guides/canvas">
+    Links, groups, the storyboard view and shortcuts.
+  </Card>
+  <Card title="AI Director" icon="robot" href="/guides/agent">
+    Turn on the agent and let it write and shoot a short film.
+  </Card>
+</CardGroup>
