@@ -45,10 +45,16 @@ Models:
   <img src="/images/voice-dialog.webp" alt="Choose a voice: Library, My voices, Favorites, Design a voice and Clone a voice" />
 </Frame>
 
-Click the voice chip to **Choose a voice**: the **Library** of built-in voices, **My voices** and **Favorites**, with search and filters.
+Click the voice chip to **Choose a voice**: the **Library**, **My voices** and **Favorites**, with search and a **Filter** by language and gender. Each voice has a preview, **Select** and a star for favorites.
+
+The library holds Kokoro's 14 voices and twelve **Built-in** recorded voices for cloning models, such as **Mountain Narrator**, **Bedtime Storyteller**, **Velvet Threat**, **Arena Announcer**, **Evening Anchor** and **Bakery Clerk**. Picking a Kokoro voice on a cloning model switches the node to Kokoro; picking a recorded voice on Kokoro uses it with a cloning model.
 
 - **Design a voice** creates a voice from a description with VoxCPM2: language, accent, gender, age group and a free description. It generates three previews to pick from.
-- **Clone a voice** records a 10 to 60 second sample with the microphone, or uses an audio clip from the canvas, makes a short preview and saves it as one of your voices with its name, language, gender and age group. **Remove Noise** (on by default) cleans the sample first with the bundled **ComfyReel Speech Denoise** node.
+- **Clone a voice** records a 10 to 60 second sample with the microphone (a passage to read is shown, **Refresh Text** gives another), or uses an audio clip from the canvas, makes a short preview and saves it as one of your voices with its name, language, gender and age group. **Remove Noise** (on by default) cleans the sample first with the bundled **ComfyReel Speech Denoise** node.
+
+<Frame>
+  <img src="/images/voice-clone.webp" alt="Clone New Voice: a passage to read and the record button" style={{ maxWidth: '630px' }} />
+</Frame>
 - **Save as voice** on any audio node's toolbar adds that clip to My voices.
 
 <Frame>
@@ -70,3 +76,9 @@ Characters carry their own voice and tone, one per character state, and script v
 | **Smart split** | **Smart split** cuts at speech pauses and beats; **Custom split** follows an instruction such as "cut at 5s and 12s" (written by the default agent). Both create one **Audio generator** node that holds every clip, stacked. |
 | **Extract vocals** | **Extract vocals** or **Extract background** with the bundled **ComfyReel Stem Separation** node, or **Extract sound effects**: describe a sound such as "dog barking" and SAM-Audio pulls it out, optionally keeping the rest as a second clip (**Also keep the rest**). |
 | **Save as voice** | Add the clip to My voices. |
+
+Download and **Customize toolbar** sit at the right end of the toolbar.
+
+## Replace the model
+
+**Music**, **Sound effect**, **Voiceover** and **Voice clone** workflows uploaded in **Custom workflows…** appear as extra models in the audio model menu. Audio separation runs its built-in graph. See [Custom workflows](/guides/custom-workflows).

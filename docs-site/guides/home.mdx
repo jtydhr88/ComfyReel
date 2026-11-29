@@ -1,0 +1,66 @@
+---
+title: "Home and projects"
+description: "The home page, the project library, trash, the subject library and the settings in the logo menu."
+---
+
+## Home
+
+Open `/comfyreel/` on your ComfyUI address to land on the home page.
+
+<Frame>
+  <img src="/images/home.webp" alt="ComfyReel home page" />
+</Frame>
+
+- **New canvas** creates a canvas and opens it. New canvases are named **Canvas 1**, **Canvas 2**… (the next number after the highest one).
+- The quick starts below it open a new canvas with one node ready: **MiniMax H3**, **Qwen Image 2.1** and **Z-Image Turbo** pick that model; **Video**, **Image**, **Audio**, **Script** and **Smart edit** add that node.
+- **Recent projects** shows your latest canvases; **View all** opens the project library.
+- **Features** each open a new canvas ready for one job: **Original and adapted scripts** adds a script node, **Directing** opens ComfyReel Agent, **Character studio** opens the character studio and **Smart edit** adds a smart edit node.
+
+The sidebar has **Home**, **Projects**, **Subject library** and **New canvas**, and at the bottom **Agent settings**, **Language** (中文 or English) and **Back to ComfyUI**.
+
+## Projects
+
+<Frame>
+  <img src="/images/projects.webp" alt="The project library" />
+</Frame>
+
+**Projects** lists every project newest first, 20 at a time as you scroll, after a **Start creating** card that makes a new canvas. **Search projects** filters by name, and **Trash** opens deleted projects. Cards open in a new tab and show the creation date.
+
+- A card's **More** menu has **Open**, **Rename** (up to 20 characters), **Change cover** (upload an image, pick one from the project, or **Automatic**, which uses the first image or video of the canvas), **Duplicate** (named "… - Copy", then offers **Open new project**) and **Delete** (asks first).
+- Deleted projects stay in **Trash** for 30 days. Select them (or **Select all**) and **Restore**, or **Delete forever**.
+
+Each canvas is a URL, `/comfyreel/?project=<id>`, saved in ComfyReel's database in the ComfyUI user directory. Canvases save automatically and sync between open browser tabs.
+
+## Subject library
+
+<Frame>
+  <img src="/images/subject-library.webp" alt="The subject library with the built-in cast" />
+</Frame>
+
+**Subject library** holds characters, scenes and props shared by all canvases, filtered by **All**, **Characters**, **Scenes** and **Props**. It starts with a **Built-in** cast of twelve characters in realistic, anime, 3D cartoon and illustrated styles. **Create Subject** adds your own; see [Characters and assets](/guides/characters-assets#subject-library).
+
+## Inside a canvas
+
+Click the ComfyReel logo at the top left of a canvas for the logo menu.
+
+<Frame>
+  <img src="/images/logo-menu.webp" alt="The logo menu of a canvas" style={{ maxWidth: '280px' }} />
+</Frame>
+
+| Item | What it does |
+|---|---|
+| **Back to home**, **Projects**, **New canvas** | Leave the canvas or start another one |
+| **Version history** | Save a named snapshot of the canvas, or restore any saved one (the current state is saved first) |
+| **ComfyUI instances…** | Register other ComfyUI machines and choose where jobs run; see [ComfyUI instances](/guides/comfyui-instances) |
+| **Custom workflows…** | Put your own workflows behind ComfyReel's features; see [Custom workflows](/guides/custom-workflows) |
+| **Default image resolution** | 1K, 2K or 4K: what new image nodes and image tool panels start at (2K until you change it) |
+| **Default video resolution** | 480P, 720P or 1080P: what new video nodes and video tool panels start at (720P until you change it) |
+| **Language** | 中文 or English |
+| **Back to ComfyUI** | Return to the ComfyUI page |
+| **Delete canvas** | Move this canvas to the trash (asks first) |
+
+The canvas name next to the logo renames the canvas (up to 120 characters). The arrow next to it switches canvases and adds, renames, duplicates, opens in a new window or deletes them; the last canvas cannot be deleted, and deleting the open one moves to the next.
+
+## Language
+
+The interface follows ComfyUI's language setting until you pick one under **Language** on the home page or in the logo menu. Text nodes, scripts and agent replies follow the language you write in.

@@ -6,7 +6,7 @@ description: "Chat with an agent that writes, shoots and edits on your canvas."
 The **ComfyReel Agent** is a tool-using agent that runs on your machine and works on the open canvas: it reads it, adds and links nodes, writes scripts, generates, applies image and video tools, cuts timelines and builds 3D scenes. Open it with the **ComfyReel Agent** button at the bottom.
 
 <Frame>
-  <img src="/images/agent-panel.webp" alt="ComfyReel Agent docked on the right, next to a smart edit node" />
+  <img src="/images/agent-panel.webp" alt="ComfyReel Agent docked on the right: starters and job cards of a new chat" style={{ maxWidth: '410px' }} />
 </Frame>
 
 ## Turn it on
@@ -14,7 +14,7 @@ The **ComfyReel Agent** is a tool-using agent that runs on your machine and work
 The agent is off by default. Open **ComfyReel Agent settings** (the sliders icon in the chat header) and, under **Agents on this machine**, turn on **Enable MCP: let the agent read and edit the canvas** and **Enable the agent: use Claude Code, Codex, Qwen Code, DeepSeek Harness, Hermes or a local LLM on this machine**.
 
 <Frame>
-  <img src="/images/agent-machine.webp" alt="Agents on this machine: Enable MCP, Enable the agent, and the detected agents" />
+  <img src="/images/agent-settings.webp" alt="ComfyReel Agent settings: collaboration, autonomy level, notifications and the switches under Agents on this machine" style={{ maxWidth: '530px' }} />
 </Frame>
 
 | Agent | What it needs |
@@ -26,30 +26,45 @@ The agent is off by default. Open **ComfyReel Agent settings** (the sliders icon
 | Hermes | `hermes` on PATH, or Hermes Agent on another machine reached over SSH, set in **Hermes SSH host**; **Hermes profile** picks the profile it runs with |
 | Local LLM | any OpenAI-compatible endpoint with tool calling, set in **Local LLM URL (OpenAI compatible)**; set `COMFYREEL_LOCAL_LLM_API_KEY` before starting ComfyUI if it needs a key |
 
-Pick the agent and its model per chat. ComfyReel never stores credentials; each agent uses its own login.
+Pick the agent and its model per chat with the chip next to the mode in the input box. Each agent uses its own login on this machine.
+
+<Frame>
+  <img src="/images/agent-pick.webp" alt="The agent picker: detected agents with their versions, and the model list" style={{ maxWidth: '410px' }} />
+</Frame>
 
 <Note>
-Text nodes, scripts, prompt translation and optimization, edit text, shot breakdown and other one-shot writing tasks also go through the agent (the one picked last, or the first available), so they need the agent turned on too.
+Text nodes, scripts, prompt translation and optimization, edit text, shot breakdown and other one-shot writing tasks also go through an agent: the **Default agent** from the settings, or the first available one. They need the agent turned on too.
 </Note>
 
 ## Settings
 
-<Frame>
-  <img src="/images/agent-settings.webp" alt="ComfyReel Agent settings: automatic generation, autonomy level and notifications" />
-</Frame>
-
 - **Generate images/videos/audio/scripts automatically**: off means the agent asks before each generation. It applies to new chats; switch the current chat at the bottom of the input box, which also becomes your default.
 - **Agent Autonomy Level**: **Low Autonomy**, **Balanced** or **High Autonomy**, sent with every request.
 - Browser notifications and a sound when a reply finishes.
-- **Also mount the official comfy-mcp (read-only tools)** and **Let Claude Code use its own web search and web page tools** are opt-in.
+- **Also mount the official comfy-mcp (read-only tools)** and **Let Claude Code use its own web search and web page tools** are opt-in; **comfy-mcp command** points at a comfy-mcp you installed elsewhere.
+- **External MCP clients can generate** (on by default): MCP clients outside the panel may run nodes, tools, script batches and cuts without the panel's approval cards. Turn it off to keep generation in the chat.
+- **Default agent**: the agent that writes text nodes, scripts and the other one-shot tasks.
+- **Local LLM URL (OpenAI compatible)**, **Hermes SSH host** and **Hermes profile** set up those two agents.
+
+<Frame>
+  <img src="/images/agent-machine.webp" alt="Agents on this machine: comfy-mcp, web search, external MCP runs, the default agent and the agent addresses" style={{ maxWidth: '530px' }} />
+</Frame>
 
 ## Chatting
 
-- **Creation modes**: **All-round**, **Original script** (with story starters and script settings: genre, tone, lead types, time and place, story engine, look and structure), **Story adaptation** and **Directing**. A request that fits another mode can be handed over to a new chat in that mode.
-- Starters on a new chat: pick up from the canvas, start a script from story settings, adapt an uploaded story, break down a reference video, plus job cards (teaser from a logline, cast and location bible, pilot episode, single-location short, chapter adaptation, coverage for one scene, animatic, 15-second product spot, visuals for a song, shot review). In Directing mode the starters plan blocking and camera or check shot continuity.
+- **Creation modes**: **All-round**, **Script writing** (**Original script**, with story starters and script settings: genre, tone, lead types, time and place, story engine, look and structure; or **Story adaptation**, with an adaptation direction and episode count) and **Directing**. A request that fits another mode can be handed over to a new chat in that mode.
+- Starters on a new chat: **Pick up from my canvas**, **Start a script from story settings**, **Upload a story to adapt**, **Break down a reference video**, plus job cards: teaser from a logline, cast and location bible, pilot episode, single-location short, chapter adaptation, coverage for one scene, 15-second product spot, visuals for a song and shot review. In Directing mode the starters plan blocking and camera or check shot continuity.
+
+<Frame>
+  <img src="/images/agent-modes.webp" alt="The mode menu of the agent input: All-round, Script writing, Directing" style={{ maxWidth: '410px' }} />
+</Frame>
 - **Add attachment**: images, videos, audio, PDF, Word (.docx), text and Markdown files up to 20 MB each, with **Upload from computer** or **Add from library**. Text in PDF and Word files is read locally and given to the agent; attached audio and media can be placed on the canvas as nodes.
 - @ mention canvas nodes or subjects, and use **Voice input** (transcribed locally).
-- **Skill**: type `/` to pick a skill. Built-in skills cover an explainer video, batch ad variants, a beat-synced montage, a short drama, a character sheet, a product showcase, a noir mystery short, a nature documentary scene, a sitcom cold open, a fantasy trailer, a food commercial, a travel reel, a horror short, an animated ad for kids' products, a lyric video and an interview with cutaways, grouped by category in the skill library. The skill library lets you view, create (from the canvas or the chat), edit with AI optimize and a diff view, import, favorite and delete skills, including multi-file skills.
+- **Skill**: type `/` or click the skill button to pick a skill. Built-in skills cover an explainer video, batch ad variants, a beat-synced montage, a short drama, a character sheet, a product showcase, a noir mystery short, a nature documentary scene, a sitcom cold open, a fantasy trailer, a food commercial, a travel reel, a horror short, an animated ad for kids' products, a lyric video and an interview with cutaways, grouped by category in the skill library. The skill library lets you view, create (from the canvas or the chat), edit with AI optimize and a diff view, import, favorite and delete skills, including multi-file skills.
+<Frame>
+  <img src="/images/agent-skills.webp" alt="The skill picker: recommended, favorites and your own skills" style={{ maxWidth: '415px' }} />
+</Frame>
+
 - **Director roles**: custom style-rule personas you create, import (.md), switch and edit.
 - While it works, messages you send are queued (**Send now** pushes one into the running turn); the stop button shows when the input is empty and ends the turn within a second or two, even in the middle of a long tool call.
 - When the agent reasons before answering, its thinking streams into a block that folds away once the reply starts; open **How it thought** to read it again.

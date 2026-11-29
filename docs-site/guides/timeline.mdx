@@ -6,7 +6,7 @@ description: "Cut connected clips on a multi-track timeline, let the AI edit, an
 A **Smart edit** node is a timeline over the videos and audio connected to it. Add one from the Add node menu, connect clips (or let a script connect them), then click **Open smart edit**.
 
 <Frame>
-  <img src="/images/timeline.webp" alt="The smart edit editor: preview with picture-in-picture, text track, main track, overlay and audio tracks" />
+  <img src="/images/timeline.webp" alt="The smart edit editor: preview with a title, the text track, main track, overlay track and the music track" />
 </Frame>
 
 ## Tracks
@@ -16,11 +16,19 @@ A **Smart edit** node is a timeline over the videos and audio connected to it. A
 - Audio tracks: music, voice-over, or audio detached from a video clip. Gain in dB, mute and hide per track.
 - Text tracks: **Add text** and **Add subtitle** with 14 style presets in three groups (subtitles, titles with an entry animation, callouts such as a name strap or a speech bubble), fonts from the font library and animations (fade in, spring up, blur in, zoom in, slide in, wipe in, pulse, wave). Text renders the same in preview and export.
 
-Change a clip's speed by rate or duration. **Add transition** between main-track clips: crossfade, dip to black or dip to white. Undo, redo, snapping and zoom work as in any editor.
+Change a clip's speed by rate or duration. **Add transition** between main-track clips: **Crossfade**, **Dip to black**, **Dip to white** or **Dissolve**, for one cut or **Apply to all**. Undo, redo, snapping and zoom work as in any editor. **Detach audio** moves a clip's sound to an audio track, and **Vocal separation** keeps only its vocals or only its background (clips up to 3 minutes).
 
 ## AI edit
 
-Select the smart edit node on the canvas to open its AI edit panel. Describe the cut ("a tight 20 second trailer with the title at the start"), pick the ratio, resolution and length, and ComfyReel Agent reads the sources and writes the timeline for you. It can also add subtitles and transitions on request.
+Select the smart edit node on the canvas to open its AI edit panel. Describe the cut ("a tight 20 second trailer with the title at the start"), pick the ratio, how clips of another shape fit it (**Fill**, cropped around the centre, or **Whole**, with black bars), the resolution and the length, and ComfyReel Agent reads the sources and writes the timeline for you. It can also add subtitles and transitions on request. The export is never sharper than the clips themselves.
+
+<Frame>
+  <img src="/images/ai-edit.webp" alt="The AI edit panel of a smart edit node with its linked clips and music" />
+</Frame>
+
+<Frame>
+  <img src="/images/ai-edit-modes.webp" alt="The edit mode menu: free cut, trailer, shorter version, interview tidy-up, cut to music, narrated piece" />
+</Frame>
 
 The edit mode presets the task: **Free cut** (describe it yourself), **Trailer** (three or more clips and optional music, building to a title), **Shorter version** (brings the material down to the target length), **Interview tidy-up** (removes pauses, filler words and false starts from talking-head takes), **Cut to music** (cuts on the beat of a made or connected track) and **Narrated piece** (a script, plus a recorded voice if you have one, turned into visuals, voice-over and subtitles).
 
@@ -34,3 +42,5 @@ The edit mode presets the task: **Free cut** (describe it yourself), **Trailer**
 | **Download** | The rendered MP4. |
 | **Export Premiere Project File** | A Premiere XML with the media packed alongside. |
 | **Export CapCut / Jianying Draft** | A CapCut draft with packed media. |
+
+The project file exports come as a ZIP with the media in a `Resources` folder and a README with the steps to open them. An export can be up to 20 minutes long. Smart edit renders on this computer.

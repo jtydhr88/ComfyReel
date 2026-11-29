@@ -1,6 +1,6 @@
 ---
 title: "Video tools"
-description: "The toolbar above a selected video: upscale, reshoot, extend, shot breakdown, trim, subtitle and object removal, matting, audio separation and the creative opening."
+description: "The toolbar above a selected video: final takes, upscale, reshoot, extend, shot breakdown, trim, video edit, subtitle and object removal, matting, audio separation and the creative opening."
 ---
 
 Select a video node to open its toolbar. Like the image tools, each tool writes its result into a new linked node. A tool that cannot be used on the current clip is disabled, and hovering it tells you why.
@@ -15,28 +15,99 @@ Select a video node to open its toolbar. Like the image tools, each tool writes 
 |---|---|---|
 | **Final** | **Final 720P**, **Final 1080P** | Shown on a video made with **Fast** quality (a draft). Makes a new video node with the draft's prompt, inputs and settings at **Standard** quality and the chosen resolution, with the draft connected as a reference clip: the final take keeps the draft's staging, action, camera path, cuts and timing. |
 | **Upscale** | | Creates an **Upscale** node; pick 1080p, 2K or 4K in its panel and press generate (4x-UltraSharp on every frame at its own size, scaled down to the size you picked; audio kept). Shown for videos up to 10 minutes. |
-| **Reshoot segment** | **Reshoot segment**, **Extend** | Reshoot up to five segments of 4.1 to 30 s picked on a filmstrip range bar (no segment picked reshoots the whole clip), or continue the shot from a 4 to 30 s reference range, optionally **Join with the original**. Both need a clip of at least 4 s and use MiniMax H3. |
+| **Reshoot segment** | **Reshoot segment**, **Extend** | Reshoot up to five segments picked on a filmstrip range bar (no segment picked reshoots the whole clip), or continue the shot from a reference range of up to 30 s, optionally **Join with the original**. Both need a clip of at least 4 s and use MiniMax H3. See below. |
 | **Shot breakdown** | **Shot breakdown**, **Trim**, **Crop frame**, **Motion capture** | See below. **Trim** keeps a time range (videos up to 10 minutes with a short side up to 1080 px), **Crop frame** crops the picture and starts as soon as you press **Crop**, **Motion capture** turns the video into a depth or body-pose control video at 480P or 720P (720P up to 30 s; videos up to 3 minutes; the choice is remembered). |
 | **Remove subtitles** | **Remove subtitles**, **Remove subtitles in area** | Cleans burned-in Chinese and English subtitles from a video of any length (LTX 2.3 IC-LoRA). The clip is redrawn in pieces of up to 121 frames, one job each, and only the subtitle area is taken from the redrawn frames: the lower part of the frame where light text was, or the boxes you draw in the area mode. The rest of the picture, the frame count, the frame rate and the sound are the source's. **Smart erase** asks you to confirm first. |
 | **Extract audio** | **Extract audio**, **Extract vocals**, **Extract background**, **Extract sound effects** | Splits into an audio track (`<name>_audio`) and a silent video (`<name>_silent`). Vocals, background and sound effects give the separated audio (`<name>_vocals`, `<name>_background`, `<name>_SFX`). Sound effects take a description such as "dog barking" (SAM-Audio), optionally keeping the rest. Needs an audio track; vocal and sound-effect separation take videos up to 3 minutes. |
-| **Remove object** | **Video restyle**, **Remove object**, **Modify subject**, **Replace subject**, **Smart matting** | See below. |
+| **Remove object** | **Video restyle**, **Remove object**, **Modify subject**, **Replace subject**, **Smart matting** | See [Video edit](#video-edit) and [Subjects](#subjects-remove-replace-restyle-matting). |
 | **Creative Opening** | | A full-screen title-card editor, see below. |
 | Frame capture | **Capture current frame**, **Capture first frame**, **Capture last frame** | Saves a frame as a new image node (current frames are named `Screenshot mm:ss.mmm`). Each capture takes the next free spot beside the source. |
 
+<Frame>
+  <img src="/images/video-subject-menu.webp" alt="The Remove object menu of the video toolbar" />
+</Frame>
+
+## Reshoot and extend
+
+<Frame>
+  <img src="/images/reshoot.webp" alt="Reshoot segment: filmstrip range bar, instruction and Keep the shot / Free reshoot" style={{ maxWidth: '390px' }} />
+</Frame>
+
+**Reshoot segment** shows the clip as a filmstrip. Drag on it to pick up to five segments, then describe the change (or leave it empty to run the segment again). Two ways to reshoot:
+
+- **Keep the shot** reshoots while seeing the original: people, background and timing match it, and the action follows your text.
+- **Free reshoot** joins the original at both ends and shoots the middle anew from your text.
+
+**Extend** continues the shot: pick the stretch to continue from (up to 30 s), describe what happens next or leave it empty, pick the length (5, 8, 10 or 15 s) and press **Continue**. **Join with the original** puts the source and the continuation in one video.
+
+<Frame>
+  <img src="/images/extend.webp" alt="Extend: pick the clip to continue from, the prompt, duration and Join with the original" style={{ maxWidth: '380px' }} />
+</Frame>
+
 ## Trim shortcuts
+
+<Frame>
+  <img src="/images/trim.webp" alt="Trim: a range bar on the filmstrip of the clip" style={{ maxWidth: '510px' }} />
+</Frame>
 
 **Trim** opens a range bar on the node; playback loops inside the range. ←/→ move the range by 0.1 s (Ctrl: 1 s), ↑/↓ shorten or extend its end, I and O set the in and out points at the playhead, Space plays, Enter confirms and Esc exits. Half-second snapping and the loop can be toggled on the bar, and holding Shift switches to precise mode. The bar lists these **Shortcuts**. The minimum length is 1 s.
 
-## Subjects: remove, modify, replace
+## Video edit
+
+**Modify subject** (and **Edit video** in the video mode menu) changes something in a clip in two steps: you first edit one frame as a picture, then ComfyReel carries that edit through the whole clip. Clips up to 15 s.
+
+<Frame>
+  <img src="/images/video-edit.webp" alt="The Modify subject panel: mark tools, reference frame slider and the whole-clip instruction" style={{ maxWidth: '520px' }} />
+</Frame>
+
+<Steps>
+  <Step title="Mark what to change">
+    **Click** a subject, or **Box** or **Brush** an area (up to 5 marks), and say what each becomes. A click finds the object, or only the part your instruction names, and blue shows the area that changes. With no mark, the instruction applies to the whole clip, for example "turn it into night".
+  </Step>
+  <Step title="Edit the reference frame">
+    Pick the **Reference frame** with the slider and press **Edit the reference frame**. Qwen Image 2.1 edits that frame (about 20 to 50 seconds) and the panel shows **Before** and **After**, with **Show area** for the part that changed and how much of the frame it covers. **Regenerate** until the frame looks right. Changing the marks, the instruction or the frame asks you to edit the frame again.
+  </Step>
+  <Step title="Apply to the whole clip">
+    Pick the engine and press **Apply to the whole clip**: **Fast** (Wan 2.2 VACE, about 3 minutes) or **High quality** (MiniMax H3, about 8 minutes). Whole-clip edits run on MiniMax H3 and take longer. A clip longer than one run of the model is made in overlapping parts. The result keeps the source sound and, for marked parts and areas, every pixel outside the changed area; people in front of a boxed area stay as they are.
+  </Step>
+</Steps>
+
+The edited frame and the result land on the canvas as new nodes linked to the source:
+
+<Frame>
+  <img src="/images/video-edit-chain.webp" alt="Source clip, edited reference frame (grey blazer turned red) and the edited clip" />
+</Frame>
+
+<Note>
+A boxed or brushed area needs a still camera. When the camera moves, click the subject instead, or leave the clip unmarked to redraw the whole clip.
+</Note>
+
+## Subjects: remove, replace, restyle, matting
 
 Mark the subjects on the first frame with **Click**, **Box** or **Brush** (up to 5 marks); they are tracked through the whole video with SAM 3.
 
 - **Remove object** erases only the marked subjects and fills in the background with LTX 2.3; every pixel outside the tracked mask is kept from the source.
-- **Modify subject** (describe the change for each mark) and **Replace subject** (upload a replacement image for each mark) use Wan 2.2 VACE, for clips up to 15 s. A click selects the object, or only the part your instruction names, and just that part changes; a box or brush marks an area such as a window or a wall, which MiniMax H3 redraws.
-- **Video restyle** regenerates the video from up to 3 material images while keeping its motion: **Motion transfer** keeps only the motion, **Element swap** swaps elements in the scene. Uses Wan 2.2 VACE, clips up to 15 s.
+- **Replace subject** (upload a replacement image for each mark) uses Wan 2.2 VACE, for clips up to 15 s.
+- **Video restyle** regenerates the video from up to 3 material images while keeping its motion: **Motion transfer** keeps only the motion, **Element swap** swaps elements in the scene. A **Motion guide** (**Body pose** or **Depth**) and an optional description of the new scene steer it. Uses Wan 2.2 VACE, clips up to 15 s.
 - **Smart matting** keeps a subject (**Auto**, **Describe** or **Click**) on a **Transparent** background (a WEBM with alpha, the default), **Green screen**, **Black**, a **Colour** or an **Image**.
 
+<Frame>
+  <img src="/images/restyle.webp" alt="Video restyle: motion transfer or element swap, materials, motion guide and description" style={{ maxWidth: '390px' }} />
+</Frame>
+
+<Frame>
+  <img src="/images/matting.webp" alt="Smart matting: subject and background choices" style={{ maxWidth: '400px' }} />
+</Frame>
+
 ComfyReel Agent can also remove an object you name; it is located with SAM 3 and removed the same way.
+
+## Motion capture
+
+**Motion capture** (in the **Shot breakdown** menu) turns a clip into a **Depth** or **Body pose** control video at 480P or 720P. Link it into a video node to make a new clip that follows the same motion (**+ Motion control** in its mode, with a **Motion control strength**).
+
+<Frame>
+  <img src="/images/motion.webp" alt="Motion capture: depth or body pose, 480P or 720P" style={{ maxWidth: '330px' }} />
+</Frame>
 
 ## Shot breakdown
 
@@ -44,7 +115,21 @@ ComfyReel Agent can also remove an object you name; it is located with SAM 3 and
 
 ## Creative Opening
 
-Pick a frame of the video, design a title card on it (Qwen Image 2.1 edit), adjust color and filters, edit text layers, then animate it with MiniMax H3, optionally with a blend clip from the footage. Custom styles, motions and versions are saved for reuse.
+**Creative Opening** opens a full-screen editor for a title sequence.
+
+<Frame>
+  <img src="/images/opening-frame.webp" alt="Pick the opening frame and type the title" style={{ maxWidth: '640px' }} />
+</Frame>
+
+1. Pick a frame you like on the filmstrip, type the title and press **Start Designing**.
+2. **Title Design**: pick a **Style inspiration** (**Smart match**, **Classic serif**, **Tall condensed**, **Brush and ink**, **Typewriter**, **Chrome glow**, **Paper cut-out**, **Scratched film**, or a **Custom style** you describe) and press **Design title**. Qwen Image 2.1 draws the title into the frame. The tools on the result add text layers, **Color** adjustments and **Filters**, an image overlay, and **Layer Separation** for moving parts of the picture.
+3. **Text motion**: pick an **Animation Style** (**Slow push-in**, **Type on**, **Smoke reveal**, **Ink bleed**, **Projector flicker**, **Break through glass**, **Parallax layers**, or your own) and press **Generate Animation**. MiniMax H3 animates the title card. **Blend into Original Video** joins the animation to a 5-second stretch of the clip you choose (clips of 5 s or more).
+
+Every result is kept as a version; **Send to canvas** places it as a node. Your own styles and motions are saved for reuse.
+
+<Frame>
+  <img src="/images/opening.webp" alt="The Creative Opening editor with title styles" />
+</Frame>
 
 ## Video node extras
 
@@ -52,6 +137,18 @@ Pick a frame of the video, design a title card on it (Qwen Image 2.1 edit), adju
 - **Replace media** swaps the file of a node.
 - A video with audio feeds the [smart edit](/guides/timeline) with its own sound.
 
-## Models
+## Models and custom workflows
 
-Upscale, trim, crop and plain audio extraction use core nodes and `4x-UltraSharp.pth`. Reshoot and extend use MiniMax H3, subtitle and object removal LTX 2.3 (with SAM 3 masks for objects), subject modify / replace and restyle Wan 2.2 VACE, vocal and background separation the bundled **ComfyReel Stem Separation** node, sound-effect extraction the SAM-Audio node pack. See [Models](/guides/models#video).
+Upscale, trim, crop and plain audio extraction use core nodes and `4x-UltraSharp.pth`. Reshoot and extend use MiniMax H3, subtitle and object removal LTX 2.3 (with SAM 3 masks for objects), the video edit Qwen Image 2.1 for the frame and Wan 2.2 VACE or MiniMax H3 for the clip, replace and restyle Wan 2.2 VACE, vocal and background separation the bundled **ComfyReel Stem Separation** node, sound-effect extraction the SAM-Audio node pack. See [Models](/guides/models#video).
+
+Model steps you can replace with your own workflow ([Custom workflows](/guides/custom-workflows)):
+
+| Tool | Custom workflow action |
+|---|---|
+| Upscale | **Video upscale** |
+| Remove object (named) | **Remove object from video** |
+| Remove subtitles (whole clip) | **Remove subtitles** |
+| Video edit, reference frame | follows **Image to image / edit** |
+| Video edit, applying the frame to the clip | **Apply an edited frame to the clip** (`applyEdit`) |
+| Final | runs on the model of the draft (a custom video model when the draft used one) |
+| Extend, reshoot | always built in (MiniMax H3) |

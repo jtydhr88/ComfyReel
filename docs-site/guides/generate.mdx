@@ -16,7 +16,7 @@ The arrow is enabled once the node has what it needs, and its tooltip says what 
 - Image: a prompt or a reference image. A linked text node counts as a prompt; a style does not.
 - Video: a prompt or any reference; **Text to video** needs a prompt (**Text to video needs a prompt**).
 - Text, script and audio: a prompt (a script also accepts a reference video; voice cloning needs a voice sample).
-- Presets: **Storyboard** and **Blocking storyboard** need a prompt; **Nine camera angles**, **Cinematic regrade**, **3 seconds later** and **5 seconds earlier** need an image; **25-panel storyboard** needs either.
+- Presets: **Storyboard** and **Blocking storyboard** need a prompt; **Nine camera angles**, **Cinematic regrade**, **3 seconds later**, **5 seconds earlier**, **Skin texture** and **Fill the frame** need an image; the other presets take either.
 
 Switching the model resets the settings to the new model's defaults.
 
@@ -29,8 +29,17 @@ Switching the model resets the settings to the new model's defaults.
 - **Prompt library** (the book button) inserts ready phrasing at the cursor: **Built-in** holds looks, camera moves, music beds and writing prompts for the node's kind, plus a **Quality and consistency** group of fixes (correct hands, real skin, legible text, change only one thing, the same character, two people kept apart, exact product, one light direction, true perspective, believable motion, a clean frame, instrumental only), **Mine** holds your own. **Save the current prompt to Mine** stores what is in the box, with an optional name; your prompts can be edited or deleted and are saved with your ComfyReel data, so every project sees them. Recently used prompts sit at the top.
 - **Translate prompt** translates Chinese to English and anything else to Chinese with the default agent. Mentions, pauses and fillers are kept as they are. An empty prompt only shows a hint.
 - The expand button opens a larger editor.
+- **AutoLink** (on by default, switch in **Advanced settings**): when you type the name of a linked reference, a tip offers **Tab** to turn it into a mention, or **Shift+Tab** for all of them.
+
+<Frame>
+  <img src="/images/prompt-library.webp" alt="The prompt library open under an image node" />
+</Frame>
 
 ## Image
+
+<Frame>
+  <img src="/images/image-models.webp" alt="The image model menu: Qwen Image 2.1 and Z-Image Turbo" style={{ maxWidth: '680px' }} />
+</Frame>
 
 | Setting | Options |
 |---|---|
@@ -42,12 +51,20 @@ Switching the model resets the settings to the new model's defaults.
 | **Count** | 1, 2 or 4 |
 
 <Frame>
-  <img src="/images/image-settings.webp" alt="Image settings: quality, resolution, background, aspect ratio and count" />
+  <img src="/images/image-settings.webp" alt="Image settings: quality, resolution, background, aspect ratio and count" style={{ maxWidth: '560px' }} />
 </Frame>
 
-- **Presets** applies a ready-made task (storyboards, character sheet, nine camera angles, turnarounds, 720° panorama…) to the node. A preset sets the ratio to 16:9 (the panorama 2:1) and keeps the node's resolution; the panorama and the 25-frame storyboard need at least 2K and raise a lower one to 2K. Its settings show the resolution and the locked ratio.
+<Frame>
+  <img src="/images/image-presets.webp" alt="The image presets menu: storytelling, look, space and camera, design sheets" />
+</Frame>
+
+- **Presets** applies a ready-made task to the node: **Storytelling** (blocking storyboard, storyboard, 25-panel storyboard, four story beats, 3 seconds later, 5 seconds earlier), **Look** (skin texture, cinematic regrade, fill the frame), **Space and camera** (720° panorama, nine camera angles) and **Design sheets** (face turnaround, character sheet, character turnaround, environment sheet, product sheet). A preset sets the ratio to 16:9 (the panorama 2:1) and keeps the node's resolution; the panorama and the 25-frame storyboard need at least 2K and raise a lower one to 2K. Its settings show the resolution and the locked ratio.
 - **Film direction**, the row at the top of the panel, sets the style, palette, composition and camera; video nodes add the editing rhythm. See [Film direction](/guides/direction).
-- **Advanced settings** sets the seed, steps and a custom size; on video nodes it sets the seed. Both carry the LoRA list.
+- **Advanced settings** sets the seed, steps and a custom size; on video nodes it sets the seed. Both carry the LoRA list and the **AutoLink** switch.
+
+<Frame>
+  <img src="/images/advanced-settings.webp" alt="Advanced settings: seed, steps, custom size, LoRA and AutoLink" style={{ maxWidth: '560px' }} />
+</Frame>
 - **LoRA**, in the advanced settings of image and video nodes, stacks several LoRAs, each with its own strength. The list reads each file's metadata and shows the LoRAs made for the node's model first, then those for another version of the same model under **Same family, other version** (Qwen-Image or 2509 / 2511 / 2512 LoRAs on Qwen Image 2.1), then the rest under **Other or unknown model**. On MiniMax H3 video nodes the LoRAs load on the H3 model in text, image, first / last frame, reference and lip-sync videos, and **Extend** and **Reshoot** use the LoRAs of the video they continue. Star a LoRA to keep it under **Favorites**. A LoRA bound to a style stays on and runs before the node's own LoRAs.
 
 <Frame>
@@ -58,7 +75,15 @@ With connected images, Qwen Image 2.1 edits instead of generating: describe the 
 
 ## Video
 
-Video nodes generate with **MiniMax H3**, 5 to 15 seconds with synced audio. The prompt takes up to 2000 characters. **Video mode** sets how connected nodes are used, and is picked automatically from what is linked: nothing linked gives **Text to video**, images (with or without videos) **All-round reference**, videos alone **Video reference**. **Edit video** at the end of the mode menu opens the connected clip with **Modify subject**: mark the area to change (click, box or brush), write what it becomes, and the edit applies inside that area.
+Video nodes generate with **MiniMax H3**, 5 to 15 seconds with synced audio. The prompt takes up to 2000 characters. **Video mode** sets how connected nodes are used, and is picked automatically from what is linked: nothing linked gives **Text to video**, images (with or without videos) **All-round reference**, videos alone **Video reference**. **Edit video** at the end of the mode menu opens the connected clip in the [video edit](/guides/video-tools#video-edit): mark what to change, edit a reference frame, then apply it to the whole clip.
+
+<Frame>
+  <img src="/images/video-panel.webp" alt="A video node in Image to video mode with its generation panel" />
+</Frame>
+
+<Frame>
+  <img src="/images/video-modes.webp" alt="The video mode menu" />
+</Frame>
 
 | Mode | Inputs |
 |---|---|
@@ -73,17 +98,29 @@ Video nodes generate with **MiniMax H3**, 5 to 15 seconds with synced audio. The
 
 Audio clips alone use audio reference automatically. A mode whose inputs do not fit is disabled with the reason; a **!** marks inputs the current mode ignores.
 
+<Frame>
+  <img src="/images/video-settings.webp" alt="Video settings: aspect ratio, speed, resolution, duration and count" style={{ maxWidth: '380px' }} />
+</Frame>
+
 Settings: **Aspect ratio** (only **Adaptive**, which follows the first frame, in **Image to video**, **First / last frame** and **Keyframes**; six fixed ratios for text to video), **Speed** (**Turbo** or **Standard**), **Resolution** (480P, 720P or 1080P; new video nodes start at the **Default video resolution** of the logo menu, 720P until you change it), **Duration** and **Count**.
 
 **Count** (1 to 4) makes that many separate takes of the same prompt in one run, each with its own seed. They are queued together, so with several ComfyUI machines under **Auto** they run side by side (see [ComfyUI instances](/guides/comfyui-instances)). Each finished take is added to the node as its own result, so you page through them and keep the best. With a fixed seed in **Advanced settings** the takes use that seed, the next one, and so on, so a run can be repeated exactly.
 
 The chips above the prompt add:
 
-- **Camera**: **Presets** (camera movements and angles), **My presets** and **Favorites**. Picking one inserts a camera badge at the cursor; up to 6 per prompt. Click a badge to replace it, delete it to remove it. Camera presets are not supported in **First / last frame** and **Keyframes** (the badges turn grey).
+- **Camera**: **Presets** (camera movements and angles), **My presets** (**New camera movement** saves your own wording) and **Favorites**. Picking one inserts a camera badge at the cursor; up to 6 per prompt. Click a badge to replace it, delete it to remove it. Camera presets are not supported in **First / last frame** and **Keyframes** (the badges turn grey).
 - **Effect** from the effects library. An effect and camera presets exclude each other.
 - **Characters** from the subject library, and a **Document** or **Link** attachment.
 
+<Frame>
+  <img src="/images/video-camera.webp" alt="Camera presets: camera movement and angle" style={{ maxWidth: '380px' }} />
+</Frame>
+
 **Director-level prompt** rewrites the prompt in one of eight directing styles (observational, low-key noir, long take, kinetic action, contemplative, product hero, intimate two-hander, storybook animation); the prompt may be empty. The result opens with a before/after **Compare**, can be edited, and **Fill the input** replaces the prompt; **Regenerate** picks another style. If the node is not selected when it finishes, a toast offers **View**.
+
+<Frame>
+  <img src="/images/director-prompt.webp" alt="Director-level prompt: pick a directing style" style={{ maxWidth: '380px' }} />
+</Frame>
 
 **Optimize prompt** (video only) rewrites the prompt with the default agent and keeps mentions. The first run only marks the button with a dot; click it again to open the result, then copy it, **Regenerate** or **Fill into the input** (which replaces the prompt).
 
@@ -140,13 +177,23 @@ A soundtrack longer than 15 seconds (audio-driven mode, or an audio named as the
 | CosyVoice 3 | voice cloning from a connected or chosen clip, with emotion, stability and non-verbal fillers |
 | IndexTTS 2 | voice cloning with an emotion vector and stability; preferred for cloning when installed (see [Models](/guides/models#audio)) |
 
+<Frame>
+  <img src="/images/audio-panel.webp" alt="A Kokoro voice-over node with a pause badge in the prompt" />
+</Frame>
+
 Speech settings: **Speaking rate** 0.5× to 2×, **Pitch** (with the pitch node pack), **Volume** and **Voice effects** (pitch, intensity, timbre and a **Sound effect**). The counter shows the characters used of 50000. See [Audio](/guides/audio) for voices, pauses and fillers.
 
 ## Text and script
 
-Text and script nodes are written by the default agent. The model chip picks the agent model; see [ComfyReel Agent](/guides/agent).
+Text and script nodes are written by an agent on this machine. The chip under the prompt (**Pick an agent**) picks the agent and its model; see [ComfyReel Agent](/guides/agent).
 
 ## Results
 
 - Several results stack in one node; page through them and **Keep only this one**.
 - Rate results with stars. **Generation history** keeps every result of every canvas, filterable by type and rating.
+- When an input changes after a result was made, the node shows **Inputs updated** with **Regenerate with updates**.
+- A job that fails because a node or model file is missing says which one and on which machine, with **Run on** another machine when one has it.
+
+## Replace the model
+
+Each model step can run your own ComfyUI workflow. Upload it in **Custom workflows…** (logo menu) for the matching action: **Text to image** and **Image to image / edit** appear as extra image models, **Text to video**, **Image to video / first and last frame** and **Reference to video** as extra video models, **Music**, **Sound effect**, **Voiceover** and **Voice clone** as extra audio models. See [Custom workflows](/guides/custom-workflows).

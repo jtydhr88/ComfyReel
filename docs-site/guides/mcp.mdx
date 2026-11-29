@@ -33,9 +33,10 @@ claude mcp add --transport http comfyreel "http://127.0.0.1:8188/comfyreel/mcp?p
 | Video analysis | `analyze_video` (shot cuts and a contact sheet), `extract_frames` |
 | 3D Director | `director_apply` (characters, props, cameras, environment, animation, capture, record), `director_code` |
 | Library and workspace | `subjects`, `canvases` (list, read, search and create canvases, offer one to open), `list_files`, `read_file`, `write_file` |
+| Custom workflows | `custom_workflow` (check an API-format workflow's marks and install it for a feature) |
 | Chat | `plan` (steps can list their nodes), `suggest_prompts`, `episode_check`, `handoff`, `run_subagents` and `ask_user` (the last two only inside ComfyReel Agent chats; `ask_user` asks one question or up to 8 at once with `questions[]`, as choices or free text) |
 
-`run_nodes` and `apply_tool` return at once; call `wait_nodes` with the ids, then `view_nodes` to check the result. With automatic generation off, generating tools ask you for approval in the chat first; `run_nodes` lets you review, edit or skip each node.
+`run_nodes` and `apply_tool` return at once; call `wait_nodes` with the ids, then `view_nodes` to check the result. With automatic generation off, generating tools ask you for approval in the ComfyReel Agent chat first; `run_nodes` lets you review, edit or skip each node. Clients outside the chat can generate while **External MCP clients can generate** is on in ComfyReel Agent settings (the default).
 
 <Note>
 The MCP server is part of your local ComfyUI and has no login of its own. Anyone who can reach your ComfyUI port can use it, so keep ComfyUI on localhost or a trusted network while MCP is on.

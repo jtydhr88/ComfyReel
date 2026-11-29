@@ -1,21 +1,24 @@
 ---
 title: "ComfyReel"
-description: "A free, open-source AI film and video canvas that runs fully on your own ComfyUI. No account, no credits, no cloud."
+description: "A free, open-source AI film and video canvas that runs on your own ComfyUI."
 mode: "wide"
 ---
 
-ComfyReel is a **node canvas for AI film and video production** that runs entirely on your own ComfyUI. Write a script, turn it into shots, keep characters consistent, generate images, video, music and voices, cut the result on a timeline, block scenes in 3D, and let ComfyReel Agent do any of it for you. Every model runs on your own GPU.
+ComfyReel is a **node canvas for AI film and video production** that runs inside your own ComfyUI. Write a script, turn it into shots, keep characters consistent, generate images, video, music and voices, cut the result on a timeline, block scenes in 3D, and let ComfyReel Agent do any of it with you. Every model runs on your GPU, or on other ComfyUI machines on your network.
 
 <Frame>
-  <img src="/images/canvas.webp" alt="A short film on the ComfyReel canvas: script, characters, shots, clips and the final cut" />
+  <img src="/images/canvas.webp" alt="A short film on the ComfyReel canvas: story, script, characters, shot images, shot videos, a smart edit and the final cut" />
 </Frame>
 
-<CardGroup cols={2}>
+<CardGroup cols={3}>
   <Card title="Getting started" icon="rocket" href="/guides/getting-started">
-    Install ComfyReel into ComfyUI, open a canvas and generate your first shot.
+    Install ComfyReel into ComfyUI and make your first shot.
   </Card>
   <Card title="Models" icon="microchip" href="/guides/models">
-    Which models and custom node packs each feature needs.
+    Which models and node packs each feature uses.
+  </Card>
+  <Card title="Home and projects" icon="house" href="/guides/home">
+    Start pages, projects, trash, language and default settings.
   </Card>
 </CardGroup>
 
@@ -23,44 +26,53 @@ ComfyReel is a **node canvas for AI film and video production** that runs entire
 
 <CardGroup cols={3}>
   <Card title="The canvas" icon="diagram-project" href="/guides/canvas">
-    Nodes, links as references, groups, storyboard view, version history and shortcuts.
+    Nodes, links as references, groups, the storyboard view and shortcuts.
   </Card>
   <Card title="Generate" icon="wand-magic-sparkles" href="/guides/generate">
-    The generation panel: models, references, @ mentions, styles, effects and video modes.
+    The generation panel: models, references, @ mentions, presets and video modes.
+  </Card>
+  <Card title="Film direction" icon="palette" href="/guides/direction">
+    Style, palette, composition, camera and editing rhythm for one shot or a whole sequence.
   </Card>
   <Card title="Image tools" icon="image" href="/guides/image-tools">
-    Angles, relight, grids, upscale, inpaint, erase, element edit, layers and more.
+    Angles, relight, grids, upscale, expand, inpaint, erase, element edit, layers and more.
   </Card>
   <Card title="Video tools" icon="film" href="/guides/video-tools">
-    Reshoot, extend, shot breakdown, subtitle and object removal, matting, audio separation.
+    Final takes, reshoot, extend, video edit, subtitle and object removal, matting, opening titles.
   </Card>
   <Card title="Audio" icon="waveform-lines" href="/guides/audio">
-    Music, sound effects, voice-over, voice cloning, voice design and speech fillers.
+    Music, sound effects, voice-over, voice cloning, voice design and audio tools.
   </Card>
   <Card title="Script and storyboard" icon="clapperboard" href="/guides/script-storyboard">
     From an outline to shots, assets, shot images, videos and voice-overs.
   </Card>
   <Card title="Smart edit" icon="scissors" href="/guides/timeline">
-    A multi-track timeline with transitions, subtitles and export to MP4, Premiere or CapCut.
+    A multi-track timeline with AI editing, titles, subtitles and export to MP4, Premiere or CapCut.
   </Card>
   <Card title="3D Director" icon="cube" href="/guides/director-3d">
-    Block a scene with mannequins, props and cameras; drive a camera with your phone.
+    Block a scene with figures, props, lights and cameras; record moves and send shots to the canvas.
   </Card>
   <Card title="Characters and assets" icon="user" href="/guides/characters-assets">
-    Character studio, subject library, materials, assets and generation history.
+    Character studio, built-in cast, subject library, materials, assets and generation history.
   </Card>
 </CardGroup>
 
-## Why ComfyReel
+## Work with others and with agents
 
 <CardGroup cols={3}>
-  <Card title="Fully local" icon="house-laptop">
-    Every model runs in your ComfyUI. ComfyReel itself makes no internet requests and never stores credentials.
-  </Card>
   <Card title="ComfyReel Agent" icon="robot" href="/guides/agent">
     Claude Code, Codex, Qwen Code, DeepSeek Harness, Hermes or a local LLM plans and builds on your canvas.
   </Card>
   <Card title="MCP server" icon="plug" href="/guides/mcp">
-    Any local MCP client can read the canvas, generate, edit timelines and drive the 3D Director.
+    Any local MCP client can read the canvas, generate, cut timelines and drive the 3D Director.
+  </Card>
+  <Card title="ComfyUI instances" icon="server" href="/guides/comfyui-instances">
+    Send jobs to other ComfyUI machines on your network.
+  </Card>
+  <Card title="Custom workflows" icon="code-branch" href="/guides/custom-workflows">
+    Put your own ComfyUI workflow behind any model step.
+  </Card>
+  <Card title="Troubleshooting" icon="life-ring" href="/guides/troubleshooting">
+    Common problems, limits and how to report a bug.
   </Card>
 </CardGroup>

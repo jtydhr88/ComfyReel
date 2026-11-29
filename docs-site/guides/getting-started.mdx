@@ -1,13 +1,14 @@
 ---
 title: "Getting started"
-description: "Install ComfyReel, open a canvas and generate your first shot."
+description: "Install ComfyReel, open a canvas and make your first shot."
 ---
 
 ## Requirements
 
-- A working [ComfyUI](https://github.com/comfyanonymous/ComfyUI) install with a GPU that can run the models you pick.
-- The models for the features you want. See [Models](/guides/models). Qwen Image 2.1 alone covers image generation and most image tools; MiniMax H3 covers video.
-- The `cryptography` Python package in ComfyUI's environment (`pip install cryptography` if it is missing). It signs the certificate for the [phone camera](/guides/director-3d#phone-virtual-camera).
+- A working [ComfyUI](https://github.com/comfyanonymous/ComfyUI) with a GPU that can run the models you pick, or other ComfyUI machines on your network ([ComfyUI instances](/guides/comfyui-instances)).
+- The models for the features you want. See [Models](/guides/models). Qwen Image 2.1 covers image generation and most image tools; MiniMax H3 covers video.
+- The `cryptography` Python package in ComfyUI's environment. It is ComfyReel's only Python requirement (`requirements.txt`) and signs the certificate for the [phone camera](/guides/director-3d#phone-virtual-camera).
+- For text, scripts and ComfyReel Agent: one of the agents listed in [ComfyReel Agent](/guides/agent#turn-it-on).
 
 ## Install
 
@@ -16,56 +17,53 @@ description: "Install ComfyReel, open a canvas and generate your first shot."
     ```bash
     cd ComfyUI/custom_nodes
     git clone https://github.com/jtydhr88/ComfyReel
+    pip install -r ComfyReel/requirements.txt
     ```
   </Step>
-  <Step title="Optional: 3D props and fonts">
+  <Step title="Optional: 3D library and fonts">
     ```bash
     cd ComfyReel
     node scripts/fetch-scene3d.mjs
     node scripts/fetch-fonts.mjs
     ```
 
-    The first copies the 3D Director's rigged characters, animation clips and library props from a [ComfyTV](https://github.com/jtydhr88/ComfyTV) checkout next to ComfyReel (or a folder you pass). The second downloads a curated set of open-license (OFL / Apache) Latin and CJK fonts with their licenses. They land in `assets/scene3d/` and `assets/fonts/`, which are not in git. Without them the 3D Director falls back to procedural mannequins and the font list shows only your uploaded and system fonts.
+    The first copies the 3D Director's rigged characters, animation clips and library props from a [ComfyTV](https://github.com/jtydhr88/ComfyTV) checkout next to ComfyReel (or a folder you pass). The second downloads a curated set of open-license (OFL / Apache) Latin and CJK fonts with their licenses. Both land in `assets/scene3d/` and `assets/fonts/`. With them the 3D Director has its full character and prop library and the font lists show the curated fonts next to your uploaded and system fonts.
   </Step>
   <Step title="Restart ComfyUI and open ComfyReel">
-    Open [http://127.0.0.1:8188/comfyreel/](http://127.0.0.1:8188/comfyreel/).
+    Open [http://127.0.0.1:8188/comfyreel/](http://127.0.0.1:8188/comfyreel/) (use your ComfyUI address and port).
   </Step>
 </Steps>
 
-The built page ships in `dist/`. Only if you change the frontend source in `src/`, rebuild it with `npm install && npm run build`.
+The built page ships in `dist/`. Rebuild it with `npm install && npm run build` only when you change the frontend source in `src/`.
 
 <Frame>
-  <img src="/images/home.webp" alt="The ComfyReel home page" />
+  <img src="/images/home.webp" alt="The ComfyReel home page with New canvas, quick starts, recent projects and features" />
 </Frame>
 
-The home page has **New canvas**, quick starts per model and node type, your four **Recent projects** with **View all**, and **Features**: **Original and adapted scripts**, **ComfyReel Agent**, **Character studio** and **Smart edit**. The sidebar opens **Home**, **Projects** and the **Subject library**.
-
-- New canvases are named **Canvas 1**, **Canvas 2**… (the next number after the highest one).
-- **Projects** lists every project newest first, 20 at a time as you scroll, with **Search projects**. Cards open in a new tab and show the creation date.
-- A card's **More** menu has **Open**, **Rename** (up to 20 characters), **Change cover** (upload an image, pick one from the project, or go back to automatic, which uses the first image or video of the canvas), **Duplicate** (named "… - Copy", then offers **Open new project**) and **Delete** (asks first).
-- Deleted projects stay in **Trash** for 30 days; select them (or **Select all**) and **Restore**.
+The home page, projects and settings are described in [Home and projects](/guides/home).
 
 ## Your first shot
 
 <Steps>
   <Step title="Add an image node">
-    Click **New canvas**, then double-click the canvas (or press **Tab**) and pick **Image**.
+    Click **New canvas**. Pick **Image generation** among the buttons in the middle of the empty canvas, or double-click the canvas (or press **Tab**) and pick **Image**.
   </Step>
   <Step title="Describe the shot">
-    Type a prompt in the panel under the node. Pick **Qwen Image 2.1** or **Z-Image Turbo**, the aspect ratio, resolution and count, then press the arrow to generate.
+    Type a prompt in the panel under the node. Pick **Qwen Image 2.1** or **Z-Image Turbo**, the aspect ratio, resolution and count, then press the arrow (or Ctrl/Cmd+Enter).
   </Step>
   <Step title="Animate it">
-    Drag from the image's right handle into empty space and pick **Video**. The image is linked as a reference (**All-round reference**); pick **Image to video** in the mode menu to use it as the first frame. Describe the motion and generate with MiniMax H3.
+    Drag from the image's right handle into empty space and pick **Video**. The image is linked as a reference. Pick **Image to video** in the mode menu to use it as the first frame, describe the motion and generate with MiniMax H3.
+  </Step>
+  <Step title="Cut it">
+    Make a few clips, select them, add a **Smart edit** node linked to them and click **Open smart edit**. See [Smart edit](/guides/timeline).
   </Step>
 </Steps>
 
 Progress and elapsed time show on the node and survive a page reload. Results are saved under ComfyUI's `output/comfyreel/`.
 
-## Projects and language
-
-- Each canvas is a URL, `/comfyreel/?project=<id>`, saved in the ComfyUI user directory under `comfyreel/projects/`. Canvases autosave and sync between open browser tabs.
-- Click the canvas name at the top left to rename it (up to 120 characters). The arrow next to it switches canvases and adds, renames, duplicates, opens in a new window or deletes them; the last canvas cannot be deleted, and deleting the open one moves to the next.
-- The interface follows ComfyUI's language setting (English or Chinese).
+<Tip>
+An empty canvas also offers ready-made setups such as **Words to picture**, **Picture to clip** and **Story to shots**: each places a small linked group to fill in. See [The canvas](/guides/canvas#nodes).
+</Tip>
 
 ## Next steps
 
@@ -74,6 +72,6 @@ Progress and elapsed time show on the node and survive a page reload. Results ar
     Links, groups, the storyboard view and shortcuts.
   </Card>
   <Card title="ComfyReel Agent" icon="robot" href="/guides/agent">
-    Turn on the agent and let it write and shoot a short film.
+    Turn on the agent and let it write and shoot a short film with you.
   </Card>
 </CardGroup>

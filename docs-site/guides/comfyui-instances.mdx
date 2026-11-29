@@ -11,7 +11,11 @@ Other ComfyUI machines on your network can run ComfyReel jobs. Results come back
 2. On a canvas, open the logo menu (top left) and click **ComfyUI instances…**.
 3. Fill in a name (optional), the address and the port, then click **Add**.
 
-Each machine shows whether it is online and how many jobs are in its queue. Untick **Enabled** to stop sending jobs to it and keep it in the list. ComfyReel stores the name, address and port.
+<Frame>
+  <img src="/images/instances.webp" alt="The ComfyUI instances dialog: Run on, registered machines with their status, and the form to add one" style={{ maxWidth: '570px' }} />
+</Frame>
+
+Each machine shows whether it is online and how many jobs are in its queue; **Refresh** checks again. Untick **Enabled** to stop sending jobs to it and keep it in the list, or delete it with the bin. ComfyReel stores the name, address and port.
 
 ## Choose where jobs run
 
@@ -34,5 +38,6 @@ A node card shows the queue position and the progress of a remote job as it does
 ## Tips
 
 - The other machine needs the same custom node packs as the workflow uses, including ComfyReel itself for its audio tools.
-- Timeline exports are rendered by this computer.
+- Smart edit exports are rendered by this computer.
+- When a job fails on a machine because a node pack or model file is missing there, the node says which one and offers **Run on** a machine that has it.
 - The LoRA list in the style library shows the LoRAs of this computer.

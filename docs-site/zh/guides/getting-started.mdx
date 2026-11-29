@@ -1,13 +1,14 @@
 ---
 title: "快速开始"
-description: "安装 ComfyReel，打开画布，生成第一个镜头。"
+description: "安装 ComfyReel，打开画布，做出第一个镜头。"
 ---
 
 ## 准备
 
-- 一套能正常运行的 [ComfyUI](https://github.com/comfyanonymous/ComfyUI)，显卡能跑你要用的模型。
-- 你要用的功能对应的模型，见[模型](/zh/guides/models)。只装 Qwen Image 2.1 就能出图并使用大部分图片工具；视频需要 MiniMax H3。
-- ComfyUI 所用 Python 环境里要有 `cryptography` 包（缺少时执行 `pip install cryptography`），它用于给[手机虚拟相机](/zh/guides/director-3d)签发证书。
+- 一套能正常运行的 [ComfyUI](https://github.com/comfyanonymous/ComfyUI)，显卡能跑你要用的模型；也可以用局域网里的其他 ComfyUI 机器（[ComfyUI 实例](/zh/guides/comfyui-instances)）。
+- 你要用的功能对应的模型，见[模型](/zh/guides/models)。Qwen Image 2.1 覆盖出图和大部分图片工具；视频用 MiniMax H3。
+- ComfyUI 所用 Python 环境里的 `cryptography` 包。这是 ComfyReel 唯一的 Python 依赖（`requirements.txt`），用于给[手机虚拟相机](/zh/guides/director-3d#手机虚拟相机)签发证书。
+- 文本、剧本和 ComfyReel Agent 需要 [ComfyReel Agent](/zh/guides/agent#开启) 里列出的任一 Agent。
 
 ## 安装
 
@@ -16,56 +17,53 @@ description: "安装 ComfyReel，打开画布，生成第一个镜头。"
     ```bash
     cd ComfyUI/custom_nodes
     git clone https://github.com/jtydhr88/ComfyReel
+    pip install -r ComfyReel/requirements.txt
     ```
   </Step>
-  <Step title="可选：3D 道具和字体">
+  <Step title="可选：3D 资源库和字体">
     ```bash
     cd ComfyReel
     node scripts/fetch-scene3d.mjs
     node scripts/fetch-fonts.mjs
     ```
 
-    第一个脚本从 ComfyReel 旁边的 [ComfyTV](https://github.com/jtydhr88/ComfyTV) 仓库（或你指定的文件夹）复制 3D 导演台的绑定角色、动作片段和道具库；第二个脚本下载一组精选的开源授权（OFL / Apache）中西文字体及其许可证。文件放在 `assets/scene3d/` 和 `assets/fonts/`，不进 git。没有它们时，3D 导演台改用程序生成的人偶，字体列表只显示你上传的字体和系统字体。
+    第一个脚本从 ComfyReel 旁边的 [ComfyTV](https://github.com/jtydhr88/ComfyTV) 目录（或你指定的文件夹）复制 3D 导演台的绑定骨骼角色、动作片段和道具库；第二个下载一组精选的开源授权（OFL / Apache）拉丁和中日韩字体及其授权文件。它们分别放在 `assets/scene3d/` 和 `assets/fonts/`。装好后 3D 导演台有完整的角色和道具库，字体列表在你上传的字体和系统字体之外还会显示这组精选字体。
   </Step>
   <Step title="重启 ComfyUI 并打开 ComfyReel">
-    打开 [http://127.0.0.1:8188/comfyreel/](http://127.0.0.1:8188/comfyreel/)。
+    打开 [http://127.0.0.1:8188/comfyreel/](http://127.0.0.1:8188/comfyreel/)（换成你的 ComfyUI 地址和端口）。
   </Step>
 </Steps>
 
-构建好的页面在 `dist/` 里。只有修改了 `src/` 里的前端源码，才需要执行 `npm install && npm run build` 重新构建。
+构建好的页面随仓库放在 `dist/`。只有改了 `src/` 里的前端源码时才需要用 `npm install && npm run build` 重新构建。
 
 <Frame>
-  <img src="/images/home.webp" alt="ComfyReel 首页" />
+  <img src="/images/home.webp" alt="ComfyReel 首页：新建画布、快捷入口、最近项目和特色功能" />
 </Frame>
 
-首页有 **新建画布创作**、按模型和节点类型的快速入口、最近的四个 **最近项目**（带 **查看全部**），以及 **特色功能**：**剧本原创与改编**、**导演执导**、**角色造型室** 和 **智能剪辑**。侧栏打开 **首页**、**项目** 和 **主体库**。
-
-- 新画布依次命名为 **画布 1**、**画布 2**……（取现有最大编号加一）。
-- **项目** 按创建时间从新到旧列出全部项目，滚动时每次加载 20 个，可以 **搜索项目**。卡片在新标签页打开，显示创建日期。
-- 卡片的 **更多** 菜单有 **打开**、**重命名**（最多 20 个字）、**修改封面**（上传图片、从项目里选一张，或恢复自动封面，即画布上的第一张图或第一段视频）、**创建副本**（命名为「… - 副本」，完成后可 **打开新项目**）和 **删除**（会先确认）。
-- 删除的项目在 **回收站** 里保留 30 天，勾选（或 **全选**）后点 **恢复**。
+首页、项目和设置见[首页与项目](/zh/guides/home)。
 
 ## 第一个镜头
 
 <Steps>
   <Step title="添加图片节点">
-    点 **新建画布创作**，然后双击画布（或按 **Tab**），选 **图片**。
+    点 **新建画布创作**。在空画布中间的按钮里选 **图片生成**，或者双击画布（或按 **Tab**）选 **图片**。
   </Step>
   <Step title="描述镜头">
-    在节点下方的面板里输入提示词。选 **Qwen Image 2.1** 或 **Z-Image Turbo**、比例、清晰度和数量，点箭头开始生成。
+    在节点下方的面板里输入提示词，选 **Qwen Image 2.1** 或 **Z-Image Turbo**、画面比例、分辨率和张数，然后点箭头（或 Ctrl/Cmd+Enter）。
   </Step>
   <Step title="让它动起来">
-    从图片右侧的连接点拖到空白处，选 **视频**。这张图会作为参考连入（**全能参考**）；在模式菜单里选 **图生视频** 即可把它作为首帧。描述动作，用 MiniMax H3 生成。
+    从图片右侧的连接点拖到空白处，选 **视频**。图片会作为参考连进去。在模式菜单里选 **图生视频** 把它当作首帧，描述动作，用 MiniMax H3 生成。
+  </Step>
+  <Step title="剪起来">
+    多做几个片段，选中它们，添加一个连着它们的 **智能剪辑** 节点，点 **打开智能剪辑**。见[智能剪辑](/zh/guides/timeline)。
   </Step>
 </Steps>
 
-进度和耗时显示在节点上，刷新页面后仍会继续。结果保存在 ComfyUI 的 `output/comfyreel/` 下。
+进度和已用时间显示在节点上，刷新页面也不会丢。结果保存在 ComfyUI 的 `output/comfyreel/` 下。
 
-## 项目与语言
-
-- 每个画布对应一个网址 `/comfyreel/?project=<id>`，保存在 ComfyUI 用户目录的 `comfyreel/projects/` 下。画布自动保存，并在打开的多个浏览器标签页之间同步。
-- 点左上角的画布名即可重命名（最多 120 个字）。旁边的箭头用于切换画布，也可以新建、重命名、创建副本、在新窗口打开或删除画布；至少保留一张画布，删除当前画布后会打开下一张。
-- 界面语言跟随 ComfyUI 的语言设置（中文或英文）。
+<Tip>
+空画布上还有现成的组合，比如 **一句话出图**、**图片动起来**、**故事变分镜**：每个都会放一小组连好的节点，填好内容即可。见[画布](/zh/guides/canvas#节点)。
+</Tip>
 
 ## 下一步
 
@@ -74,6 +72,6 @@ description: "安装 ComfyReel，打开画布，生成第一个镜头。"
     连线、分组、故事板视图和快捷键。
   </Card>
   <Card title="ComfyReel Agent" icon="robot" href="/zh/guides/agent">
-    开启 Agent，让它帮你写剧本、拍短片。
+    开启 Agent，和它一起写一部短片并拍出来。
   </Card>
 </CardGroup>

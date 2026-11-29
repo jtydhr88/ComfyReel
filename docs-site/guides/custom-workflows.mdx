@@ -39,7 +39,7 @@ Titles are case-insensitive, other words are ignored ("Positive @prompt" works),
 | Remove background | `@image` | | replaces the tool |
 | Upscale | `@image` | | replaces the tool |
 | Erase | `@image`, `@mask` | | replaces the tool |
-| Multiple angles | `@image`, `@prompt` | | replaces the tool; `@prompt` gets camera words such as "<qma> right side view eye-level shot medium shot" |
+| Multiple angles | `@image`, `@prompt` | | replaces the tool; `@prompt` gets camera words such as `<qma> right side view eye-level shot medium shot` |
 | Expand | `@image`, `@pad` | `@prompt`, `@count` | replaces the tool |
 | Split into layers | `@image` | `@prompt`, `@layers` | replaces the tool; `@save` gets the layers as one image batch |
 | Text to video | `@prompt`, `@size` | `@seconds`, `@unet` | video node model list, text mode |
@@ -60,22 +60,26 @@ Many tools are built on the image edit, text to image or image to video workflow
 
 | Feature | Tools that follow it |
 |---|---|
-| Image to image / edit | inpaint, element edit, erase with Qwen or several results, relight, expression grid, product mockup, text edit, panorama from an image, scene presets on an image, subject "complete other views", character studio (create from a photo, edit, sheets), opening title card |
+| Image to image / edit | inpaint, element edit, erase with Qwen or several results, relight, expression grid, product mockup, text edit, panorama from an image, scene presets on an image, the reference frame of a video edit, subject "complete other views", character studio (create from a photo, edit, sheets), opening title card |
 | Text to image | panorama from text, scene presets from text, character studio (create from text) |
-| Image to video / first and last frame | extend video, reshoot segments, opening title motion |
+| Image to video / first and last frame | opening title motion |
 
 Several results come from `@count`, the `batch_size` of `@size`, or a copy of the `@prompt` branch per result. When a tool needs something your workflow lacks, that run uses the built-in workflow instead, for example:
 
 - a fixed output size (panorama, scene presets, character photos) needs `@size`;
 - a reference image needs `@image2`, and two or more references always run built in;
 - the panorama seam fix needs a KSampler → VAE Decode → `@save` chain;
-- extend and reshoot need `@seconds`, and joining clips needs a video input on `@save`.
+- the opening title motion needs `@last` when it blends into live footage, and a workflow without `@last` when it starts on the title card alone.
 
-The bottom of the **Custom workflows** dialog lists every tool with the workflow it uses now and the cases that run built in. Long video takes, subject replace, character switch, video matting, motion capture and audio separation always run their built-in graphs.
+The bottom of the **Custom workflows** dialog lists every tool with the workflow it uses now and the cases that run built in. Extend, reshoot, long video takes, removing a marked subject, subject replace, character switch, video matting, motion capture, audio separation and the 3D Director's render to picture always run their built-in graphs. **Final** runs on the model of the draft's video node, so a draft made with your video workflow is finished with it too.
+
+<Frame>
+  <img src="/images/custom-workflows.webp" alt="The Custom workflows dialog: one row per feature with Built in or an uploaded workflow" style={{ maxWidth: '570px' }} />
+</Frame>
 
 ### Video edit: your model for applying the edit
 
-Modify subject and video edit work in two steps: ComfyReel edits the reference frame with the image editor (Image to image / edit, so your edit workflow runs there too), then carries that frame through the clip. Your **Apply an edited frame to the clip** workflow replaces the model of the second step:
+The [video edit](/guides/video-tools#video-edit) (**Modify subject**, or **Edit video** in the video mode menu) works in two steps: ComfyReel edits the reference frame with the image editor (Image to image / edit, so your edit workflow runs there too), then carries that frame through the clip. Your **Apply an edited frame to the clip** workflow (action `applyEdit`) replaces the model of the second step, in place of the **Fast** and **High quality** engines:
 
 - `@video` gets the source clip and `@image` the edited reference frame (the first frame unless the user picked another);
 - `@mask` gets a mask video of the area to change in every frame, white = change, on a Load Video node. A clicked part is tracked; a boxed or brushed area (still camera only) is the area the frame edit changed, with the people in front of it cut out. A whole-clip edit has no area, so a workflow with `@mask` leaves it to the built-in MiniMax H3 route;

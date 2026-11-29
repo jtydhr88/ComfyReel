@@ -6,7 +6,7 @@ description: "Block scenes with mannequins, props and cameras, animate them, dri
 The **Director** node is a 3D previs stage inside the canvas. Build a rough set, pose characters, place cameras, animate everything on a timeline, then capture stills or record video back onto the canvas as references for generation.
 
 <Frame>
-  <img src="/images/director-3d.webp" alt="The 3D Director: scene outline, viewport with two characters, a bench and a street lamp, and the scene panel" />
+  <img src="/images/director-3d.webp" alt="The 3D Director: scene outline, a cafe set with two seated figures, a table and two cameras, and the scene panel" />
 </Frame>
 
 Add a **Director** node and click **Open director**. The left rail switches between the **Scene** outline, **Add character**, **Add camera**, **Panorama**, **Aspect ratio**, **Code** and **AI scene import**. **Director view** and **Camera view** at the top switch between the free view and the selected camera.
@@ -14,7 +14,7 @@ Add a **Director** node and click **Open director**. The left rail switches betw
 ## Scene
 
 - **Scene edit** lists every object with hide and lock; **Templates** start from a scene preset. Copy, paste, group and transform objects in the viewport.
-- Props: primitives, library props (bench, chair, car, tree, street lamp…), image boards from canvas images and your own GLB files.
+- Props: primitives, library props (bench, chair, car, tree, street lamp…), image boards from canvas images and your own model files (GLB, glTF, OBJ, FBX, STL, DAE).
 - Environments: a panorama sky from a connected image, **Panorama to 3D** (a ground-snapped mesh from the panorama, MoGe), Gaussian splat environments, or **AI scene import** that builds a scene from an image.
 - **Panorama → AI** generates a 360° picture from a reference image and connects it as the background when it finishes. Generated panoramas close their left and right edges, so the wrap point is invisible when you look around.
 - **Help → Getting started** walks through the six steps from an empty stage to a video.
@@ -22,7 +22,7 @@ Add a **Director** node and click **Open director**. The left rail switches betw
 ## Lights
 
 <Frame>
-  <img src="/images/director-lights.webp" alt="Camera view of a stage lit by a warm spotlight, with a 35 mm lens selected" />
+  <img src="/images/director-lights.webp" alt="A spotlight added to a cafe set, with its color, strength and beam width in the right panel" />
 </Frame>
 
 - **Add character → Lights** places a **Bulb** or a **Spotlight**. Each light has a color, a strength and, for spotlights, a beam width. Move and aim lights with the handles and animate them on the timeline like any prop. The light markers show in the editor only; shots and videos show just the light they cast.
@@ -30,7 +30,8 @@ Add a **Director** node and click **Open director**. The left rail switches betw
 
 ## Characters and poses
 
-- Rigged mannequins in several body types, with joint controls, pose presets and a full bone list with per-bone rotation and translation.
+- **Add character** lists **Upload** (your own character model: GLB, glTF, OBJ, FBX, STL or DAE), the body types **Male**, **Female**, **Muscular**, **Slim**, **Teen**, **Child**, **Broad** and **Chibi**, **Crowd (3x3)**, **Motion capture**, and the **Shapes**, **Props** and **Lights** libraries.
+- Rigged figures come with joint controls, pose presets and a full bone list with per-bone rotation and translation.
 - Body from an image, and motion capture from a video or the webcam (SAM 3D Body). Takes play as clips on the timeline.
 - Crowds for background extras.
 

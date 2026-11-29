@@ -1,0 +1,42 @@
+---
+title: "Troubleshooting and limits"
+description: "Common messages, what they mean, and the limits of each feature."
+---
+
+## Common messages
+
+| Message or symptom | What to do |
+|---|---|
+| A model in the menu shows **Not installed** and a file name | Put that file in the folder named in [Models](/guides/models). The menus check again when they open, and when a [ComfyUI instance](/guides/comfyui-instances) comes online. |
+| A tool button is greyed out | Hover it: the tooltip says why (missing model file, clip too long or too short, no audio track, image too large or too small). |
+| **The ComfyReel Agent is off: turn on MCP and the Agent in Agent settings** | Text nodes, scripts, prompt help and the agent need an agent on this machine. Turn on both switches under **Agents on this machine** in [ComfyReel Agent settings](/guides/agent#turn-it-on). |
+| **No agent is available; set one up in Agent settings** | Install and log in to one of the supported agents (Claude Code, Codex, Qwen Code, DeepSeek Harness, Hermes) or enter a **Local LLM URL**. |
+| A job fails with "… does not have the node …" or "… is missing the model file …" | Install the node pack or file on the machine named in the message, or press **Run on** to send the job to a machine that has it. |
+| **The task is no longer on the server** | ComfyUI restarted or its queue was cleared while the job waited. Generate again. |
+| **Couldn't save. Retrying automatically…** | Keep the page open until it says **Saved**; **Retry now** tries at once. Check that ComfyUI is still running. |
+| **A new version of ComfyReel is available** | Press **Reload** to load the updated page. |
+| A Kokoro voice says "(in place of Kokoro)" | Kokoro on that ComfyUI lacks its Chinese or Japanese phonemiser, so the line is spoken by IndexTTS 2 or CosyVoice 3 with a built-in voice of the language. Install the phonemiser for Kokoro to read it. |
+| The phone camera page does not open | Allow ComfyUI's port + 1 (8189 by default) in the firewall and accept the certificate warning on the phone. See [Phone virtual camera](/guides/director-3d#phone-virtual-camera). |
+
+## Limits by feature
+
+| Feature | Limit |
+|---|---|
+| Video generation (MiniMax H3) | 5 to 15 s per clip; longer videos through **Keyframes** (up to 60 s), **Long video** (30 to 300 s) or a soundtrack of up to 5 minutes |
+| Multi-shot | up to 6 shots and the model's longest clip (15 s); cuts land slightly after the stated times |
+| Editing rhythms | a 5-second clip holds one or two cuts; for many cuts, generate shots as separate clips and join them in smart edit |
+| Video edit, replace subject, video restyle | clips up to 15 s; a boxed or brushed area needs a still camera |
+| Remove subtitles | burned-in Chinese and English subtitles |
+| Vocal and sound-effect separation | clips up to 3 minutes |
+| Video upscale and trim | clips up to 10 minutes |
+| Motion capture | clips up to 3 minutes; 720P up to 30 s |
+| Reshoot, extend | clips of at least 4 s |
+| Image upscale | images from 256 px up to a side of 4096 px |
+| Expand | images from 256 px up to 8192 px |
+| Speech | up to 50,000 characters per node; pauses (`<#0.5#>`) come out shorter than written on every speech model, so for an exact silence, split the line into two nodes and join them in smart edit |
+| Smart edit | video clips and audio; turn a still into a clip first (for example **Image to video**); exports up to 20 minutes |
+| Creative Opening, blend into the original | clips of at least 5 s |
+
+## Report a problem
+
+Open an issue on [GitHub](https://github.com/jtydhr88/ComfyReel/issues) with what you did, what you expected and what happened. **Copy job ID** in a node's right-click menu (on a running or failed node) and the ComfyUI console output around that time help find the cause.

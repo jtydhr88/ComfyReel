@@ -1,66 +1,78 @@
 ---
 title: "ComfyReel"
-description: "免费开源的 AI 影视创作画布，完全跑在你自己的 ComfyUI 上。无需账号，没有积分，不上云。"
+description: "免费开源的 AI 影视创作画布，运行在你自己的 ComfyUI 上。"
 mode: "wide"
 ---
 
-ComfyReel 是一块完全跑在你自己 ComfyUI 上的 **AI 影视创作节点画布**。写剧本、拆分镜、保持角色一致、生成图片、视频、配乐和配音，在时间轴上剪成成片，在 3D 里排布场景调度机位，也可以交给 ComfyReel Agent 替你完成。所有模型都在你自己的显卡上运行。
+ComfyReel 是运行在你自己 ComfyUI 里的 **AI 影视创作节点画布**。写剧本、拆分镜、保持角色一致、生成图片、视频、配乐和配音，在时间轴上剪成成片，在 3D 里排布场景调度机位，也可以和 ComfyReel Agent 一起完成这些工作。所有模型都在你的显卡上运行，或在局域网里的其他 ComfyUI 机器上运行。
 
 <Frame>
-  <img src="/images/canvas.webp" alt="画布上的一部短片：剧本、角色、分镜、视频片段和成片" />
+  <img src="/images/canvas.webp" alt="画布上的一部短片：故事、剧本、角色、分镜图、分镜视频、智能剪辑和成片" />
 </Frame>
 
-<CardGroup cols={2}>
+<CardGroup cols={3}>
   <Card title="快速开始" icon="rocket" href="/zh/guides/getting-started">
-    把 ComfyReel 装进 ComfyUI，打开画布，生成第一个镜头。
+    把 ComfyReel 装进 ComfyUI，做出第一个镜头。
   </Card>
   <Card title="模型" icon="microchip" href="/zh/guides/models">
-    每个功能需要哪些模型和自定义节点包。
+    每个功能用到哪些模型和节点包。
+  </Card>
+  <Card title="首页与项目" icon="house" href="/zh/guides/home">
+    首页入口、项目、回收站、语言和默认设置。
   </Card>
 </CardGroup>
 
-## 功能一览
+## 功能导览
 
 <CardGroup cols={3}>
   <Card title="画布" icon="diagram-project" href="/zh/guides/canvas">
-    节点、连线即参考、分组、故事板视图、版本历史和快捷键。
+    节点、连线即引用、分组、故事板视图和快捷键。
   </Card>
   <Card title="生成" icon="wand-magic-sparkles" href="/zh/guides/generate">
-    生成面板：模型、参考、@ 提及、风格、特效和视频生成模式。
+    生成面板：模型、参考、@ 引用、预设和视频模式。
+  </Card>
+  <Card title="影片导演" icon="palette" href="/zh/guides/direction">
+    为单个镜头或整组镜头设定风格、色板、构图、相机和剪辑节奏。
   </Card>
   <Card title="图片工具" icon="image" href="/zh/guides/image-tools">
-    多角度、打光、九宫格、高清、重绘、擦除、元素编辑、图层分离等。
+    多角度、打光、宫格、高清、扩图、重绘、擦除、元素编辑、图层等。
   </Card>
   <Card title="视频工具" icon="film" href="/zh/guides/video-tools">
-    片段重拍、智能续写、逐帧拉片、去字幕、主体消除、抠像和音视频分离。
+    正片、重拍、续写、视频编辑、去字幕与主体消除、抠像、创意片头。
   </Card>
   <Card title="音频" icon="waveform-lines" href="/zh/guides/audio">
-    配乐、音效、配音、声音克隆、音色设计和语气词。
+    音乐、音效、配音、声音克隆、音色设计和音频工具。
   </Card>
-  <Card title="剧本与故事板" icon="clapperboard" href="/zh/guides/script-storyboard">
-    从一句大纲到镜头、资产、分镜图、视频和配音。
+  <Card title="剧本与分镜" icon="clapperboard" href="/zh/guides/script-storyboard">
+    从大纲到分镜、资产、分镜图、视频和配音。
   </Card>
   <Card title="智能剪辑" icon="scissors" href="/zh/guides/timeline">
-    多轨时间轴，转场、字幕，导出 MP4、PR 工程或剪映草稿。
+    多轨时间轴，支持 AI 剪辑、标题、字幕，导出 MP4、Premiere 或剪映。
   </Card>
   <Card title="3D 导演台" icon="cube" href="/zh/guides/director-3d">
-    用人偶、道具和机位排布场景；用手机当虚拟相机运镜。
+    用人偶、道具、灯光和机位排布场景，录制运镜，把镜头发送到画布。
   </Card>
   <Card title="角色与资产" icon="user" href="/zh/guides/characters-assets">
-    角色造型室、主体库、素材库、资产管理和生成历史。
+    角色造型室、内置角色、主体库、素材、资产和生成历史。
   </Card>
 </CardGroup>
 
-## 为什么选 ComfyReel
+## 协作与 Agent
 
 <CardGroup cols={3}>
-  <Card title="完全本地" icon="house-laptop">
-    所有模型都在你的 ComfyUI 里运行。ComfyReel 本身不发起任何联网请求，也从不保存凭据。
-  </Card>
   <Card title="ComfyReel Agent" icon="robot" href="/zh/guides/agent">
-    Claude Code、Codex、Qwen Code、DeepSeek Harness、Hermes 或本地大模型，直接在你的画布上规划和创作。
+    Claude Code、Codex、Qwen Code、DeepSeek Harness、Hermes 或本地大模型在你的画布上规划和搭建。
   </Card>
-  <Card title="MCP 服务器" icon="plug" href="/zh/guides/mcp">
-    任何本地 MCP 客户端都能读取画布、发起生成、编辑时间轴、驱动 3D 导演台。
+  <Card title="MCP 服务" icon="plug" href="/zh/guides/mcp">
+    任何本地 MCP 客户端都能读取画布、生成、剪辑时间轴、驱动 3D 导演台。
+  </Card>
+  <Card title="ComfyUI 实例" icon="server" href="/zh/guides/comfyui-instances">
+    把任务发到局域网里的其他 ComfyUI 机器。
+  </Card>
+  <Card title="自定义工作流" icon="code-branch" href="/zh/guides/custom-workflows">
+    把你自己的 ComfyUI 工作流放到任意模型环节。
+  </Card>
+  <Card title="问题排查" icon="life-ring" href="/zh/guides/troubleshooting">
+    常见问题、功能限制和反馈方式。
   </Card>
 </CardGroup>

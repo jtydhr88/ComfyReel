@@ -6,7 +6,7 @@ description: "和一个能在画布上写剧本、拍镜头、剪片子的 Agent
 **ComfyReel Agent** 是一个运行在你本机、会使用工具的 Agent，直接在打开的画布上工作：读取画布、添加和连接节点、写剧本、发起生成、使用图片和视频工具、剪辑时间轴、搭建 3D 场景。点底部的 **ComfyReel Agent** 按钮打开。
 
 <Frame>
-  <img src="/images/agent-panel.webp" alt="停靠在右侧的 ComfyReel Agent，旁边是一个智能剪辑节点" />
+  <img src="/images/agent-panel.webp" alt="停靠在右侧的 ComfyReel Agent：新对话的开场入口和任务卡片" style={{ maxWidth: '410px' }} />
 </Frame>
 
 ## 开启
@@ -14,7 +14,7 @@ description: "和一个能在画布上写剧本、拍镜头、剪片子的 Agent
 Agent 默认关闭。打开 **ComfyReel Agent 全局设置**（对话框标题栏的滑杆图标），在 **本机 Agent** 下勾选 **开启 MCP：允许 Agent 读写画布** 和 **开启 Agent：调用本机 Claude Code / Codex / Qwen Code / DeepSeek Harness / Hermes 或本地大模型**。
 
 <Frame>
-  <img src="/images/agent-machine.webp" alt="本机 Agent：开启 MCP、开启 Agent 以及检测到的 Agent" />
+  <img src="/images/agent-settings.webp" alt="ComfyReel Agent 全局设置：协作、自主程度、通知，以及本机 Agent 下的开关" style={{ maxWidth: '530px' }} />
 </Frame>
 
 | Agent | 需要 |
@@ -26,30 +26,47 @@ Agent 默认关闭。打开 **ComfyReel Agent 全局设置**（对话框标题�
 | Hermes | PATH 中有 `hermes`，或者通过 SSH 连到另一台装有 Hermes Agent 的机器，填在 **Hermes SSH 主机**；**Hermes 配置名** 决定它用哪个配置运行 |
 | 本地大模型 | 任意支持工具调用的 OpenAI 兼容接口，填在 **本地大模型地址（OpenAI 兼容）**；如需密钥，启动 ComfyUI 前设置环境变量 `COMFYREEL_LOCAL_LLM_API_KEY` |
 
-每个对话可以单独选择 Agent 和模型。ComfyReel 从不保存任何凭据，各 Agent 使用自己的登录。
+每个对话可以用输入框里模式旁边的标签单独选择 Agent 和模型。各 Agent 使用自己在本机上的登录。
+
+<Frame>
+  <img src="/images/agent-pick.webp" alt="Agent 选择：检测到的 Agent 及其版本，以及模型列表" style={{ maxWidth: '410px' }} />
+</Frame>
 
 <Note>
-文本节点、剧本、提示词翻译和优化、改文字、逐帧拉片等一次性写作任务也通过 Agent 完成（使用上次选择的 Agent，或第一个可用的），所以同样需要开启 Agent。
+文本节点、剧本、提示词翻译和优化、改文字、逐帧拉片等一次性写作任务也通过 Agent 完成：使用设置里的 **默认 Agent**，或第一个可用的。它们同样需要开启 Agent。
 </Note>
 
 ## 设置
 
-<Frame>
-  <img src="/images/agent-settings.webp" alt="ComfyReel Agent 全局设置：自动生成、Agent 自主程度和通知" />
-</Frame>
+>>>>
 
 - **自动生成图片/视频/音频/剧本**：关闭时 Agent 每次生成前都会先询问。设置对新对话生效；当前对话在输入框底部切换，切换结果也会成为你的默认设置。
 - **Agent 自主程度**：**低自主**、**平衡** 或 **高自主**，随每次请求一起发送。
 - 浏览器通知，以及回复完成时的提示音。
-- **同时挂载官方 comfy-mcp（只读工具）** 和 **允许 Claude Code 使用它自带的联网搜索和网页读取工具** 需要手动开启。
+- **同时挂载官方 comfy-mcp（只读工具）** 和 **允许 Claude Code 使用它自带的联网搜索和网页读取工具** 需要手动开启；**comfy-mcp 命令** 指向你装在别处的 comfy-mcp。
+- **外部 MCP 客户端可直接生成**（默认开启）：面板以外的 MCP 客户端不经面板里的确认卡片，就能运行节点、工具、剧本批量生成和剪辑。关掉后，生成只在对话里进行。
+- **默认 Agent**：撰写文本节点、剧本和其他一次性任务的 Agent。
+- **本地大模型地址（OpenAI 兼容）**、**Hermes SSH 主机** 和 **Hermes 配置名** 用来配置这两种 Agent。
+
+<Frame>
+  <img src="/images/agent-machine.webp" alt="本机 Agent：comfy-mcp、联网搜索、外部 MCP 生成、默认 Agent 和各 Agent 的地址" style={{ maxWidth: '530px' }} />
+</Frame>
 
 ## 对话
 
-- **创作模式**：**全能创作**、**原创剧本**（带故事起点和剧本设置：题材、基调、人物类型、时间地点、故事引擎、影像风格和结构）、**故事改编** 和 **导演执导**。适合其他模式的请求可以交接到该模式的新对话里。
-- 新对话的开场入口：接着画布往下做、按故事设定写剧本、上传故事来改编、拆解参考视频，以及任务卡片（一句话做预告、角色与场景定妆、试播集、单场景短片、改编一章小说、一场戏的完整机位、动态分镜、15 秒产品短片、给歌配画面、检查并重拍镜头）。导演执导模式下的入口是规划走位和机位、检查镜头连戏。
+- **创作模式**：**全能创作**、**剧本创编**（**原创剧本**，带故事起点和剧本设置：题材、基调、人物类型、时间地点、故事引擎、影像风格和结构；或 **故事改编**，可选改编方向和集数）和 **导演执导**。适合其他模式的请求可以交接到该模式的新对话里。
+- 新对话的开场入口：**接着画布往下做**、**按故事设定写剧本**、**上传故事来改编**、**拆解参考视频**，以及任务卡片：一句话做预告、角色与场景定妆、试播集、单场景短片、改编一章小说、一场戏的完整机位、15 秒产品短片、给歌配画面和检查并重拍镜头。导演执导模式下的入口是规划走位和机位、检查镜头连戏。
+
+<Frame>
+  <img src="/images/agent-modes.webp" alt="Agent 输入框的模式菜单：全能创作、剧本创编、导演执导" style={{ maxWidth: '410px' }} />
+</Frame>
 - **添加附件**：图片、视频、音频、PDF、Word（.docx）、文本和 Markdown 文件，每个不超过 20MB，可以 **本地上传** 或 **素材库添加**。PDF 和 Word 的文字在本地提取后交给 Agent；附带的音频和媒体可以由 Agent 放到画布上成为节点。
 - 可以 @ 提及画布节点或主体，也可以用 **语音输入**（本地转写）。
-- **Skill**：输入 `/` 选择 Skill。内置 Skill 包括讲解视频、批量广告变体、卡点混剪、短剧、角色设定图、产品展示、黑色悬疑短片、自然纪录片段落、情景喜剧冷开场、奇幻预告片、美食广告、旅行短片、恐怖短片、儿童产品动画广告、歌词视频和采访加画面，在 Skill 库里按分类排列。Skill 库可以查看、创建（从画布或对话中）、用 AI 优化并对比差异、导入、收藏和删除 Skill，支持多文件 Skill。
+- **Skill**：输入 `/` 或点 Skill 按钮选择 Skill。内置 Skill 包括讲解视频、批量广告变体、卡点混剪、短剧、角色设定图、产品展示、黑色悬疑短片、自然纪录片段落、情景喜剧冷开场、奇幻预告片、美食广告、旅行短片、恐怖短片、儿童产品动画广告、歌词视频和采访加画面，在 Skill 库里按分类排列。Skill 库可以查看、创建（从画布或对话中）、用 AI 优化并对比差异、导入、收藏和删除 Skill，支持多文件 Skill。
+<Frame>
+  <img src="/images/agent-skills.webp" alt="Skill 选择：推荐、收藏和我的 Skill" style={{ maxWidth: '415px' }} />
+</Frame>
+
 - **导演角色**：自定义风格规则的导演人设，可以创建、导入（.md）、切换和编辑。
 - Agent 工作时发送的消息会排队（**立即发送** 可以插入正在进行的这一轮）；输入框为空时显示停止按钮，点下后一两秒内结束这一轮，即使正在执行耗时的工具。
 - Agent 先思考再回答时，思考内容会实时显示在一个块里，开始回答后自动折叠；点 **思路** 可以再展开。

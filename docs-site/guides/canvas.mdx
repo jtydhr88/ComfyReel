@@ -17,7 +17,11 @@ A ComfyReel project is an infinite node canvas. Each node holds one piece of the
 
 Add a node from the **+** button in the bottom toolbar, by pressing **Tab**, by double-clicking the canvas, from the quick buttons on an empty canvas, or by dragging a link from a node's handle into empty space (the new node is linked to it); **Esc** drops a link you are dragging. The **Search** button at the top of the menu filters it by name.
 
-An empty canvas also offers six starter setups, each a small linked group ready to fill in: **Words to picture**, **Picture to clip**, **Story to shots**, **Music for a picture**, **Clips to a cut** and **Start from a document** (it asks for a file right away).
+An empty canvas offers quick buttons (**Image generation**, **Video generation**, **Audio generation**, **Script generation**, **Smart edit**) and six starter setups, each a small linked group ready to fill in: **Words to picture**, **Picture to clip**, **Story to shots**, **Music for a picture**, **Clips to a cut** and **Start from a document** (it asks for a file right away).
+
+<Frame>
+  <img src="/images/canvas-starters.webp" alt="An empty canvas with quick buttons and six starter setups" />
+</Frame>
 
 | Node | What it does |
 |---|---|
@@ -45,18 +49,30 @@ An empty canvas also offers six starter setups, each a small linked group ready 
 - Drag on empty canvas to box-select, Shift- or Ctrl-click to add to the selection. Pan with the scroll wheel, Space + drag or the **Hand tool** (H); **Move** (V) selects. Ctrl+wheel zooms.
 - **Copy** (Ctrl+C) and **Paste** (Ctrl+V) keep the links between the copied nodes and drop the copy centred on the pointer. **Duplicate with links** (Ctrl+D) places the copy at the pointer, together with its incoming links. Alt-drag copies a node, Ctrl+Alt-drag copies it with its links. Undo and redo work across all edits.
 - **Connect** (Ctrl+L) links exactly two selected nodes in the order you clicked them, or the other way round if only that direction is allowed.
-- **Group** (Ctrl+G) puts two or more top-level nodes in a named frame that can run all its generation nodes (**Run group**), **Stop**, **Batch download**, **Arrange** them as a grid, row or column, and be added to **My presets** for reuse (**Open toolbox** under **Materials**). **Ungroup** is Ctrl+Shift+G.
+- **Group** (Ctrl+G) puts two or more top-level nodes in a named frame. Its toolbar can run all its generation nodes (**Run group**, or **Regenerate** once they have results), **Stop**, **Arrange** them as a grid, row or column, **Optimize prompts in batches**, **Add to my presets** for reuse (**Open toolbox** under **Materials**), show **Numbers**, **Ungroup** (Ctrl+Shift+G) and **Batch download**.
+
+<Frame>
+  <img src="/images/group-toolbar.webp" alt="The toolbar of a selected group of shot images" />
+</Frame>
 - **Merge groups** (Ctrl+Alt+G, or the button when two or more groups are selected) moves every member into the first group, in reading order.
 - **Join clips** on a group with two or more videos makes a smart edit with the clips in reading order and renders it into one video next to the group.
 - Storyboard groups lay image cells out in a grid, stitch them into one sheet, show shot numbers and regenerate all or only unfinished cells. Drag a cell onto another slot, or use **Move earlier in group** / **Move later in group** from its menu, to reorder. Video groups show per-clip status.
-- With several nodes selected, the toolbar above them adds **New** (a text, image, video or audio node with the selection linked as references), **Save to asset library** (pictures and clips go to the subject library, uncategorised) and **Download all**.
+- With several nodes selected, the toolbar above them offers **New** (a text, image, video or audio node with the selection linked as references), **Create copy** (with their links), **Group**, **Save to asset library** (pictures and clips go to the subject library, uncategorised), **Download all**, **Optimize prompts in batches** (the default agent rewrites the prompts of the selected nodes, optionally in a directing style, and shows old and new side by side to apply one by one or all) and **Create as skill** (ComfyReel Agent summarizes the nodes into a [skill](/guides/agent#chatting)).
+
+<Frame>
+  <img src="/images/selection-toolbar.webp" alt="The selection toolbar with its New menu open above two selected character images" />
+</Frame>
 - **Snap to grid** snaps nodes to a 12 px grid.
 
 ## Context menu
 
-Right-click a node for **Rating** (applies to every selected node), **Generate**, **View panorama** (2:1 images), **Save as subject**, **Tidy layout**, **Expand all images** / **Expand all videos** (each extra result becomes its own node with the same links) and **Delete other images** / **Delete other videos**, then **Copy node**, **Copy image**, **Copy text**, **Create copy** (placed below the node with its incoming links), **Paste**, **Group**, **Download**, **Delete**, **Copy to clipboard** (the node as JSON) and **Copy job ID** (a running or failed node). While a node is generating only **Create copy** and **Delete** stay available.
+<Frame>
+  <img src="/images/context-menu.webp" alt="The context menu of a shot image inside a group" style={{ maxWidth: '420px' }} />
+</Frame>
 
-With several nodes selected, **Copy node**, **Create copy** and **Delete** act on the whole selection, and the menu adds the selection items above (new node from selection, save to asset library, download all, merge groups). A group's menu adds **Join clips in order**; a node inside a storyboard or group adds **Move earlier in group** and **Move later in group**.
+Right-click a node for **Rating** (applies to every selected node), **Generate**, **View panorama** (2:1 images), **Save as subject**, **Tidy layout**, **Expand all images** / **Expand all videos** and **Delete other images** / **Delete other videos** (on a node with several results: each extra result becomes its own node with the same links), then **Copy node**, **Copy image**, **Copy text**, **Create copy** (placed below the node with its incoming links), **Paste**, **Download**, **Delete**, **Copy to clipboard** (the node as JSON) and **Copy job ID** (a running or failed node). While a node is generating only **Create copy** and **Delete** stay available.
+
+With several nodes selected, **Copy node**, **Create copy** and **Delete** act on the whole selection, and the menu adds **Group** or **Ungroup** and the selection items above (new node from selection, save to asset library, download all, merge groups). A group's menu adds **Join clips in order**; a node inside a storyboard or group adds **Move earlier in group** and **Move later in group**.
 
 Right-click a link for **Delete link**, **Select upstream node**, **Select downstream node** and **Select both ends**.
 
@@ -68,7 +84,11 @@ Right-click the canvas for **Upload**, **Add node**, **Undo**, **Redo**, **Paste
 
 The bottom-left bar opens **Assets**, the **Minimap**, **Hide links**, **Snap to grid** and the zoom menu (**Fit canvas** is Ctrl+0, 100% is Ctrl+1). **Tidy up canvas** (Alt+Shift+F) rearranges the nodes and asks whether to **Keep** or **Revert** the result. Zoomed out below 20 % on a large canvas, nodes show as flat tiles coloured by kind so panning stays smooth; the selected node keeps its full view, and zooming back in past 24 % brings every node back.
 
-The bottom toolbar holds **Add node**, **Move** / **Hand tool**, **Materials** (**Style library**, **Effects library**, **Open toolbox**), **Character studio**, **Generation history**, **Keyboard shortcuts** and **Tutorial**, next to the **ComfyReel Agent** button.
+The bottom toolbar holds **Add node**, **Move** / **Hand tool**, **Materials** (**Style library**, **Effects library**, **Open toolbox**), **Character studio**, **Generation history**, **Keyboard shortcuts** and **Tutorial**, next to the **ComfyReel Agent** button. The logo menu at the top left holds version history, ComfyUI instances, custom workflows and the default resolutions; see [Home and projects](/guides/home#inside-a-canvas).
+
+<Frame>
+  <img src="/images/shortcuts.webp" alt="The keyboard shortcuts dialog" />
+</Frame>
 
 ## Storyboard view
 
@@ -85,6 +105,6 @@ Switch between **Workflow** (the node canvas) and **Storyboard** at the top left
 
 ## History and safety
 
-- **Version history** (from the logo menu at the top left) saves local snapshots of the canvas and restores any of them.
+- **Version history** (from the logo menu at the top left) saves snapshots of the canvas, with an optional note, and restores any of them; restoring saves the current state first.
 - Deleted projects go to **Trash** on the Projects page for 30 days and can be restored.
 - Rate any output with stars; the generation history filters by rating.

@@ -18,11 +18,11 @@ Select an image node to open its toolbar. Most tools create a **new node linked 
 | **Angles** | The multi-angle editor: **Orbit**, **Tilt** and **Shot size** (wide, medium, close-up) on a sphere you can drag, a **Wide-angle lens** switch, presets (fisheye, tilted, front high and low angle, wide high angle, back view) and an optional prompt. Uses the QMA camera-angles LoRA. |
 | **Relight** | **Lighting Effect**: 26 light directions on a sphere, **Rim light** (behind the subject, only with a front or side key light), five **Brightness** levels, a **Color** picker, **Presets** (late sun, portrait triangle, neon night, steel grey…), **Smart mode** (remembered) with a prompt and an optional **Lighting reference** image. Generate is enabled once you change something. |
 | **Grids** | Nine camera angles, four story beats, 25-panel storyboard, character and face turnarounds, character, environment and product sheets, cinematic regrade, 3 seconds later, 5 seconds earlier. |
-| **Upscale** menu | **Upscale**, **Expand**, **Inpaint**, **Erase**, **Remove background**, **Crop** (free or ratio-locked, with **Focus close-up**), **One-Click Fill Frame**, **Edit text** and **Mockup**. The menu button shows and runs the tool you picked last. See below. |
+| **Upscale** menu | **Upscale**, **Expand**, **Inpaint**, **Erase**, **Remove background**, **Crop** (free or ratio-locked, with **Focus close-up**), **Fill the frame** (fills empty corners, gaps and cut-off subjects), **Edit text** and **Mockup**. The menu button shows and runs the tool you picked last. See below. |
 | **Edit element** | Mark objects with **Click select**, **Box select** or **Brush** (SAM 3). A clicked object is named for you by the default agent. For each one choose **Modify** (describe the change, optionally with a reference image) or **Move** (drag it, resize it and **Add move notes**). Up to 10 edits, generated together. |
 | **Layers** | Splits the image into layers (Qwen Image Layered). Box the objects you want as separate layers or describe them; leave it empty to split automatically. The result is a group **Layers · name** with a background (the picture with the layers erased, at its own size) and one image per layer, each a transparent PNG cropped to its object at the picture's resolution. Layers the model drew that are not in the picture (full-frame copies, empty or unrelated layers, duplicates) are left out; when none is left, the node says so. |
 | **Split grid** | Splits a grid image into cells (2×2 to 5×5, or **Custom grid** up to 5×5): click, Shift-click or sweep to pick cells and drag the lines to adjust them. **Storyboard group** turns the picked cells into a group of image nodes laid out at their row and column (2×2 and 3×3 cells get a prompt to redraw that frame on its own); **Generate HD images** upscales the picked cells 2× or 4× (remembered). |
-| **Annotate** | **Pen**, **Arrow**, **Box** and **Text** in seven colors, with undo and redo. Saved as a new image on white, or sent as an edit instruction (**Edit as marked**). |
+| **Annotate** | **Pen**, **Arrow**, **Box** and **Text** in seven colors and a stroke width, with undo and redo. **Save** puts the picture with your marks into a new linked image node. |
 | **Rotate and flip** | An angle from 0 to 360°, **Rotate 90°** and mirroring. Leaving with unsaved changes asks whether to save them as a new node. |
 
 Download, full-screen view and **Customize toolbar** sit at the right end of the toolbar. **Customize toolbar** lists the tool groups of the picture, video or audio toolbar: tick the ones to show and use the arrows to set their order; **Restore default** brings back the standard layout. The choice is saved with your ComfyReel data and applies to every project.
@@ -31,11 +31,55 @@ Download, full-screen view and **Customize toolbar** sit at the right end of the
   <img src="/images/tool-node.webp" alt="A new Upscale node linked to its source, waiting for its Scale to be picked and run" />
 </Frame>
 
+<Frame>
+  <img src="/images/image-grids.webp" alt="The Grids menu: camera angles, story beats, turnarounds, sheets and more" />
+</Frame>
+
+### Relight and angles
+
+<Frame>
+  <img src="/images/relight.webp" alt="The relight panel: light direction sphere, brightness, color, main light and rim light" style={{ maxWidth: '570px' }} />
+</Frame>
+
+<Frame>
+  <img src="/images/angles.webp" alt="The multi-angle editor with orbit, tilt and shot size" style={{ maxWidth: '600px' }} />
+</Frame>
+
+### Edit element and layers
+
+<Frame>
+  <img src="/images/element.webp" alt="Edit element: mark tools above the picture and the list of edits below it" style={{ maxWidth: '540px' }} />
+</Frame>
+
+Mark an object with **Click select** (SAM 3 finds it), **Box select** or **Brush**, then choose **Modify** or **Move** for it. **Layers** shows a box tool on the picture and a field for the objects to split; **Split** runs it.
+
+<Frame>
+  <img src="/images/layers.webp" alt="Layers: box the objects to split or describe them" style={{ maxWidth: '540px' }} />
+</Frame>
+
+### Annotate
+
+<Frame>
+  <img src="/images/annotate.webp" alt="Annotate: pen, arrow, box and text tools with colors above a picture" />
+</Frame>
+
 ## Upscale menu
+
+<Frame>
+  <img src="/images/image-upscale-menu.webp" alt="The Upscale menu: upscale, expand, inpaint, erase, remove background, crop, fill the frame, edit text and mockup" />
+</Frame>
 
 - **Upscale** creates an **Upscale** node linked to the source. Pick **Scale** 2x, 4x or 6x in its panel, then press generate. Disabled for images with a side of 4096 px or more, or under 256 px.
 - **Expand** opens an editor on the node: pick **Original ratio**, 1:1, 4:3, 3:4, 16:9 or 9:16, or drag any of the eight handles to set the frame yourself (**Custom**; corners keep the ratio unless it is custom). Set the resolution (1K, 2K, 4K) and count (1 to 4). Disabled for images larger than 8192 px or under 256 px.
+<Frame>
+  <img src="/images/expand.webp" alt="Expand: drag the frame handles, pick a ratio, resolution and count" style={{ maxWidth: '530px' }} />
+</Frame>
+
 - **Inpaint** paints a mask with a brush, box or eraser, then redraws it from your prompt with Qwen Image 2.1. Options: ratio (**Auto** or one of five), resolution and count.
+<Frame>
+  <img src="/images/inpaint.webp" alt="Inpaint: brush, box and eraser above the picture, prompt and settings below" style={{ maxWidth: '530px' }} />
+</Frame>
+
 - **Erase** removes what you paint and fills it with the background. With **Qwen Image 2.1** the hole is filled by LaMa, then redrawn by Qwen Image 2.1 with a prompt that names what was erased (named by the default agent) so it does not come back; resolution can be set. **LaMa** alone is fast; with a count above 1 the extra results are Qwen Image 2.1 variations.
 - **Remove background** (BiRefNet) is disabled for images larger than 4096 px and while a removal of the same image is running.
 
@@ -49,6 +93,19 @@ The toolbar explains why a tool is disabled when you hover it.
 
 Upload a design and place it on a product photo. **Follow surface** warps it to the photo's depth (Depth Anything V2); **Bake** composites it directly and **AI blend** lets Qwen Image 2.1 match folds, texture and lighting.
 
-## Models
+## Models and custom workflows
 
 These tools mostly use Qwen Image 2.1. Upscale, remove background, erase, edit element, mood, layers and mockup need extra files; see [Models](/guides/models#image-tools). Element naming, erase naming and edit text use the default agent.
+
+Each model step can run your own workflow ([Custom workflows](/guides/custom-workflows)):
+
+| Tool | Custom workflow action |
+|---|---|
+| Remove background | **Remove background** |
+| Upscale | **Upscale** |
+| Erase | **Erase** (one result); with Qwen or several results it follows **Image to image / edit** |
+| Angles | **Multiple angles** |
+| Expand | **Expand** |
+| Layers | **Split into layers** |
+| Inpaint, edit element, relight, mood, mockup, edit text, panorama from an image, grids and presets on an image | follow **Image to image / edit**, or a workflow of their own picked in their row of the dialog |
+| Panorama and presets from text | follow **Text to image** |

@@ -54,6 +54,7 @@
                 "pages": [
                   "index",
                   "guides/getting-started",
+                  "guides/home",
                   "guides/models",
                   "guides/comfyui-instances",
                   "guides/custom-workflows"
@@ -78,7 +79,8 @@
                 "pages": [
                   "guides/characters-assets",
                   "guides/agent",
-                  "guides/mcp"
+                  "guides/mcp",
+                  "guides/troubleshooting"
                 ]
               }
             ]
@@ -96,6 +98,7 @@
                 "pages": [
                   "zh/index",
                   "zh/guides/getting-started",
+                  "zh/guides/home",
                   "zh/guides/models",
                   "zh/guides/comfyui-instances",
                   "zh/guides/custom-workflows"
@@ -120,7 +123,8 @@
                 "pages": [
                   "zh/guides/characters-assets",
                   "zh/guides/agent",
-                  "zh/guides/mcp"
+                  "zh/guides/mcp",
+                  "zh/guides/troubleshooting"
                 ]
               }
             ]

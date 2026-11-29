@@ -6,10 +6,12 @@ description: "Character studio, subject library, materials and look nodes, the a
 ## Character studio
 
 <Frame>
-  <img src="/images/characters.webp" alt="My characters in grid view with filters" />
+  <img src="/images/characters.webp" alt="My characters in grid view: your characters above the built-in cast" />
 </Frame>
 
 **Character studio** in the bottom toolbar opens **My characters**: filter by gender, age, culture / region, era, body type and hair color, search, switch between list, carousel and grid, and multi-select to delete or add to the canvas. **Character assets** on a character shows its half-body portrait, expression grid and character sheet, and generates any that are missing.
+
+Under your characters sits the **Built-in cast**: twelve ready characters (Lin Wan, Kofi Mensah, Shen Yuanzhi, Elena Varga, Tao Xiaoyu, Rania Haddad, Ren Aoba, Bai Qingshuang, Pip, Bolt-9, Granny Mo and Oscar Fennel) in realistic, anime, 3D cartoon and illustrated styles, each with a short bio and a voice. Built-in characters are read-only: **Add to canvas** places one, and **Copy to my library** makes a copy you can edit.
 
 ### Create a character
 
@@ -22,12 +24,16 @@ description: "Character studio, subject library, materials and look nodes, the a
 Creating runs without touching the canvas: the default agent reads the description (and the image, which needs an agent that accepts images) into a name, gender, age, region, era, build, hair color and a full-body prompt; Qwen Image 2.1 then draws a 3:4 full-body image at the default resolution, and its background is removed. The new character opens in the studio.
 
 <Frame>
-  <img src="/images/character-studio.webp" alt="Edit character: Face retouch on the Brows & eyes tab with the Catchlight choices" />
+  <img src="/images/character-studio.webp" alt="Edit character: Face retouch with the skin sliders" />
 </Frame>
 
 ### Edit a character
 
-**Edit character** opens the studio:
+**Edit character** opens the studio. The character stands in the middle; the left column picks the section and the character state, the right column holds the section's controls.
+
+<Frame>
+  <img src="/images/character-features.webp" alt="Face & body features: Basics with gender, age, region and era" />
+</Frame>
 
 | Section | What you can change |
 |---|---|
@@ -44,20 +50,28 @@ The left column lists **Character states**: variants of the same character, each
 **Save and add to canvas** places the character as a group: avatar, full body, expressions and turnaround image nodes, plus a voice audio node when the state has a cloned voice. When the character is saved again, its nodes on the canvas show **Update available** to sync them.
 
 <Frame>
-  <img src="/images/character-voice.webp" alt="Voice & tone with the voice library" />
+  <img src="/images/character-outfit.webp" alt="Outfit & styling: hairstyles and hair colors" />
+</Frame>
+
+<Frame>
+  <img src="/images/character-voice.webp" alt="Voice & tone with the voice library, speed and pitch" />
 </Frame>
 
 ## Subject library
 
 <Frame>
-  <img src="/images/subject-library.webp" alt="The subject library on the home page" />
+  <img src="/images/subject-library.webp" alt="The subject library on the home page with the built-in cast" />
 </Frame>
 
 The **Subject library** holds characters, scenes and props shared by all canvases. **Create Subject** from 2 to 4 angle images (**Smart Complete** fills in the left, right and back views with AI; the slider button next to it picks other views, such as front and three-quarter, and lets you edit each view's prompt, which is kept for next time) or a 3 to 8 second reference video. A name (up to 20 characters) and a description (up to 100, **Smart Generate** writes one from the images) are required. Pick a **Tag** (**No tag**, **Characters**, **Scenes**, **Props**, **Effect** or **Other**); a **Voice** can be bound only to person subjects. Place subjects on any canvas, link them as references, or @ mention them in ComfyReel Agent.
 
 ## Materials
 
-**Materials** in the bottom toolbar opens the **Style library** (built-in prompt styles plus your own, each with an optional local LoRA) and the **Effect library** (camera moves, speed and visual effects for video), with **Favorites** and **Recently used**.
+**Materials** in the bottom toolbar opens the **Style library** (built-in prompt styles plus your own, each with an optional local LoRA) and the **Effect library** (camera moves, speed and visual effects for video), with **Favorites** and **Recently used**. **Open toolbox** holds your group presets.
+
+<Frame>
+  <img src="/images/style-library.webp" alt="The style library: featured prompt styles with filters for photography, anime, illustration and 3D" />
+</Frame>
 
 Picking a style here places a **look** node holding that style. Connect it to image, video or script nodes: they use its prompt, image nodes also its LoRA, and a script passes it on to every shot image and shot video of a batch. The buttons on the node change it for all connected nodes. In a generation panel the style is one of the [film direction](/guides/direction) pickers. Picking an effect sets it on the selected video node, or on a new one.
 
