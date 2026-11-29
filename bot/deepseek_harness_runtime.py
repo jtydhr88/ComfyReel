@@ -58,11 +58,13 @@ def chat_cwd(home: str, chat_id: str) -> Path:
 
 def overlay_entries(prefix: str, route: Optional[tuple[str, str]]) -> list[dict]:
     preset = f"{prefix}-mcp-only"
+    # A patch replaces the whole presets table, so keep a "danger-full-access" row:
+    # patched dsh builds pin fresh sessions to that preset name before defaultPreset.
     entries: list[dict] = [{
         "id": "permission",
         "config": {
-            "presets": {preset: {"sandbox": "danger-full-access",
-                                 "approval": "never"}},
+            "presets": {preset: {"sandbox": "danger-full-access", "approval": "never"},
+                        "danger-full-access": {"sandbox": "danger-full-access", "approval": "never"}},
             "defaultPreset": preset,
         },
     }]
