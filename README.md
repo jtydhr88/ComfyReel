@@ -33,7 +33,7 @@ git clone https://github.com/jtydhr88/ComfyReel
 pip install -r ComfyReel/requirements.txt
 ```
 
-Restart ComfyUI and open `http://127.0.0.1:8188/comfyreel/` (your ComfyUI address and port). Optional 3D library and fonts: `node scripts/fetch-scene3d.mjs` and `node scripts/fetch-fonts.mjs`. Details: [Getting started](https://comfyreel.org/guides/getting-started).
+Restart ComfyUI and open `http://127.0.0.1:8188/comfyreel/` (your ComfyUI address and port). The 3D Director's characters and motions come with ComfyReel. The font library downloads by itself the first time you open a text tool (about 95 MB). Details: [Getting started](https://comfyreel.org/guides/getting-started).
 
 ## Models
 

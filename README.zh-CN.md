@@ -33,7 +33,7 @@ git clone https://github.com/jtydhr88/ComfyReel
 pip install -r ComfyReel/requirements.txt
 ```
 
-重启 ComfyUI，打开 `http://127.0.0.1:8188/comfyreel/`（换成你的 ComfyUI 地址和端口）。可选的 3D 资源库和字体：`node scripts/fetch-scene3d.mjs` 和 `node scripts/fetch-fonts.mjs`。详见[快速开始](https://comfyreel.org/zh/guides/getting-started)。
+重启 ComfyUI，打开 `http://127.0.0.1:8188/comfyreel/`（换成你的 ComfyUI 地址和端口）。3D 导演台的角色和动作随 ComfyReel 一起提供。字体库会在你第一次打开文字工具时自动下载（约 95 MB）。详见[快速开始](https://comfyreel.org/zh/guides/getting-started)。
 
 ## 模型
 

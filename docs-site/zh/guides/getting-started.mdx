@@ -20,19 +20,12 @@ description: "安装 ComfyReel，打开画布，做出第一个镜头。"
     pip install -r ComfyReel/requirements.txt
     ```
   </Step>
-  <Step title="可选：3D 资源库和字体">
-    ```bash
-    cd ComfyReel
-    node scripts/fetch-scene3d.mjs
-    node scripts/fetch-fonts.mjs
-    ```
-
-    第一个脚本从 ComfyReel 旁边的 [ComfyTV](https://github.com/jtydhr88/ComfyTV) 目录（或你指定的文件夹）复制 3D 导演台的绑定骨骼角色、动作片段和道具库；第二个下载一组精选的开源授权（OFL / Apache）拉丁和中日韩字体及其授权文件。它们分别放在 `assets/scene3d/` 和 `assets/fonts/`。装好后 3D 导演台有完整的角色和道具库，字体列表在你上传的字体和系统字体之外还会显示这组精选字体。
-  </Step>
   <Step title="重启 ComfyUI 并打开 ComfyReel">
     打开 [http://127.0.0.1:8188/comfyreel/](http://127.0.0.1:8188/comfyreel/)（换成你的 ComfyUI 地址和端口）。
   </Step>
 </Steps>
+
+3D 导演台的绑定骨骼角色和动作片段随 ComfyReel 一起提供。一组精选的开源授权（OFL / Apache）拉丁和中日韩字体会在你第一次打开文字工具时连同授权文件自动下载（约 95 MB）。字体列表会在你上传的字体和系统字体旁边逐个显示下好的字体，并在上方显示下载进度。
 
 构建好的页面随仓库放在 `dist/`。只有改了 `src/` 里的前端源码时才需要用 `npm install && npm run build` 重新构建。
 
