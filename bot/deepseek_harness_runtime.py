@@ -31,7 +31,7 @@ DISABLED_ENTRY_IDS = (
 
 def _argv_for(path: Path) -> list[str]:
     if sys.platform == "win32" and path.suffix.lower() in (".cmd", ".bat"):
-        return ["cmd.exe", "/d", "/s", "/c", str(path)]
+        return ["cmd.exe", "/d", "/c", "call", str(path)]
     return [str(path)]
 
 
