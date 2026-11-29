@@ -48,9 +48,9 @@ function tracked(g: PromptGraph, tag: string, plan: ClipPlan, objects: Ref[]): R
   const forward = run('a', [`${tag}f`, 0])
   if (!at) return forward
   g[`${tag}b`] = { class_type: 'ImageFromBatch', inputs: { image: ['v2', 0], batch_index: 0, length: at + 1 } }
-  g[`${tag}r`] = { class_type: 'ReverseImageBatch', inputs: { images: [`${tag}b`, 0] } }
+  g[`${tag}r`] = { class_type: 'ComfyReelReverseFrames', inputs: { images: [`${tag}b`, 0] } }
   const back = toImage(g, `${tag}bi`, run('b', [`${tag}r`, 0]))
-  g[`${tag}br`] = { class_type: 'ReverseImageBatch', inputs: { images: back } }
+  g[`${tag}br`] = { class_type: 'ComfyReelReverseFrames', inputs: { images: back } }
   g[`${tag}bc`] = { class_type: 'ImageFromBatch', inputs: { image: [`${tag}br`, 0], batch_index: 0, length: at } }
   g[`${tag}j`] = { class_type: 'ImageBatch', inputs: { image1: [`${tag}bc`, 0], image2: toImage(g, `${tag}fi`, forward) } }
   return toMask(g, `${tag}m`, [`${tag}j`, 0])

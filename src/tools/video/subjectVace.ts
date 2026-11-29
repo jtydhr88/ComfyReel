@@ -1,4 +1,5 @@
 import { annotated, type PromptGraph } from '../../platform/comfy/api'
+import { loadClip } from '../../platform/comfy/videoClip'
 import { hasAudio } from './matting/graph'
 import { videoDims } from '../../platform/media'
 import type { Built } from '../../generation/ops'
@@ -29,6 +30,10 @@ const FEATHER = 9
 const GREY = 0x808080
 /** Detection threshold for a part found by name, lower than for a click: a named part scores lower than the object clicked. */
 export const NOUN_THRESHOLD = 0.3
+
+/** The source clip's frames and frame count in a VACE graph (`v1` loads it, `v2` measures it). */
+const FRAMES: [string, number] = ['v1c', 0]
+const COUNT: [string, number] = ['v2', 2]
 
 const seed = () => Math.floor(Math.random() * 2 ** 31)
 
@@ -116,16 +121,16 @@ export async function vaceGraph(video: string, text: string, images: string[], p
   const [vw, vh, length] = await videoDims(video)
   const area = Math.min(AREA, BUDGET / Math.max(1, length * GUESS_FPS))
   const [w, h] = [snap(Math.sqrt(area * vw / vh), 16, 256), snap(Math.sqrt(area * vh / vw), 16, 256)]
-  const g: PromptGraph = {
-    ...structuredClone(VACE_MODELS),
-    v1: { class_type: 'VHS_LoadVideo', inputs: { video: annotated(video), force_rate: 0, custom_width: 0, custom_height: 0, frame_load_cap: 0, skip_first_frames: 0, select_every_nth: 1 } },
-    v2: { class_type: 'VHS_VideoInfoLoaded', inputs: { video_info: ['v1', 3] } },
-    v3: { class_type: 'ImageScale', inputs: { image: ['v1', 0], upscale_method: 'area', width: w, height: h, crop: 'disabled' } },
+  const g: PromptGraph = structuredClone(VACE_MODELS)
+  const clip = loadClip(g, 'v1', video)
+  Object.assign(g, {
+    v2: { class_type: 'GetImageSize', inputs: { image: FRAMES } },
+    v3: { class_type: 'ImageScale', inputs: { image: FRAMES, upscale_method: 'area', width: w, height: h, crop: 'disabled' } },
     w7: { class_type: 'ModelSamplingSD3', inputs: { model: ['w3', 0], shift: 8 } },
     w8: { class_type: 'ModelSamplingSD3', inputs: { model: ['w4', 0], shift: 8 } },
     c1: { class_type: 'CLIPTextEncode', inputs: { clip: ['w5', 0], text } },
     c2: { class_type: 'CLIPTextEncode', inputs: { clip: ['w5', 0], text: NEGATIVE } },
-    c3: { class_type: 'ComfyMathExpression', inputs: { expression: 'a + (4 - (a - 1) % 4) % 4', 'values.a': ['v1', 1] } },
+    c3: { class_type: 'ComfyMathExpression', inputs: { expression: 'a + (4 - (a - 1) % 4) % 4', 'values.a': COUNT } },
     c4: { class_type: 'WanVaceToVideo', inputs: { positive: ['c1', 0], negative: ['c2', 0], vae: ['w6', 0], width: w, height: h, length: ['c3', 1], batch_size: 1, strength: 1 } },
     x1: {
       class_type: 'KSamplerAdvanced',
@@ -143,16 +148,11 @@ export async function vaceGraph(video: string, text: string, images: string[], p
     },
     x3: { class_type: 'TrimVideoLatent', inputs: { samples: ['x2', 0], trim_amount: ['c4', 3] } },
     x4: { class_type: 'VAEDecode', inputs: { samples: ['x3', 0], vae: ['w6', 0] } },
-    x5: { class_type: 'ImageFromBatch', inputs: { image: ['x4', 0], batch_index: 0, length: ['v1', 1] } },
+    x5: { class_type: 'ImageFromBatch', inputs: { image: ['x4', 0], batch_index: 0, length: COUNT } },
     x6: { class_type: 'ImageScale', inputs: { image: ['x5', 0], upscale_method: 'lanczos', width: vw, height: vh, crop: 'disabled' } },
-    o2: {
-      class_type: 'VHS_VideoCombine',
-      inputs: {
-        images: ['x6', 0], frame_rate: ['v2', 0], loop_count: 0, filename_prefix: prefix, format: 'video/h264-mp4', pix_fmt: 'yuv420p', crf: 19,
-        save_metadata: true, trim_to_audio: false, pingpong: false, save_output: true,
-      },
-    },
-  }
+    ov: { class_type: 'CreateVideo', inputs: { images: ['x6', 0], fps: clip.fps } },
+    o2: { class_type: 'SaveVideo', inputs: { video: ['ov', 0], filename_prefix: prefix, format: 'auto', codec: 'auto' } },
+  })
   images.forEach((image, i) => {
     g[`r${i}`] = { class_type: 'LoadImage', inputs: { image: annotated(image) } }
     if (i) g[`rs${i}`] = {
@@ -180,7 +180,7 @@ export async function vaceGraph(video: string, text: string, images: string[], p
     }
     g.c4.inputs.reference_image = ['rp', 0]
   }
-  if (await hasAudio(video)) g.o2.inputs.audio = ['v1', 2]
+  if (await hasAudio(video)) g.ov.inputs.audio = clip.audio
   return { g, w, h }
 }
 
@@ -195,16 +195,16 @@ export function subjectMask(g: PromptGraph, marks: SubjectMark[], w: number, h: 
 
 export async function subjectGraph(video: string, op: Extract<Op, { type: 'subjectEdit' }>): Promise<Built> {
   const { g, w, h } = await vaceGraph(video, promptOf(op), op.marks.flatMap((m) => (m.image ? [m.image] : [])), 'comfyreel/subject')
-  subjectMask(g, op.marks, w, h, ['v3', 0], ['v1', 1])
+  subjectMask(g, op.marks, w, h, ['v3', 0], COUNT)
   Object.assign(g, {
     k2: { class_type: 'EmptyImage', inputs: { width: w, height: h, batch_size: 1, color: GREY } },
     k3: { class_type: 'ImageCompositeMasked', inputs: { destination: ['v3', 0], source: ['k2', 0], x: 0, y: 0, resize_source: false, mask: ['k1', 0] } },
     m1: { class_type: 'MaskToImage', inputs: { mask: ['k1', 0] } },
     m2: { class_type: 'ImageBlur', inputs: { image: ['m1', 0], blur_radius: FEATHER, sigma: FEATHER / 2 } },
     m3: { class_type: 'ImageToMask', inputs: { image: ['m2', 0], channel: 'red' } },
-    o1: { class_type: 'ImageCompositeMasked', inputs: { destination: ['v1', 0], source: ['x6', 0], x: 0, y: 0, resize_source: false, mask: ['m3', 0] } },
+    o1: { class_type: 'ImageCompositeMasked', inputs: { destination: FRAMES, source: ['x6', 0], x: 0, y: 0, resize_source: false, mask: ['m3', 0] } },
   })
   Object.assign(g.c4.inputs, { control_video: ['k3', 0], control_masks: ['k1', 0] })
-  g.o2.inputs.images = ['o1', 0]
+  g.ov.inputs.images = ['o1', 0]
   return { graph: g, result: 'o2' }
 }

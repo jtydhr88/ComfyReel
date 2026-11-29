@@ -1,4 +1,5 @@
 import { annotated, loadNamed, type PromptGraph } from '../../../platform/comfy/api'
+import { loadClip } from '../../../platform/comfy/videoClip'
 import { mediaInfo } from '../../../platform/mediaInfo'
 import { seed } from '../../../generation/workflows'
 import { chained, type Built } from '../../../generation/ops'
@@ -47,18 +48,15 @@ export async function pieceGraph(plan: NosubPlan, piece: Piece): Promise<Built> 
   delete g[id.video]
   delete g[id.frames]
   for (const key of Object.keys(g)) if (g[key].class_type === 'GetVideoComponents') delete g[key]
-  g.p1 = {
-    class_type: 'VHS_LoadVideo',
-    inputs: { video: annotated(plan.video), force_rate: 0, custom_width: 0, custom_height: 0, frame_load_cap: piece.frames, skip_first_frames: piece.from, select_every_nth: 1 },
-  }
-  let images: [string, number] = ['p1', 0]
+  const clip = loadClip(g, 'p1', plan.video, { from: piece.from, count: piece.frames })
+  let images = clip.frames
   if (piece.padded > piece.frames) {
-    g.p2 = { class_type: 'ImageFromBatch', inputs: { image: ['p1', 0], batch_index: piece.frames - 1, length: 1 } }
+    g.p2 = { class_type: 'ImageFromBatch', inputs: { image: clip.frames, batch_index: piece.frames - 1, length: 1 } }
     g.p3 = { class_type: 'RepeatImageBatch', inputs: { image: ['p2', 0], amount: piece.padded - piece.frames } }
-    g.p4 = { class_type: 'ImageBatch', inputs: { image1: ['p1', 0], image2: ['p3', 0] } }
+    g.p4 = { class_type: 'ImageBatch', inputs: { image1: clip.frames, image2: ['p3', 0] } }
     images = ['p4', 0]
   }
-  const audio: [string, number] = plan.audio ? ['p1', 2] : ['p5', 0]
+  const audio: [string, number] = plan.audio ? clip.audio : ['p5', 0]
   if (!plan.audio) g.p5 = { class_type: 'EmptyAudio', inputs: { duration: piece.padded / fps, sample_rate: 44100, channels: 2 } }
   relink(g, id.frames, (out) => (out === 0 ? images : out === 1 ? audio : fps))
   delete g[id.create].inputs.audio

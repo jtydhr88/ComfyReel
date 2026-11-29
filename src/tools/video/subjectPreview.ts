@@ -1,4 +1,5 @@
-import { annotated, type PromptGraph } from '../../platform/comfy/api'
+import { type PromptGraph } from '../../platform/comfy/api'
+import { loadClip } from '../../platform/comfy/videoClip'
 import { queuePrompt, waitForFiles } from '../../platform/comfy/queue'
 import { ask } from '../../platform/llm'
 import { loadImage } from '../../platform/media'
@@ -14,13 +15,14 @@ export type Target = { point: [number, number] } | { box: Box } | { noun: string
 const px = (v: number, size: number) => Math.round(v * size)
 
 export function previewGraph(video: string, target: Target, w: number, h: number, at = 0): PromptGraph {
-  const g: PromptGraph = {
+  const g: PromptGraph = {}
+  const { frames } = loadClip(g, 'p2', video, { from: at, count: 1 })
+  Object.assign(g, {
     p1: { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: 'sam3.1_multiplex_fp16.safetensors' } },
-    p2: { class_type: 'VHS_LoadVideo', inputs: { video: annotated(video), force_rate: 0, custom_width: 0, custom_height: 0, frame_load_cap: 1, skip_first_frames: at, select_every_nth: 1 } },
-    p3: { class_type: 'SAM3_Detect', inputs: { model: ['p1', 0], image: ['p2', 0], threshold: 0.4, refine_iterations: 2, individual_masks: false } },
+    p3: { class_type: 'SAM3_Detect', inputs: { model: ['p1', 0], image: frames, threshold: 0.4, refine_iterations: 2, individual_masks: false } },
     p5: { class_type: 'MaskToImage', inputs: { mask: ['p3', 0] } },
     p6: { class_type: 'PreviewImage', inputs: { images: ['p5', 0] } },
-  }
+  })
   const box = (b: Box) => ({ x: px(b[0], w), y: px(b[1], h), width: Math.max(1, px(b[2], w)), height: Math.max(1, px(b[3], h)) })
   if ('point' in target) g.p3.inputs.positive_coords = JSON.stringify([{ x: px(target.point[0], w), y: px(target.point[1], h) }])
   else if ('box' in target) {

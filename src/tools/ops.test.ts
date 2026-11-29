@@ -203,9 +203,22 @@ describe('opGraph details', () => {
     expect(graph.v7.inputs.images).toEqual(['v5', 0])
   })
 
+  it('reads depth with Depth Anything 3 and the poses of the people with SDPose, from the clip at 24 frames a second', async () => {
+    const depth = (await opGraph({ type: 'motion', kind: 'depth', size: 480 }, inputs(), '', node('video'))).graph
+    expect(depth.m1r.inputs).toMatchObject({ fps: ['m1c', 2], rate: 24 })
+    expect(depth.m2m.inputs.model_name).toBe('depth_anything_3_mono_large.safetensors')
+    expect(depth.m2i.inputs).toMatchObject({ image: ['m1s', 0], resize_method: 'lower_bound_resize', mode: 'mono' })
+    expect(Number(depth.m2i.inputs.resolution) % 14).toBe(0)
+    expect(depth.ms.inputs.image).toEqual(['m2', 0])
+    const pose = (await opGraph({ type: 'motion', kind: 'pose', size: 480 }, inputs(), '', node('video'))).graph
+    expect(pose.m2m.inputs.ckpt_name).toBe('sdpose_wholebody_fp16.safetensors')
+    expect(pose.m2k.inputs).toMatchObject({ model: ['m2m', 0], vae: ['m2m', 2], image: ['m1s', 0], bboxes: ['m2b', 0] })
+    expect(pose.m2).toMatchObject({ class_type: 'SDPoseDrawKeypoints', inputs: { keypoints: ['m2k', 0], draw_body: true, draw_hands: true, draw_face: true } })
+  })
+
   it('adds the source audio to matting when present', async () => {
     const { graph } = await opGraph({ type: 'matting', target: '', points: [] }, inputs({ videos: [`${VIDEO}&audio`] }), '', node('image'))
-    expect(graph.m9.inputs.audio).toEqual(['m1', 2])
+    expect(graph.m10).toMatchObject({ class_type: 'ComfyReelSaveWebm', inputs: { images: ['m8', 0], fps: ['m1c', 2], audio: ['m1c', 1] } })
   })
 
   it('merges stems into the instrumental track', async () => {

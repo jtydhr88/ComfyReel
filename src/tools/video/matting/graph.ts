@@ -1,4 +1,5 @@
 import { annotated, type PromptGraph } from '../../../platform/comfy/api'
+import { loadClip } from '../../../platform/comfy/videoClip'
 import { openVideo, videoDims } from '../../../platform/media'
 import type { Built } from '../../../generation/ops'
 import type { Op } from '../../ops'
@@ -22,21 +23,17 @@ export async function mattingGraph(video: string, op: Extract<Op, { type: 'matti
   const [w, h] = [snap(vw * k, 8), snap(vh * k, 8)]
   const s = Math.min(1, MASK_LONG / Math.max(w, h))
   const [sw, sh] = [Math.round(w * s), Math.round(h * s)]
-  const graph: PromptGraph = {
-    m1: { class_type: 'VHS_LoadVideo', inputs: { video: annotated(video), force_rate: 0, custom_width: w, custom_height: h, frame_load_cap: 0, skip_first_frames: 0, select_every_nth: 1 } },
-    m2: { class_type: 'VHS_VideoInfoLoaded', inputs: { video_info: ['m1', 3] } },
-    m3: { class_type: 'ImageScale', inputs: { image: ['m1', 0], upscale_method: 'area', width: sw, height: sh, crop: 'disabled' } },
+  const graph: PromptGraph = {}
+  const clip = loadClip(graph, 'm1', video, { size: [w, h] })
+  Object.assign(graph, {
+    m3: { class_type: 'ImageScale', inputs: { image: clip.frames, upscale_method: 'area', width: sw, height: sh, crop: 'disabled' } },
     m7: { class_type: 'InvertMask', inputs: { mask: ['m5', 0] } },
-    m8: { class_type: 'ImageCompositeMasked', inputs: { destination: ['m1', 0], source: ['b1', 0], x: 0, y: 0, resize_source: false, mask: ['m7', 0] } },
-    m9: {
-      class_type: 'VHS_VideoCombine',
-      inputs: {
-        images: ['m8', 0], frame_rate: ['m2', 0], loop_count: 0, filename_prefix: 'comfyreel/matting', format: 'video/h264-mp4', pix_fmt: 'yuv420p', crf: 19,
-        save_metadata: true, trim_to_audio: false, pingpong: false, save_output: true,
-      },
-    },
-  }
-  if (await hasAudio(video)) graph.m9.inputs.audio = ['m1', 2]
+    m8: { class_type: 'ImageCompositeMasked', inputs: { destination: clip.frames, source: ['b1', 0], x: 0, y: 0, resize_source: false, mask: ['m7', 0] } },
+    m9: { class_type: 'CreateVideo', inputs: { images: ['m8', 0], fps: clip.fps } },
+    m10: { class_type: 'SaveVideo', inputs: { video: ['m9', 0], filename_prefix: 'comfyreel/matting', format: 'auto', codec: 'auto' } },
+  })
+  const audio = await hasAudio(video)
+  if (audio) graph.m9.inputs.audio = clip.audio
   if (!op.target && !op.points.length) {
     graph.m4 = { class_type: 'LoadBackgroundRemovalModel', inputs: { bg_removal_name: 'birefnet.safetensors' } }
     graph.m5 = { class_type: 'RemoveBackground', inputs: { bg_removal_model: ['m4', 0], image: ['m3', 0] } }
@@ -59,8 +56,9 @@ export async function mattingGraph(video: string, op: Extract<Op, { type: 'matti
     graph.b1 = { class_type: 'ImageScale', inputs: { image: ['b0', 0], upscale_method: 'lanczos', width: w, height: h, crop: 'center' } }
   } else if (op.color) graph.b1 = { class_type: 'EmptyImage', inputs: { width: w, height: h, batch_size: 1, color: parseInt(op.color.slice(1), 16) } }
   else {
-    graph.m8 = { class_type: 'JoinImageWithAlpha', inputs: { image: ['m1', 0], alpha: ['m7', 0] } }
-    Object.assign(graph.m9.inputs, { format: 'video/webm', pix_fmt: 'yuva420p', crf: 20 })
+    graph.m8 = { class_type: 'JoinImageWithAlpha', inputs: { image: clip.frames, alpha: ['m7', 0] } }
+    delete graph.m9
+    graph.m10 = { class_type: 'ComfyReelSaveWebm', inputs: { images: ['m8', 0], fps: clip.fps, crf: 20, filename_prefix: 'comfyreel/matting', ...(audio ? { audio: clip.audio } : {}) } }
   }
-  return { graph, result: 'm9' }
+  return { graph, result: 'm10' }
 }

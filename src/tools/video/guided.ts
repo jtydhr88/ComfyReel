@@ -1,4 +1,5 @@
-import { annotated, type PromptGraph } from '../../platform/comfy/api'
+import { type PromptGraph } from '../../platform/comfy/api'
+import { loadClip } from '../../platform/comfy/videoClip'
 import { videoDims } from '../../platform/media'
 import { mediaInfo } from '../../platform/mediaInfo'
 import { videoSize } from '../../generation/size'
@@ -34,12 +35,9 @@ function loaders(g: PromptGraph, kind: keyof typeof MODELS, turbo = true) {
 
 /** Frames `from`..`from + count` of the video at 24 fps, scaled to the generation size, with their sound. */
 function source(g: PromptGraph, key: string, video: string, from: number, count: number, w: number, h: number): { frames: Link; audio: Link } {
-  g[key] = {
-    class_type: 'VHS_LoadVideo',
-    inputs: { video: annotated(video), force_rate: RATE, custom_width: 0, custom_height: 0, frame_load_cap: count, skip_first_frames: Math.max(0, from), select_every_nth: 1 },
-  }
-  g[`${key}s`] = { class_type: 'ImageScale', inputs: { image: [key, 0], upscale_method: 'area', width: w, height: h, crop: 'disabled' } }
-  return { frames: [`${key}s`, 0], audio: [key, 2] }
+  const clip = loadClip(g, key, video, { from: Math.max(0, from), count, rate: RATE })
+  g[`${key}s`] = { class_type: 'ImageScale', inputs: { image: clip.frames, upscale_method: 'area', width: w, height: h, crop: 'disabled' } }
+  return { frames: [`${key}s`, 0], audio: clip.audio }
 }
 
 function guide(g: PromptGraph, key: string, positive: Link, latent: Link, image: Link, at: number, audio?: Link): Link {

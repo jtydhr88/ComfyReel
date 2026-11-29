@@ -1,4 +1,5 @@
 import { annotated, loadNamed, type PromptGraph } from '../platform/comfy/api'
+import { loadClip } from '../platform/comfy/videoClip'
 import type { Built } from './ops'
 import { seed } from './workflows'
 
@@ -56,13 +57,10 @@ export async function takeGraph(c: Continue): Promise<Built> {
   g[id.turbo].inputs.value = c.turbo
   let positive: [string, number] = [id.prompt, 0]
   if (c.tail) {
-    g.tv = {
-      class_type: 'VHS_LoadVideo',
-      inputs: { video: annotated(c.tail.video), force_rate: FPS, custom_width: 0, custom_height: 0, frame_load_cap: OVERLAP, skip_first_frames: c.tail.from, select_every_nth: 1 },
-    }
+    const tail = loadClip(g, 'tv', c.tail.video, { from: c.tail.from, count: OVERLAP, rate: FPS })
     g.tg = {
       class_type: 'MiniMaxH3AddGuide',
-      inputs: { positive, latent: [id.prompt, 1], vae: [vae, 0], image: ['tv', 0], frame_idx: 0, ...(c.tail.sound && !c.audio ? { audio_vae: [id.audioVae, 0], audio: ['tv', 2] } : {}) },
+      inputs: { positive, latent: [id.prompt, 1], vae: [vae, 0], image: tail.frames, frame_idx: 0, ...(c.tail.sound && !c.audio ? { audio_vae: [id.audioVae, 0], audio: tail.audio } : {}) },
     }
     positive = ['tg', 0]
   }

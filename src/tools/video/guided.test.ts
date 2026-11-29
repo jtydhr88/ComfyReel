@@ -15,7 +15,9 @@ describe('guided reshoot and extend', () => {
     const g = built.graph
     expect(g['r0:gc'].class_type).toBe('MiniMaxH3ReferenceToVideo')
     expect(g['r0:gc'].inputs['ref_videos.ref_video_0']).toEqual(['r0:gss', 0])
-    expect(g['r0:gs'].inputs).toMatchObject({ force_rate: 24, skip_first_frames: 24, frame_load_cap: 72 })
+    expect(g['r0:gsw'].inputs).toMatchObject({ start_time: 1, duration: 3 })
+    expect(g['r0:gsr'].inputs.rate).toBe(24)
+    expect(g['r0:gsn'].inputs.length).toBe(72)
     expect(g['r0:gg2'].inputs.frame_idx).toBe(67)
     expect(g['r0:gf2'].inputs).toMatchObject({ batch_index: 67, length: 5 })
     const spec = timeline(g)
@@ -36,8 +38,8 @@ describe('guided reshoot and extend', () => {
     const built = await buildGraph(canvas(node('video', { op: { type: 'extend', seconds: 5, join: true, until: 4 } }, 100), [source()]))
     expectWired(built)
     const g = built.graph
-    expect(g.gs.inputs).toMatchObject({ skip_first_frames: 74, frame_load_cap: 22 })
-    expect(g.gg1.inputs).toMatchObject({ frame_idx: 0, image: ['gss', 0], audio: ['gs', 2] })
+    expect(g.gsw.inputs).toMatchObject({ start_time: 74 / 24, duration: 22 / 24 })
+    expect(g.gg1.inputs).toMatchObject({ frame_idx: 0, image: ['gss', 0], audio: ['gsc', 1] })
     expect(g.gd3.inputs).toMatchObject({ batch_index: 22, length: 120 })
     expect(timeline(g).video.map((v: { offset: number; duration: number }) => [v.offset, v.duration])).toEqual([[0, 4], [0, 5]])
   })

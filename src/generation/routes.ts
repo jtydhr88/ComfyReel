@@ -57,7 +57,7 @@ export const ROUTES: Route[] = [
   { id: 'subject', group: 'video', builtin: VACE, fixed: 'graph' },
   { id: 'switch', group: 'video', builtin: VACE, fixed: 'graph' },
   { id: 'matting', group: 'video', builtin: 'SAM 3.1 + BiRefNet', fixed: 'graph' },
-  { id: 'motion', group: 'video', builtin: 'Depth Anything V2 / DWPose', fixed: 'graph' },
+  { id: 'motion', group: 'video', builtin: 'Depth Anything 3 / SDPose', fixed: 'graph' },
   { id: 'separate', group: 'video', builtin: 'HDemucs / SAM Audio', fixed: 'graph' },
   { id: 'subjectViews', group: 'other', builtin: QWEN_EDIT, uses: 'edit', when: [{ case: 'views', needs: ['fanout'] }] },
   { id: 'charCreate', group: 'other', builtin: QWEN, uses: 'generate' },

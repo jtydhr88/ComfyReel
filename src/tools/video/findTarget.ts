@@ -1,4 +1,5 @@
-import { annotated, type PromptGraph } from '../../platform/comfy/api'
+import { type PromptGraph } from '../../platform/comfy/api'
+import { loadClip } from '../../platform/comfy/videoClip'
 import { queuePrompt, waitForFiles } from '../../platform/comfy/queue'
 import { bounds } from '../image/facePick'
 import { loadImage } from '../../platform/media'
@@ -31,14 +32,16 @@ function pick(target: string, boxes: Box[]): Box[] {
 }
 
 function findGraph(video: string, noun: string): PromptGraph {
-  return {
+  const g: PromptGraph = {}
+  const { frames } = loadClip(g, 't2', video, { count: 1 })
+  Object.assign(g, {
     t1: { class_type: 'CheckpointLoaderSimple', inputs: { ckpt_name: 'sam3.1_multiplex_fp16.safetensors' } },
-    t2: { class_type: 'VHS_LoadVideo', inputs: { video: annotated(video), force_rate: 0, custom_width: 0, custom_height: 0, frame_load_cap: 1, skip_first_frames: 0, select_every_nth: 1 } },
     t3: { class_type: 'CLIPTextEncode', inputs: { clip: ['t1', 1], text: `${noun}:8` } },
-    t4: { class_type: 'SAM3_Detect', inputs: { model: ['t1', 0], image: ['t2', 0], conditioning: ['t3', 0], threshold: 0.4, refine_iterations: 2, individual_masks: true } },
+    t4: { class_type: 'SAM3_Detect', inputs: { model: ['t1', 0], image: frames, conditioning: ['t3', 0], threshold: 0.4, refine_iterations: 2, individual_masks: true } },
     t5: { class_type: 'MaskToImage', inputs: { mask: ['t4', 0] } },
     t6: { class_type: 'PreviewImage', inputs: { images: ['t5', 0] } },
-  }
+  })
+  return g
 }
 
 export async function findTarget(video: string, target: string): Promise<Box[]> {

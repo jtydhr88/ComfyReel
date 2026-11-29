@@ -7,7 +7,6 @@ const MOTION = 'The character from the reference image performing the same motio
 
 export async function videoSwitchGraph(video: string, op: Extract<Op, { type: 'videoSwitch' }>): Promise<Built> {
   const { g, w, h } = await vaceGraph(video, op.text || MOTION, op.images, 'comfyreel/switch')
-  g.p1 = capture(op.control, ['v3', 0], Math.min(w, h))
-  g.c4.inputs.control_video = ['p1', 0]
+  g.c4.inputs.control_video = capture(g, 'p1', op.control, ['v3', 0], Math.min(w, h))
   return { graph: g, result: 'o2' }
 }

@@ -654,9 +654,9 @@
     0
    ]
   },
-  "class_type": "GetImageSizeAndCount",
+  "class_type": "GetImageSize",
   "_meta": {
-   "title": "Get Image Size & Count"
+   "title": "Get Image Size"
   }
  },
  "5161:5097": {
@@ -664,7 +664,7 @@
    "expression": "(int((a - 1) / 8)) * 8 + 1",
    "values.a": [
     "5161:5096",
-    3
+    2
    ]
   },
   "class_type": "ComfyMathExpression",

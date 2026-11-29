@@ -2,17 +2,20 @@ import { annotated, uploadFile, type PromptGraph } from '../../platform/comfy/ap
 import { queuePrompt, waitForFiles } from '../../platform/comfy/queue'
 import { bakeMockup, type MockupSources, type Placement } from './mockupGl'
 import { loadImage, uploadCanvas } from '../../platform/media'
+import { capture } from '../video/videoOps'
+
+/** Depth is read at this size on the photo's short side. */
+const DEPTH_SIZE = 768
 
 function surfaceGraph(photo: string): PromptGraph {
-  return {
-    1: { class_type: 'LoadImage', inputs: { image: annotated(photo) } },
-    2: { class_type: 'DepthAnythingV2Preprocessor', inputs: { image: ['1', 0], ckpt_name: 'depth_anything_v2_vitl.pth', resolution: 768 } },
-    3: { class_type: 'PreviewImage', inputs: { images: ['2', 0] } },
+  const g: PromptGraph = { 1: { class_type: 'LoadImage', inputs: { image: annotated(photo) } } }
+  return Object.assign(g, {
+    3: { class_type: 'PreviewImage', inputs: { images: capture(g, '2', 'depth', ['1', 0], DEPTH_SIZE) } },
     4: { class_type: 'LoadBackgroundRemovalModel', inputs: { bg_removal_name: 'birefnet.safetensors' } },
     5: { class_type: 'RemoveBackground', inputs: { bg_removal_model: ['4', 0], image: ['1', 0] } },
     6: { class_type: 'MaskToImage', inputs: { mask: ['5', 0] } },
     7: { class_type: 'PreviewImage', inputs: { images: ['6', 0] } },
-  }
+  })
 }
 
 export async function findSurface(photo: string): Promise<{ depth: string; mask: string }> {

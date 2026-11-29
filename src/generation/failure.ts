@@ -11,7 +11,7 @@ const FOLDERS: Record<string, string> = {
   ckpt_name: 'checkpoints', unet_name: 'diffusion_models', vae_name: 'vae', lora_name: 'loras', control_net_name: 'controlnet',
   clip_name: 'text_encoders', clip_name1: 'text_encoders', clip_name2: 'text_encoders', clip_name3: 'text_encoders', style_model_name: 'style_models',
 }
-const CLASS_FOLDERS: [RegExp, string][] = [[/^Upscale/, 'upscale_models'], [/CLIPVision/, 'clip_vision'], [/^INPAINT_/, 'inpaint'], [/^SAM3/, 'sam3']]
+const CLASS_FOLDERS: [RegExp, string][] = [[/^Upscale/, 'upscale_models'], [/CLIPVision/, 'clip_vision'], [/^INPAINT_/, 'inpaint'], [/^SAM3/, 'sam3'], [/^Load(DA3|MoGe)Model$/, 'geometry_estimation']]
 
 const MISSING_NODE = /Node '([^']+)' not found|node (?:type )?'?([A-Za-z0-9_]+)'? does not exist/i
 const MISSING_MODEL = /^([A-Za-z0-9_]+): Value not in list \((\w+): '([^']+)'/

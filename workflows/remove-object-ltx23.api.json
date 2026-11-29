@@ -32,12 +32,12 @@
  },
  "54:3": {
   "inputs": {
-   "images": [
+   "image": [
     "54:38",
     0
    ]
   },
-  "class_type": "VHS_GetImageCount",
+  "class_type": "GetImageSize",
   "_meta": {
    "title": "@count"
   }
@@ -402,7 +402,7 @@
    "expression": "(int((a - 1) / 8)) * 8 + 1",
    "values.a": [
     "54:3",
-    0
+    2
    ]
   },
   "class_type": "ComfyMathExpression",
