@@ -2,7 +2,7 @@ English | [中文](README.zh-CN.md)
 
 # ComfyReel
 
-**A professional-grade, open-source infinite canvas solution for creative work.**
+**ComfyReel: a professional-grade, open-source infinite canvas solution for creative work, built on ComfyUI.**
 
 A free, open-source AI film and video canvas that runs inside your own ComfyUI. Scripts, characters, shots, clips, music and voices are nodes on one canvas; ComfyReel Agent works on it with you; every image, video and audio model runs on your GPU or on other ComfyUI machines on your network.
 
