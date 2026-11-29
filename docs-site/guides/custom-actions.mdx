@@ -1,0 +1,70 @@
+---
+title: "Custom actions"
+description: "Turn any ComfyUI workflow into an action of your own, with its own inputs, settings and outputs."
+---
+
+A custom action wraps one of your ComfyUI workflows with a name, the inputs it takes, the settings you want to change on the canvas and the outputs it gives back. ComfyReel then offers it where it fits: in a node's model list, in a node's toolbar, or as a **Custom** node you add to the canvas. The agent can list, run and create actions too.
+
+Custom actions sit next to [custom workflows](/guides/custom-workflows): a custom workflow takes the place of the workflow behind a built-in feature, a custom action is a new feature of its own.
+
+## Make an action
+
+1. In ComfyUI, open the workflow and use **Workflow → Export (API)**.
+2. In ComfyReel, open the logo menu at the top left and pick **Custom actions…**, then **New action**, and choose the exported file.
+3. Name the action and, if you like, describe it in one sentence.
+4. Tick what the action shows on the canvas:
+   - **Inputs** lists every widget of the workflow, node by node. Tick a Load Image, Load Video or Load Audio widget to make it an input that a connected node fills; tick a text widget to type into it; tick a number, switch or list widget to make it a setting.
+   - **Outputs** lists the output nodes (Save Image, Save Video, Save Audio and the like). Tick the ones whose results you want; the first one is the result of the action. Each kind of output appears once; the layers button next to an image output takes the whole batch.
+5. Rename inputs and outputs so they read well, reorder them with the arrows, and set the switches: **Required** for media inputs the action cannot run without, **Mask** for an image that is a mask, **Main prompt** for the text that gets the node's prompt box, **Random each run** for a seed.
+6. Click **Save**. Anything that keeps the workflow from running is listed above the Save button.
+
+Node titles in the workflow that carry the same marks as custom workflows (`@image`, `@image2`, `@mask`, `@video`, `@audio`, `@prompt`, `@save` and so on) are ticked for you when you import the file.
+
+Seeds that you leave unticked get a new value on every run, so a run never comes back from the cache.
+
+## Where an action shows up
+
+ComfyReel places each action by its required media inputs:
+
+| Required media inputs | Where it appears |
+|---|---|
+| None | The model list of image, video or audio nodes, by the kind of its first output. Its settings open from the node's settings button. |
+| One | The **Actions** menu in the toolbar of nodes of that kind. Picking it makes a new node linked from the selected one, like the built-in tools. An action with settings, a prompt or more inputs opens its form first; press Generate when it is ready. |
+| Two or more | A **Custom** node. |
+
+Every action can also be added as a **Custom** node: double-click the canvas (or press Tab), open **Custom actions** and pick it.
+
+## The Custom node
+
+A Custom node shows the action's prompt box, its settings, the inputs it takes with the node connected to each, and the result with its versions. Click **Run** to start it; anything still missing is listed above the button.
+
+- **Inputs come from connections.** Pictures fill the image inputs in order from top to bottom, videos and audio likewise; connected text goes to the main prompt first, then to the other text inputs. The node takes as many connections of a kind as the action has inputs of that kind.
+- **The result travels on.** A Custom node whose first output is a picture feeds other nodes like an image node does; the same goes for video, audio and text.
+- **More outputs.** An action with several outputs shows the others under the result. Click **+** next to one to place it as its own node.
+- **Change action** (the arrows button) lets you pick another action for the node. When an action is deleted, its nodes keep their results and ask you to pick another one.
+
+## Manage actions
+
+The **Custom actions** dialog lists every action with where it appears. From there you can:
+
+- **Edit** it: rename, change the description, tick other widgets or outputs.
+- **Replace workflow**: after changing the workflow in ComfyUI, export it again and load it here. The ticked widgets and outputs follow their nodes by node type and title; anything that cannot be found is listed so you can tick it again.
+- **Export** it as a JSON file and **Import** it on another machine or share it.
+- **Delete** it. Nodes that used it keep their results.
+
+Actions are saved with your ComfyReel data, per ComfyUI user.
+
+## With the agent
+
+The ComfyReel Agent sees your actions:
+
+- `list_actions` lists them with their inputs and settings.
+- `run_action` runs one on canvas nodes, for example "blend the sunrise over the tiles with Blend two".
+- `apply_tool` runs a toolbar action on a node, and `add_node` adds a Custom node.
+- `custom_action` reads a workflow, suggests what to expose and saves a new action, so you can ask the agent to turn a workflow into an action.
+
+## Tips
+
+- An action runs on the ComfyUI instance you pick under **Run on**, like the built-in features; the nodes in the workflow must be installed there.
+- Keep the workflow small and finished: export exactly what should run, with the output nodes you want.
+- A mask input is a plain image input on the canvas: connect a black-and-white picture to it.

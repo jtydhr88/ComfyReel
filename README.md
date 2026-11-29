@@ -39,7 +39,7 @@ Restart ComfyUI and open `http://127.0.0.1:8188/comfyreel/` (your ComfyUI addres
 
 Install the models for the features you use. Qwen Image 2.1 covers image generation and most image tools, MiniMax H3 covers video; the menus mark anything missing with the file name. The full list of files, folders and node packs, with a quick-reference table per feature, is on the [Models](https://comfyreel.org/guides/models) page. Text, scripts and ComfyReel Agent use an agent on this machine; see [ComfyReel Agent](https://comfyreel.org/guides/agent).
 
-Every model step can run your own ComfyUI workflow: see [Custom workflows](https://comfyreel.org/guides/custom-workflows).
+Every model step can run your own ComfyUI workflow: see [Custom workflows](https://comfyreel.org/guides/custom-workflows). Any workflow can also become an action of your own, with its own inputs and settings, in a node toolbar, the model list or a Custom node: see [Custom actions](https://comfyreel.org/guides/custom-actions).
 
 ## Use
 

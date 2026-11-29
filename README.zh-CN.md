@@ -39,7 +39,7 @@ pip install -r ComfyReel/requirements.txt
 
 安装你要用的功能对应的模型即可。Qwen Image 2.1 覆盖出图和大部分图片工具，MiniMax H3 覆盖视频；菜单会标出缺少的内容和文件名。完整的文件、文件夹和节点包清单，以及按功能整理的速查表，见[模型](https://comfyreel.org/zh/guides/models)。文本、剧本和 ComfyReel Agent 使用本机上的 Agent，见 [ComfyReel Agent](https://comfyreel.org/zh/guides/agent)。
 
-每个模型环节都可以换成你自己的 ComfyUI 工作流，见[自定义工作流](https://comfyreel.org/zh/guides/custom-workflows)。
+每个模型环节都可以换成你自己的 ComfyUI 工作流，见[自定义工作流](https://comfyreel.org/zh/guides/custom-workflows)。任意工作流还能做成你自己的动作，有自己的输入和参数，出现在节点工具栏、模型列表或自定义节点里，见[自定义动作](https://comfyreel.org/zh/guides/custom-actions)。
 
 ## 使用
 
