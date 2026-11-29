@@ -1,12 +1,14 @@
 [project]
 name = "ComfyReel"
-description = "A free, open-source AI video creation canvas that runs fully on your own ComfyUI"
-version = "0.1.0"
+description = "ComfyReel: a professional-grade, open-source infinite canvas solution for creative work, built on ComfyUI"
+version = "1.0.0"
 license = {text = "MIT"}
 dependencies = ["cryptography"]
 
 [project.urls]
 Repository = "https://github.com/jtydhr88/ComfyReel"
+Documentation = "https://comfyreel.org"
+"Bug Tracker" = "https://github.com/jtydhr88/ComfyReel/issues"
 
 [tool.comfy]
 PublisherId = "jtydhr88"
