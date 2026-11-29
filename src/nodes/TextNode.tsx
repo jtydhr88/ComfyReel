@@ -65,7 +65,7 @@ export function TextNode(props: NodeProps<NodeOf<'text'>>) {
       <Failure node={node} covered={!empty} />
       {/* mounted only while shown: a hidden NodeToolbar still re-renders on every pan / zoom frame */}
       {!!props.selected && alone && !node.data.job && (
-        <TopToolbar offset={40} isVisible className="cr-nt nodrag nowheel">
+        <TopToolbar offset={40} isVisible className="cr-nt nodrag nopan nowheel">
           <FormatBar node={node} editor={editor} onExpand={() => setExpanded(true)} />
           <TextTools node={node} />
         </TopToolbar>

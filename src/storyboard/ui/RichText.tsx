@@ -34,7 +34,7 @@ export function RichText({ value, onChange, editor, className = '', onFocus, onB
   return (
     <div
       ref={editor}
-      className={`cr-rich nodrag nowheel ${className}`}
+      className={`cr-rich nodrag nopan nowheel ${className}`}
       contentEditable
       suppressContentEditableWarning
       data-empty={!value}

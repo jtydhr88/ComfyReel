@@ -140,7 +140,7 @@ function Details({ text }: { text?: string }) {
   return (
     <>
       <button className="cr-fail-details nodrag" aria-expanded={open} onClick={() => setOpen(!open)}>{t('fail.details')}<IconChevron size={10} /></button>
-      {open && <pre className="cr-fail-raw nodrag nowheel">{text}</pre>}
+      {open && <pre className="cr-fail-raw nodrag nopan nowheel">{text}</pre>}
     </>
   )
 }

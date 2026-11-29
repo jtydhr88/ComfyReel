@@ -85,7 +85,7 @@ function GroupTools({ node }: { node: NodeOf<'group'> }) {
 
 export function GroupToolbar({ node }: { node: NodeOf<'group'> }) {
   return (
-    <TopToolbar nodeId={node.id} offset={node.data.board ? 40 : 12} isVisible className="cr-nt nodrag nowheel">
+    <TopToolbar nodeId={node.id} offset={node.data.board ? 40 : 12} isVisible className="cr-nt nodrag nopan nowheel">
       {node.data.board ? <BoardTools node={node} /> : <GroupTools node={node} />}
     </TopToolbar>
   )

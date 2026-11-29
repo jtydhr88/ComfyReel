@@ -125,7 +125,7 @@ export function GenPanel({ node }: { node: ReelNode }) {
   const media = node.type === 'image' || node.type === 'video' || node.type === 'audio'
   const fixed = !!op && !isEdit(node) && !readsPrompt(op)
   return (
-    <NodeToolbar nodeId={node.id} position={Position.Bottom} offset={20} isVisible className="cr-gen nodrag nowheel">
+    <NodeToolbar nodeId={node.id} position={Position.Bottom} offset={20} isVisible className="cr-gen nodrag nopan nowheel">
       <span ref={setMarker} hidden />
       {(node.type === 'image' || node.type === 'video') && !op && <DirectionRow node={node} />}
       <Chips node={node} area={area} />

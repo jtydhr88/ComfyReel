@@ -118,7 +118,7 @@ export function ClipBar({ id, src, length, ranges, max, min = 1, longest = Infin
   const pct = (v: number) => `${(v / (length || 1)) * 100}%`
   const ticks = grid && length > 0 ? Array.from({ length: Math.floor(length / HALF) }, (_, i) => (i + 1) * HALF).filter((v) => v < length) : []
   return (
-    <div className="cr-clipbar nodrag nowheel">
+    <div className="cr-clipbar nodrag nopan nowheel">
       <div ref={strip} className={`cr-clipbar-strip${ranges.length < max ? ' is-open' : ''}`} onPointerDown={add} onPointerMove={move} onPointerUp={() => { drag.current = null }}>
         <div className="cr-clipbar-frames">{frames.map((f, i) => <img key={i} src={f} alt="" draggable={false} />)}</div>
         {ticks.map((v) => <i key={v} className="cr-clipbar-tick" style={{ left: pct(v) }} />)}

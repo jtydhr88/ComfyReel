@@ -53,7 +53,7 @@ export function Shell({ id, scaled = false, bottom = false, plain = false, child
   const marker = useBelowTopBar()
   usePanIntoView(view.ref, bottom && plain)
   return (
-    <NodeToolbar nodeId={id} position={bottom ? Position.Bottom : Position.Top} offset={(bottom ? 16 : scaled ? 32 : 40) * k} isVisible className="cr-tb-host nodrag nowheel">
+    <NodeToolbar nodeId={id} position={bottom ? Position.Bottom : Position.Top} offset={(bottom ? 16 : scaled ? 32 : 40) * k} isVisible className="cr-tb-host nodrag nopan nowheel">
       <div ref={view.ref} style={view.style}>
         {plain ? children : <div className={`cr-tb${scaled ? ' is-compact' : ''}`} style={{ zoom: k }}>{children}</div>}
       </div>

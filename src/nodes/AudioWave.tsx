@@ -94,7 +94,7 @@ export function AudioWave({ node, src, tools = true }: { node: ReelNode; src: st
   return (
     <div className={`cr-wave${trimming ? ' is-trimming' : ''}`}>
       <audio ref={audio} src={src} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onTimeUpdate={(e) => !playing && setTime(e.currentTarget.currentTime)} />
-      <div className="cr-wave-box nodrag nowheel" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      <div className="cr-wave-box nodrag nopan nowheel" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <canvas ref={canvas} />
         {trimming && range && (
           <>

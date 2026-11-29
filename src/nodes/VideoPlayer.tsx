@@ -89,7 +89,7 @@ export function VideoPlayer({ id, src, selected, onMeta, bar = true }: { id: str
           />
         )
         : <img className="cr-media" src={previewUrl(src, POSTER_PX, 1)} loading="lazy" decoding="async" draggable={false} />}
-      {bar && <div className={`cr-vbar nodrag nowheel${playing ? ' is-playing' : ''}`} onPointerLeave={() => setPop(null)}>
+      {bar && <div className={`cr-vbar nodrag nopan nowheel${playing ? ' is-playing' : ''}`} onPointerLeave={() => setPop(null)}>
         <button className="cr-vbar-play" title={playing ? t('tb.pause') : t('tb.play')} onClick={toggle}>{playing ? <IconPause size={14} /> : <IconPlay size={14} />}</button>
         <span>{clock(time)}</span>
         <div

@@ -38,7 +38,7 @@ export function ScreenplayCard({ node }: { node: NodeOf<'script'> }) {
         {writing && <span className="cr-sp-writing">{t('screenplay.writing')}</span>}
       </small>
       <div className="cr-sp-card-body">
-        <nav className="cr-sp-card-toc nodrag nowheel">
+        <nav className="cr-sp-card-toc nodrag nopan nowheel">
           {list.map((s) => <button key={s.name} className={s === shown ? 'is-active' : ''} onClick={() => setPick(s.name)}>{s.name || t('screenplay.intro')}</button>)}
         </nav>
         <i className="cr-sp-card-rule" />

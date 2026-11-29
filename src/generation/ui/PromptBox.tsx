@@ -116,7 +116,7 @@ function PromptArea({ node, area, className, onSubmit, hint, disabled }: AreaPro
     <>
       <div
         ref={area}
-        className={`${className} cr-prompt-edit nodrag nowheel`}
+        className={`${className} cr-prompt-edit nodrag nopan nowheel`}
         contentEditable={!disabled}
         suppressContentEditableWarning
         role="textbox"

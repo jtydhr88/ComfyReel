@@ -42,7 +42,7 @@ export function NodeTools({ node }: { node: ReelNode }) {
   if (node.type === 'script') {
     if (!node.data.script && !isScreenplay(node)) return null
     return (
-      <TopToolbar nodeId={node.id} offset={40} isVisible className="cr-nt nodrag nowheel">
+      <TopToolbar nodeId={node.id} offset={40} isVisible className="cr-nt nodrag nopan nowheel">
         {node.data.script ? <ScriptTools node={node} /> : <ScreenplayTools node={node} />}
       </TopToolbar>
     )

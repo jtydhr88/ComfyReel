@@ -40,7 +40,7 @@ export function MemoNode(props: NodeProps<NodeOf<'memo'>>) {
 
   return (
     <NodeShell node={node} width={w} height={h}>
-      <div className={`cr-memo${editing ? ' is-editing nodrag nowheel' : ''}`} style={{ background: node.data.bg }} onDoubleClick={() => setEditing(true)}>
+      <div className={`cr-memo${editing ? ' is-editing nodrag nopan nowheel' : ''}`} style={{ background: node.data.bg }} onDoubleClick={() => setEditing(true)}>
         {editing
           ? <RichText value={node.data.text} editor={editor} onChange={(text) => patch(node.id, { text })} />
           : node.data.text
@@ -56,7 +56,7 @@ export function MemoNode(props: NodeProps<NodeOf<'memo'>>) {
         <svg width="8" height="8" viewBox="0 0 8 8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M7 1L1 7M7 5L5 7" /></svg>
       </span>
       {editing && (
-        <TopToolbar offset={40} isVisible className="cr-nt nodrag nowheel">
+        <TopToolbar offset={40} isVisible className="cr-nt nodrag nopan nowheel">
           <FormatBar node={node} editor={editor} />
         </TopToolbar>
       )}
