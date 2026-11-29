@@ -105,7 +105,7 @@ exports[`compile: animation > writes camera keys and preset moves on the main tr
         "time": 10,
       },
     ],
-    "name": "agent-camera",
+    "name": "d3t.mainCamera",
     "targetId": "director-main-camera",
   },
 ]

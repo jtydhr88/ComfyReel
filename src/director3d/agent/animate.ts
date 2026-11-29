@@ -1,7 +1,8 @@
 import { cameraMove, type CameraMove } from '../cameraMoves'
-import { MAIN_CAMERA_ID, MAIN_CAMERA_TRACK_ID, newId, type CameraKey, type CameraTrack, type Character, type Composition, type TransformKey } from '../model'
+import { t } from '../../platform/i18n'
+import { MAIN_CAMERA_ID, MAIN_CAMERA_TRACK_ID, newId, type Camera, type CameraKey, type CameraTrack, type Character, type Composition, type TransformKey } from '../model'
 import { shapePoints, type PathShape } from '../paths'
-import { sampleComposition, upsertKey } from '../timeline'
+import { newCameraTrack, sampleComposition, upsertKey } from '../timeline'
 import { facingRotation, mainCameraPos, placeCamera, poseAngles, r3, rv, stageToWorld, type Scope } from './placement'
 import type { CameraKeyCmd, CharacterKey, Command } from './validate'
 
@@ -54,16 +55,16 @@ export function animateCharacter(scope: Scope, cmd: Command, i: number) {
   tl.characterTracks = existing ? tl.characterTracks.map((tr) => (tr.id === existing.id ? track : tr)) : [...tl.characterTracks, track]
 }
 
-function activeTrack(c: Composition): CameraTrack {
+/** The camera's own track, named the way the timeline names it, made the one the shot plays through. */
+function cameraTrack(c: Composition, cam: Camera): CameraTrack {
   const tl = c.animation
-  const main = c.cameras.find((cam) => cam.id === MAIN_CAMERA_ID) ?? c.cameras[0]
-  let track = tl.cameraTracks.find((tr) => tr.id === tl.activeCameraTrackId) ?? tl.cameraTracks[0]
+  let track = tl.cameraTracks.find((tr) => tr.targetId === cam.id)
   if (!track) {
-    const taken = tl.cameraTracks.some((tr) => tr.id === MAIN_CAMERA_TRACK_ID)
-    track = { id: taken ? newId() : MAIN_CAMERA_TRACK_ID, name: 'agent-camera', targetId: main.id, keyframes: [], interpolation: 'linear' }
+    const main = cam.id === MAIN_CAMERA_ID || c.cameras[0]?.id === cam.id
+    const id = main && !tl.cameraTracks.some((tr) => tr.id === MAIN_CAMERA_TRACK_ID) ? MAIN_CAMERA_TRACK_ID : newId()
+    track = newCameraTrack(cam.id, main ? t('d3t.mainCamera') : cam.label, id)
     tl.cameraTracks.push(track)
   }
-  track.targetId = main.id
   tl.activeCameraTrackId = track.id
   return track
 }
@@ -72,7 +73,7 @@ export function animateCamera(scope: Scope, cmd: Command, i: number) {
   const c = scope.c
   const camId = scope.resolve(cmd.ref!, i, 'camera').id
   const cam = c.cameras.find((e) => e.id === camId)!
-  const track = activeTrack(c)
+  const track = cameraTrack(c, cam)
   let keys: CameraKey[] = cmd.keyframes?.length ? [] : [...track.keyframes]
   let interpolation = track.interpolation
   const poseAt = (time: number) => {

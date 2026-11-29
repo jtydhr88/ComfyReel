@@ -183,6 +183,21 @@ describe('compile: animation', () => {
     expect(tl.cameraTracks).toMatchSnapshot()
   })
 
+  it('keys a named camera on its own track, named after it', () => {
+    const out = run([
+      ...CAST,
+      { op: 'set_duration', seconds: 6 },
+      { op: 'add_camera', ref: 'cam1', shot_size: 'medium', look_at: 'hero' },
+      { op: 'animate_camera', ref: 'cam1', moves: [{ preset: 'push_in', from_sec: 0, to_sec: 6, follow: 'hero' }] },
+    ])
+    const { composition: c } = out
+    const cam = c.cameras.find((e) => e.label === 'cam1')!
+    const tl = c.animation
+    expect(tl.cameraTracks.map((tr) => [tr.name, tr.targetId])).toEqual([['cam1', cam.id]])
+    expect(tl.activeCameraTrackId).toBe(tl.cameraTracks[0].id)
+    expect(tl.cameraTracks[0].keyframes.length).toBeGreaterThan(1)
+  })
+
   it('rejects keys past the final duration', () => {
     expect(code(() => run([...CAST, { op: 'set_duration', seconds: 4 }, { op: 'animate_character', ref: 'hero', keyframes: [{ at_sec: 5, pose: 'sit' }] }]))).toEqual(['keyframe_out_of_range', 3])
     const base = run([...CAST, { op: 'set_duration', seconds: 8 }, { op: 'animate_character', ref: 'hero', keyframes: [{ at_sec: 7, pose: 'sit' }] }]).composition
