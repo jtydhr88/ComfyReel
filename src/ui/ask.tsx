@@ -27,8 +27,9 @@ export function ask({ title, message, confirm, cancel, danger }: Ask): Promise<b
           <header><b>{title}</b><button title={t('ask.cancel')} onClick={() => done(false)}><IconClose size={16} /></button></header>
           <p>{message}</p>
           <footer>
-            <button onClick={() => done(false)}>{cancel ?? t('ask.cancel')}</button>
-            <button autoFocus className={danger ? 'is-danger' : 'is-primary'} onClick={() => done(true)}>{confirm ?? t('ask.ok')}</button>
+            {/* a destructive question starts on Cancel, so a key typed on after the shortcut that opened it cannot confirm it */}
+            <button autoFocus={danger} onClick={() => done(false)}>{cancel ?? t('ask.cancel')}</button>
+            <button autoFocus={!danger} className={danger ? 'is-danger' : 'is-primary'} onClick={() => done(true)}>{confirm ?? t('ask.ok')}</button>
           </footer>
         </div>
       </div>,

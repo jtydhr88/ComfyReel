@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { media, node } from '../../__tests__/graph'
-import { deleteFromMenu } from './nodeActions'
+import { confirmKeyDelete, deleteFromMenu } from './nodeActions'
 
 const answer = async (label: string) => {
   await vi.waitFor(() => expect(document.querySelector('.cr-ask-mask')).not.toBeNull())
@@ -29,5 +29,15 @@ describe('deleteFromMenu', () => {
     expect(await answer('parity.deleteConfirm')).toContain('parity.deleteContentTitle')
     await done
     expect(remove).toHaveBeenCalled()
+  })
+})
+
+describe('confirmKeyDelete', () => {
+  it('asks before a keyboard delete of a selection that holds a script node, starting on Cancel', async () => {
+    const done = confirmKeyDelete([node('image', { outputs: [media('a.png')] }), node('script')])
+    await vi.waitFor(() => expect(document.querySelector('.cr-ask-mask')).not.toBeNull())
+    expect(document.activeElement?.textContent).toBe('ask.cancel')
+    expect(await answer('ask.cancel')).toContain('parity.deleteScriptTitle')
+    expect(await done).toBe(false)
   })
 })
