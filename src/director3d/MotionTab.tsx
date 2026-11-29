@@ -90,7 +90,7 @@ export function MotionTab({ targetId }: { targetId: string }) {
       {isCharacter && (
         <Field label={t('d3t.motions')}>
           <div className="d3t-chips">
-            {MOTIONS.map((m) => <button key={m} onClick={() => commit(addMotionClip(c, targetId, m, Math.min(time, duration - 0.1), mainName))}>{t(`d3t.motion.${m}`)}</button>)}
+            {MOTIONS.map((m) => <button key={m} onClick={() => { commit(addMotionClip(c, targetId, m, Math.min(time, duration - 0.1), mainName)); useTimeline.getState().set({ open: true }) }}>{t(`d3t.motion.${m}`)}</button>)}
             {ref && (ref.track as CharacterTrack).motionClips.length > 0 && <button onClick={() => commit(patchTrack(c, ref, { motionClips: [] }))}>{t('d3t.clearMotions')}</button>}
           </div>
         </Field>
