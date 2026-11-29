@@ -23,7 +23,15 @@ export interface CreateInput { prompt: string; fallback: string; description: st
 
 const NAME_FROM_PROMPT = 18
 
-export const fallbackName = (prompt: string) => Array.from(prompt.trim()).slice(0, NAME_FROM_PROMPT).join('') || t('p2.newRole')
+/** The name used when the agent gives none: the description's first phrase, cut at a word when it runs long. */
+export function fallbackName(prompt: string): string {
+  const phrase = prompt.trim().split(/[,.;:!?，。；：！？\n]/)[0].trim()
+  const chars = Array.from(phrase)
+  if (chars.length <= NAME_FROM_PROMPT) return phrase || t('p2.newRole')
+  const cut = chars.slice(0, NAME_FROM_PROMPT + 1).join('')
+  const space = cut.lastIndexOf(' ')
+  return (space > 0 ? cut.slice(0, space) : chars.slice(0, NAME_FROM_PROMPT).join('')).trim()
+}
 
 const POSE = 'Full body from head to toe with the feet visible, front view, standing straight, plain light gray studio background, even soft lighting.'
 

@@ -221,7 +221,7 @@ exports[`asked prompts > character parse > ask 1`] = `
   ],
   "prompt": "a courier in a red coat",
   "system": "You read character concepts for a film character studio and reply with one JSON object only, no markdown, no commentary. Keys:
-display_name: the character's name when the user gives one, otherwise omit it;
+display_name: the character's name when the user gives one, otherwise a short role name of one to four words drawn from the description (such as "Fishing Boat Captain"), in the language of the user's text;
 gender: one of male|female|neutral;
 age_stage: one of child|teen|young|middle|senior;
 region: one of eastAsia|western|middleEast|africa|other;
