@@ -1,8 +1,10 @@
 import { useReactFlow } from '@xyflow/react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
 import { t } from '../platform/i18n'
 import { currentOutput, upstream, useReel, type EditNode } from '../canvas/store'
+import { mainClips, videoEnd, type Timeline } from './model'
+import { syncedTimeline } from './sources'
 import { IconScissors } from '../ui/icons'
 import { useAgentDone } from './AiEdit'
 import { agentBusy, paramsOf, PRESET_PARAMS, type AiMode } from './aiModes'
@@ -12,7 +14,7 @@ import { outputSize } from './export'
 import { Preview } from './Preview'
 
 const TRY: AiMode[] = ['trailer', 'cutdown', 'interview', 'musicCut', 'voiceover']
-const RULER = Array.from({ length: 12 }, (_, i) => (i ? `0:${String(i * 2).padStart(2, '0')}` : '0'))
+const MARKS = 6
 const FOLLOW_WIDTH = 350
 
 function useFollow(id: string, on: boolean) {
@@ -33,6 +35,33 @@ function useFollow(id: string, on: boolean) {
     })
     return () => cancelAnimationFrame(frame)
   }, [id, on, rf])
+}
+
+const mark = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+
+/** The cut at a glance: the main track and the audio, scaled to the length of the exported file. */
+function MiniTimeline({ node }: { node: EditNode }) {
+  const edges = useReel((s) => s.edges)
+  const [tl, setTl] = useState<Timeline | null>(node.data.timeline ?? null)
+  useEffect(() => {
+    let live = true
+    void syncedTimeline(node).then((next) => { if (live) setTl(next) })
+    return () => { live = false }
+  }, [node, edges])
+  const total = tl ? videoEnd(tl) : 0
+  const bar = (start: number, length: number) => ({ left: `${(start / total) * 100}%`, width: `${(Math.min(length, total - start) / total) * 100}%` })
+  const lane = (clips: Timeline['clips']) => (
+    <div className="cr-edit-lane">
+      {total > 0 && clips.filter((c) => c.startTime < total).map((c) => <i key={c.id} className={`is-${c.type}`} style={bar(c.startTime, c.duration)} />)}
+    </div>
+  )
+  return (
+    <>
+      <div className="cr-edit-ruler">{Array.from({ length: MARKS }, (_, i) => <span key={i}>{mark((total * i) / (MARKS - 1))}</span>)}</div>
+      {lane(tl ? mainClips(tl) : [])}
+      {lane(tl ? tl.clips.filter((c) => c.type === 'audio') : [])}
+    </>
+  )
 }
 
 function Body({ node }: { node: EditNode }) {
@@ -74,9 +103,7 @@ function Body({ node }: { node: EditNode }) {
           <button className="cr-edit-open nodrag" onClick={() => open(node.id)}>{t('edit.open')}</button>
         </div>
       </div>
-      <div className="cr-edit-ruler">{RULER.map((x) => <span key={x}>{x}</span>)}</div>
-      <i className="cr-edit-lane" />
-      <i className="cr-edit-lane" />
+      <MiniTimeline node={node} />
     </div>
   )
 }

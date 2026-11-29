@@ -9,7 +9,10 @@
 .cr-edit-open-wrap { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-lg); color: var(--white); }
 .cr-edit-open { height: 32px; padding: 0 14px; border-radius: var(--radius-md); background: var(--white); color: var(--gray-14); font-size: 14px; font-weight: 500; }
 .cr-edit-ruler { flex: none; display: flex; justify-content: space-between; height: 18px; align-items: center; padding: 0 10px 0 12px; font-size: 10px; color: var(--subtle); font-variant-numeric: tabular-nums; }
-.cr-edit-lane { flex: none; height: 18px; margin: 0 4px; border-radius: var(--radius-xs); background: rgba(255, 255, 255, 0.07); }
+.cr-edit-lane { flex: none; height: 18px; margin: 0 4px; border-radius: var(--radius-xs); background: rgba(255, 255, 255, 0.07); position: relative; overflow: hidden; }
+.cr-edit-lane i { position: absolute; top: 2px; bottom: 2px; border-radius: 2px; box-shadow: inset -1px 0 0 var(--gray-1c); }
+.cr-edit-lane i.is-video { background: rgba(34, 200, 229, 0.55); }
+.cr-edit-lane i.is-audio { background: rgba(52, 211, 153, 0.4); }
 .cr-edit-empty .cr-empty-try { align-self: center; }
 .cr-edit-try {display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); align-self: stretch; padding: 8px 40px 0; font-size: 13px; color: var(--muted); }
 .cr-edit-try button { display: inline-flex; align-items: center; gap: var(--space-md); height: 30px; padding: 0 8px; border-radius: var(--radius-md); color: var(--fg); font-size: 14px; }
