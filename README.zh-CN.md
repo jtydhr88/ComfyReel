@@ -6,7 +6,7 @@
 
 一个免费、开源的 AI 影视创作画布，运行在你自己的 ComfyUI 里。剧本、角色、分镜、片段、音乐和配音都是同一块画布上的节点；ComfyReel Agent 和你一起在画布上工作；所有图片、视频和音频模型都在你的显卡上运行，或在局域网里的其他 ComfyUI 机器上运行。
 
-每个功能都有带截图的文档：**[comfyreel.com](https://comfyreel.com/zh)**（中文和英文）。
+每个功能都有带截图的文档：**[comfyreel.org](https://comfyreel.org/zh)**（中文和英文）。
 
 ![ComfyReel 画布上的一部短片：故事、剧本、角色、分镜图、分镜视频、智能剪辑和成片](docs-site/images/canvas.webp)
 
@@ -33,19 +33,19 @@ git clone https://github.com/jtydhr88/ComfyReel
 pip install -r ComfyReel/requirements.txt
 ```
 
-重启 ComfyUI，打开 `http://127.0.0.1:8188/comfyreel/`（换成你的 ComfyUI 地址和端口）。可选的 3D 资源库和字体：`node scripts/fetch-scene3d.mjs` 和 `node scripts/fetch-fonts.mjs`。详见[快速开始](https://comfyreel.com/zh/guides/getting-started)。
+重启 ComfyUI，打开 `http://127.0.0.1:8188/comfyreel/`（换成你的 ComfyUI 地址和端口）。可选的 3D 资源库和字体：`node scripts/fetch-scene3d.mjs` 和 `node scripts/fetch-fonts.mjs`。详见[快速开始](https://comfyreel.org/zh/guides/getting-started)。
 
 ## 模型
 
-安装你要用的功能对应的模型即可。Qwen Image 2.1 覆盖出图和大部分图片工具，MiniMax H3 覆盖视频；菜单会标出缺少的内容和文件名。完整的文件、文件夹和节点包清单，以及按功能整理的速查表，见[模型](https://comfyreel.com/zh/guides/models)。文本、剧本和 ComfyReel Agent 使用本机上的 Agent，见 [ComfyReel Agent](https://comfyreel.com/zh/guides/agent)。
+安装你要用的功能对应的模型即可。Qwen Image 2.1 覆盖出图和大部分图片工具，MiniMax H3 覆盖视频；菜单会标出缺少的内容和文件名。完整的文件、文件夹和节点包清单，以及按功能整理的速查表，见[模型](https://comfyreel.org/zh/guides/models)。文本、剧本和 ComfyReel Agent 使用本机上的 Agent，见 [ComfyReel Agent](https://comfyreel.org/zh/guides/agent)。
 
-每个模型环节都可以换成你自己的 ComfyUI 工作流，见[自定义工作流](https://comfyreel.com/zh/guides/custom-workflows)。
+每个模型环节都可以换成你自己的 ComfyUI 工作流，见[自定义工作流](https://comfyreel.org/zh/guides/custom-workflows)。
 
 ## 使用
 
 从首页或空画布开始，空画布上有 **一句话出图**、**故事变分镜** 等现成组合。各部分的说明：
 
-[画布](https://comfyreel.com/zh/guides/canvas) · [生成](https://comfyreel.com/zh/guides/generate) · [图片工具](https://comfyreel.com/zh/guides/image-tools) · [视频工具](https://comfyreel.com/zh/guides/video-tools) · [音频](https://comfyreel.com/zh/guides/audio) · [剧本与分镜](https://comfyreel.com/zh/guides/script-storyboard) · [智能剪辑](https://comfyreel.com/zh/guides/timeline) · [3D 导演台](https://comfyreel.com/zh/guides/director-3d) · [ComfyUI 实例](https://comfyreel.com/zh/guides/comfyui-instances)
+[画布](https://comfyreel.org/zh/guides/canvas) · [生成](https://comfyreel.org/zh/guides/generate) · [图片工具](https://comfyreel.org/zh/guides/image-tools) · [视频工具](https://comfyreel.org/zh/guides/video-tools) · [音频](https://comfyreel.org/zh/guides/audio) · [剧本与分镜](https://comfyreel.org/zh/guides/script-storyboard) · [智能剪辑](https://comfyreel.org/zh/guides/timeline) · [3D 导演台](https://comfyreel.org/zh/guides/director-3d) · [ComfyUI 实例](https://comfyreel.org/zh/guides/comfyui-instances)
 
 ## 已知限制
 
@@ -54,7 +54,7 @@ pip install -r ComfyReel/requirements.txt
 - 去字幕处理硬字幕中的中文和英文。
 - 配音里的停顿标记会比写的短。
 
-更多见[问题排查与限制](https://comfyreel.com/zh/guides/troubleshooting)。
+更多见[问题排查与限制](https://comfyreel.org/zh/guides/troubleshooting)。
 
 ## 开发
 
