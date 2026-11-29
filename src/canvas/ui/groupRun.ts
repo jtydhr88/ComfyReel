@@ -14,6 +14,11 @@ export function runModeOf(group: ReelNode): RunMode {
   return kind === 'shots' || kind === 'videos' ? kind : 'run'
 }
 
+/** A batch group offers Regenerate once one of its members has a result; until then it reads Run group. */
+export function regenerates(mode: RunMode, members: ReelNode[]): boolean {
+  return mode !== 'run' && members.some((n) => n.data.outputs.length)
+}
+
 const unfinished = (n: ReelNode) => !n.data.outputs.length || !!n.data.error
 
 async function start(list: ReelNode[]) {

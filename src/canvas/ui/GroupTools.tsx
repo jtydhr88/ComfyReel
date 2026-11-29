@@ -13,7 +13,7 @@ import { download } from '../../platform/download'
 import { BatchOptimizeButton } from '../../generation/ui/BatchOptimize'
 import { BoardTools, Drop } from './BoardTools'
 import { IconArrange, IconBoard, IconLayoutColumn, IconLayoutGrid, IconLayoutRow, IconNumbers, IconPreset, IconUngroup } from './groupIcons'
-import { runGroup, runModeOf, stopGroup } from './groupRun'
+import { regenerates, runGroup, runModeOf, stopGroup } from './groupRun'
 import { IconChevron, IconDownload, IconPlay, IconRefresh, IconScissors, IconStop } from '../../ui/icons'
 import { attempt } from '../../ui/Toast'
 import { groupClips } from '../groupOps'
@@ -32,6 +32,7 @@ function GroupTools({ node }: { node: NodeOf<'group'> }) {
   const outputs = members.flatMap((n) => (n.type === 'text' || n.type === 'script' ? [] : n.data.outputs.slice(0, 1)))
   const images = members.length > 0 && members.every((n) => n.type === 'image')
   const mode = runModeOf(node)
+  const regen = regenerates(mode, members)
   const clips = groupClips(nodes, node.id).length
   const toBoard = () => {
     if (!images) return
@@ -48,7 +49,7 @@ function GroupTools({ node }: { node: NodeOf<'group'> }) {
         ? <button className="cr-nt-btn is-stop" onClick={() => void stopGroup(running)}><IconStop />{t('groups.stop')}</button>
         : (
           <button className="cr-nt-btn" disabled={!runnable.length} onClick={() => void runGroup(mode, members)}>
-            {mode === 'run' ? <IconPlay /> : <IconRefresh />}{t(mode === 'run' ? 'groups.run' : 'groups.regenerate')}
+            {regen ? <IconRefresh /> : <IconPlay />}{t(regen ? 'groups.regenerate' : 'groups.run')}
           </button>
         )}
       {members.filter(optimizable).length > 1 && <BatchOptimizeButton nodes={members} />}
