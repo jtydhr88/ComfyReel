@@ -24,6 +24,7 @@
   "shots.assetsMissing": "、还差 {0} 个",
   "shots.promptsReady": "{0}/{1} 已合成",
   "shots.batchHint": "{0}/3 完成后可批量生视频",
+  "shots.batchReady": "3/3 已完成，可在剧本工具栏点「批量生成视频」",
   "shots.close": "关闭 (ESC)",
   "shots.col.number": "镜号",
   "shots.col.duration": "时长",

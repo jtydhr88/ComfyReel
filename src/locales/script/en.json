@@ -24,6 +24,7 @@
   "shots.assetsMissing": ", {0} to go",
   "shots.promptsReady": "{0}/{1} composed",
   "shots.batchHint": "{0}/3 done; finish all to batch-generate videos",
+  "shots.batchReady": "All 3 done; use Generate all videos on the script toolbar",
   "shots.close": "Close (Esc)",
   "shots.col.number": "No.",
   "shots.col.duration": "Duration",

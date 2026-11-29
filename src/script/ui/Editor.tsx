@@ -19,6 +19,7 @@ export function Editor({ node, onClose }: { node: NodeOf<'script'>; onClose: () 
   const script = node.data.script!
   const stage = script.stage ?? 0
   const list = stages(script, node.id, nodes)
+  const done = list.filter((s) => s.done).length
   const go = (i: number) => updateScript(node.id, (s) => ({ ...s, stage: i }))
 
   useEffect(() => root.current?.focus(), [])
@@ -51,7 +52,7 @@ export function Editor({ node, onClose }: { node: NodeOf<'script'>; onClose: () 
             {VIDEO_RATIOS.map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
         </label>
-        <span className="cr-sc-batch">{t('shots.batchHint', list.filter((s) => s.done).length)}</span>
+        <span className="cr-sc-batch">{done === list.length ? t('shots.batchReady') : t('shots.batchHint', done)}</span>
         <button className="cr-sc-close" title={t('shots.close')} onClick={onClose}><IconClose size={16} /></button>
       </header>
       {stage === 1 ? <AssetView node={node} onNext={() => go(2)} onClose={onClose} /> : <ShotTable node={node} stage={stage} onNext={() => go(1)} />}
