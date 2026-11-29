@@ -15,7 +15,7 @@ export function keepSession(project: string) {
   const waitChats = useBot.subscribe((s) => {
     if (!s.chats.length) return
     waitChats()
-    if (chatId && !s.chatId && s.chats.some((c) => c.id === chatId)) void openChat(chatId)
+    if (chatId && !s.chatId && s.chats.some((c) => c.id === chatId)) openChat(chatId).catch(() => {})
   })
   const stopBot = useBot.subscribe((s, prev) => { if (s.chatId !== prev.chatId) save() })
   const stopDirector = useAgentMode.subscribe((s, prev) => { if (s.mode !== prev.mode || s.setter !== prev.setter || s.adapt !== prev.adapt || s.preset !== prev.preset) save() })

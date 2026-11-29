@@ -78,6 +78,18 @@ function startPlugin(engine: DirectorEngine, code: string) {
     renderer: engine.renderer,
     group,
     composition: () => useDirector.getState().composition,
+    /** The scene object of a character, prop, camera or empty by the name shown in the scene list (角色A, 机位1), or by its id. */
+    find: (name: string) => {
+      const c = useDirector.getState().composition
+      const all = c ? [...c.characters, ...c.props, ...c.cameras, ...c.emptyObjects] as { id: string; label?: string; name?: string }[] : []
+      const hit = all.find((e) => e.id === name || e.label === name || e.name === name)
+      return hit ? engine.sync.objectOf(hit.id) : null
+    },
+    /** The names shown in the scene list, with their ids. */
+    names: () => {
+      const c = useDirector.getState().composition
+      return c ? ([...c.characters, ...c.props, ...c.cameras, ...c.emptyObjects] as { id: string; label?: string; name?: string }[]).map((e) => ({ id: e.id, name: e.label ?? e.name ?? e.id })) : []
+    },
     onFrame: (fn: (dt: number) => void) => {
       const hook = (dt: number) => { try { fn(dt) } catch (e) { fail(e) } }
       run.hooks.push(hook)

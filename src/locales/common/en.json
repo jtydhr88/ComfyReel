@@ -12,7 +12,6 @@
   "shell.multi": "Multi-select",
   "shell.pickedCount": "{0} selected items",
   "shell.importCharacter": "Import an existing character",
-  "shell.aiTag": "AI generated",
   "shell.minimize": "Minimize",
   "shell.restore": "Restore",
   "shell.category.all": "Featured",
@@ -32,5 +31,11 @@
   "crash.close": "Close",
   "sync.saveFailed": "Couldn't save. Retrying automatically, keep this page open until it saves",
   "sync.retryNow": "Retry now",
-  "sync.saved": "Saved"
+  "sync.saved": "Saved",
+  "sync.unsaved": "Not saved",
+  "lang.title": "Language",
+  "lang.zh": "中文",
+  "lang.en": "English",
+  "stale.text": "A new version of ComfyReel is available",
+  "stale.reload": "Reload"
 }

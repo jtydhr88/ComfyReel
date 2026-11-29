@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 
+import { isStaleBuild, markStale } from './stale'
 import '../styles/canvas.css'
 import '../styles/generation.css'
 
@@ -15,7 +16,7 @@ export function toast(text: string, error = false, action?: Action) {
   timer = window.setTimeout(() => useToast.setState({ text: '', action: undefined }), action ? 4000 : 2400)
 }
 
-export const toastError = (e: unknown) => toast(e instanceof Error ? e.message : String(e), true)
+export const toastError = (e: unknown) => (isStaleBuild(e) ? markStale() : toast(e instanceof Error ? e.message : String(e), true))
 
 export function attempt(work: Promise<unknown>) {
   work.catch(toastError)

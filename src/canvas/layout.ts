@@ -3,7 +3,7 @@ import { isEdit, type ReelNode } from './store'
 
 export const BASE = 350
 const MAX_LONG = 622
-const EDIT_WIDTH = 566
+export const EDIT_WIDTH = 566
 export const MEMO_HEIGHT = 220
 export const MIN_ZOOM = 0.1
 export const STYLE_SIZE = 242

@@ -1,23 +1,34 @@
 import type { BodyType, JointAngles, PoseId, PropAssetId, Vec3 } from './model'
 
+/**
+ * How a body differs from its model, each part scaled on its own (the rig keeps a part's size from passing on to the parts it carries):
+ * `head` the head, `neck` and `torso` their lengths, `chest` the torso's width and depth, `arms` / `legs` their lengths and `thick` their
+ * girth, `hands` / `feet` their size.
+ */
+export interface Proportions { head: number; neck: number; torso: number; chest: number; arms: number; legs: number; thick: number; hands: number; feet: number }
+
 export interface BodyPreset {
   id: Exclude<BodyType, 'sam_mannequin'>
   model: string
+  /** Height against a 1.75 m adult. */
   scale: number
   width: number
-  head: number
-  limbs: number
+  shape?: Partial<Proportions>
 }
 
+/**
+ * The adult models are about seven and a half heads tall. A child of five or six is about five and a half: a bigger head, a shorter
+ * neck, legs and arms. A two-head chibi is half head: the head about 2.3 times as big, a short round trunk, stubby limbs, big hands and feet.
+ */
 export const BODIES: BodyPreset[] = [
-  { id: 'mannequin', model: 'ubc-regular-m', scale: 1.03, width: 1, head: 1, limbs: 1 },
-  { id: 'female', model: 'ubc-regular-f', scale: 0.94, width: 1, head: 1, limbs: 1 },
-  { id: 'muscular', model: 'ubc-hero-m', scale: 1.14, width: 1, head: 1, limbs: 1 },
-  { id: 'slim', model: 'ubc-hero-f', scale: 0.97, width: 0.9, head: 1, limbs: 1 },
-  { id: 'teen', model: 'ubc-teen-m', scale: 0.86, width: 1, head: 1, limbs: 1 },
-  { id: 'child', model: 'ubc-teen-f', scale: 0.63, width: 1, head: 1.15, limbs: 0.92 },
-  { id: 'broad', model: 'ubc-regular-m', scale: 1, width: 1.22, head: 1, limbs: 1 },
-  { id: 'chibi', model: 'ubc-teen-m', scale: 0.46, width: 1.1, head: 1.9, limbs: 0.62 },
+  { id: 'mannequin', model: 'ubc-regular-m', scale: 1.03, width: 1 },
+  { id: 'female', model: 'ubc-regular-f', scale: 0.94, width: 1 },
+  { id: 'muscular', model: 'ubc-hero-m', scale: 1.14, width: 1 },
+  { id: 'slim', model: 'ubc-hero-f', scale: 0.97, width: 0.9 },
+  { id: 'teen', model: 'ubc-teen-m', scale: 0.86, width: 1 },
+  { id: 'child', model: 'ubc-teen-f', scale: 0.66, width: 1, shape: { head: 1.3, neck: 0.7, torso: 0.9, chest: 0.98, arms: 0.84, legs: 0.8, thick: 1.05, hands: 0.95, feet: 0.95 } },
+  { id: 'broad', model: 'ubc-regular-m', scale: 1, width: 1.22 },
+  { id: 'chibi', model: 'ubc-teen-m', scale: 0.5, width: 1, shape: { head: 2.3, neck: 0.35, torso: 0.66, chest: 1.45, arms: 0.62, legs: 0.42, thick: 1.4, hands: 1.5, feet: 1.6 } },
 ]
 
 export const bodyPreset = (id: BodyType) => BODIES.find((b) => b.id === id) ?? BODIES[0]
@@ -41,7 +52,7 @@ export const POSES: Record<PoseId, JointAngles> = {
   tpose: angles([0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 60, 40, 22, 54, 41, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
   walk: angles([0, 0, 0, 3, 5, 0, -5, 0, 0, 40, 9, 0, -8, 27, -4, 37, 26, -10, 0, 0, 36, -2, 0, 22, 41]),
   run: angles([-2, 0, 0, 3, 5, 0, -10, 0, 0, -26, 23, 14, 23, 14, 19, 60, 89, 50, 0, 0, -20, 0, 0, 18, 36]),
-  sit: angles([-5, 0, 0, 5, 0, 0, -5, 0, 0, 0, 8, 6, 0, 15, 16, 80, 80, 90, 5, 0, 90, 5, 0, 90, 90]),
+  sit: angles([-5, 0, 0, 10, 0, 0, -5, 0, 0, 10, 12, 90, 10, 12, 90, 40, 40, 90, 5, 0, 90, 5, 0, 90, 90]),
   crouch: angles([-3, 0, 0, 45, 0, 0, -15, 0, 0, 39, 8, 26, 20, 15, 30, 87, 100, 100, 15, 16, 90, 15, 16, 104, 97]),
   one_knee: angles([-11, 0, 0, 21, 0, 0, -5, 0, 0, 41, -4, -24, 0, 16, 0, 71, 16, 90, 0, 4, 27, 0, 0, 74, 89]),
   two_knees: angles([8, 0, 0, 6, 0, 0, -5, 0, 0, -5, 7, 0, -5, 10, 0, 15, 15, -10, 0, 0, -9, 0, 0, 108, 104]),
@@ -118,11 +129,12 @@ export const CAMERA_PRESETS: CameraPreset[] = [
 export const PROP_ASSETS: Exclude<PropAssetId, 'model'>[] = [
   'mesh_cube', 'mesh_sphere', 'mesh_cylinder', 'mesh_torus', 'mesh_cone', 'mesh_pyramid', 'chair', 'sofa', 'square_table', 'round_table', 'wall_2m', 'wall_3m',
   'column', 'staircase', 'tree_small', 'tree_large', 'rock', 'bush', 'car', 'bicycle', 'streetlamp', 'bench', 'trash_bin', 'arrow', 'area_marker', 'image_board',
+  'light_point', 'light_spot',
 ]
 
 export const GEOMETRY_ASSETS: PropAssetId[] = ['mesh_cube', 'mesh_sphere', 'mesh_cylinder', 'mesh_torus', 'mesh_cone', 'mesh_pyramid']
 
-export const LIBRARY_ASSETS = PROP_ASSETS.filter((id) => !GEOMETRY_ASSETS.includes(id) && id !== 'image_board')
+export const LIBRARY_ASSETS = PROP_ASSETS.filter((id) => !GEOMETRY_ASSETS.includes(id) && id !== 'image_board' && !id.startsWith('light_'))
 
 export const DEFAULT_PROP_COLOR = '#d7e7ff'
 

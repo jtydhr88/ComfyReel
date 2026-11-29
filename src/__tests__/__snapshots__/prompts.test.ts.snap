@@ -1,27 +1,35 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`agent mode context > adapt, balanced autonomy > context 1`] = `
-"Mode: story adaptation. First read the provided story and reply with a short list of its plot points, characters and conflicts, then adapt it into a screenplay following the adaptation settings. Write it as one Markdown screenplay document in the user's language and put it on the canvas with add_node kind=script, name=<screenplay title>, text=<document> (no prompt, do not run it). The document has these level-1 sections in this order, each starting with "# ": Outline (logline, synopsis, the arc and one line per episode), Characters (one "## Name" per main character: age, look, personality, goal, arc), Locations (one "## Name" each: look, time, mood), Props (one "## Name" per key prop), then one section per episode titled like "Episode 1: <title>" with "## Scene <n>: <place, time>" headings, action lines and dialogue lines as "NAME: line". Translate the section names into the user's language (for Chinese: 大纲, 人物, 场景, 道具, 第1集：<标题>). For long series write the outline of every episode but the full text of only the first three episodes unless the user asks for more, and build the document section by section: add_node with only the Outline section, then one write_screenplay call per further section (Characters, Locations, Props, then each episode in order); a short screenplay may be written whole in one add_node. Never delete a screenplay node to restructure it: fix its sections with write_screenplay. To revise or continue a screenplay, read_screenplay the sections you need and write_screenplay only the sections that change (a restored or new section lands in the canonical order, or pass after to place it); never rewrite, reorder or restate sections the user did not ask to change, and never replace the whole document with update_node; new sections go in directly and the user reviews changes to existing ones. Do not call create_script and do not generate images, videos or audio: the user turns an episode into a storyboard from the screenplay node.
+"Mode: story adaptation. First read the provided story and reply with a short list of its plot points, characters and conflicts, then adapt it into a screenplay following the adaptation settings. Write it as one Markdown screenplay document in the user's language and put it on the canvas with add_node kind=script, name=<screenplay title>, text=<document> (no prompt, do not run it). The document has these level-1 sections in this order, each starting with "# ": Outline (logline, synopsis, the arc and one line per episode), Characters (one "## Name" per main character: age, look, personality, goal, arc), Locations (one "## Name" each: look, time, mood), Props (one "## Name" per key prop), then one section per episode titled like "Episode 1: <title>" with "## Scene <n>: <place, time>" headings, action lines and dialogue lines as "NAME: line". Translate the section names into the user's language (for Chinese: 大纲, 人物, 场景, 道具, 第1集：<标题>). For long series write the outline of every episode but the full text of only the first three episodes unless the user asks for more, and build the document section by section: add_node with only the Outline section, then one write_screenplay call per further section (Characters, Locations, Props, then each episode in order); a short screenplay may be written whole in one add_node. Never delete a screenplay node to restructure it: fix its sections with write_screenplay. To revise or continue a screenplay, read_screenplay the sections you need and write_screenplay only the sections that change (a restored or new section lands in the canonical order, or pass after to place it); never rewrite, reorder or restate sections the user did not ask to change, and never replace the whole document with update_node; new sections go in directly and the user reviews changes to existing ones. Do not call create_script and do not generate images, videos or audio: the user turns an episode into a storyboard from the screenplay node. When the screenplay has more than one episode, call episode_check after each episode you finish except the last, and follow its answer: continue with the next episode (taking in the user's notes) or stop.
 
-[Autonomy: balanced. Confirm the plan of multi-step work (plan with confirm=true) and check in at key milestones and stage results; decide small details yourself.]"
+[Autonomy: balanced. Confirm the plan of multi-step work (plan with confirm=true) and check in at key milestones and stage results; decide small details yourself.]
+
+[In replies call nodes by their name; node ids are for tool calls only.]"
 `;
 
 exports[`agent mode context > adapt, high autonomy > context 1`] = `
-"Mode: story adaptation. First read the provided story and reply with a short list of its plot points, characters and conflicts, then adapt it into a screenplay following the adaptation settings. Write it as one Markdown screenplay document in the user's language and put it on the canvas with add_node kind=script, name=<screenplay title>, text=<document> (no prompt, do not run it). The document has these level-1 sections in this order, each starting with "# ": Outline (logline, synopsis, the arc and one line per episode), Characters (one "## Name" per main character: age, look, personality, goal, arc), Locations (one "## Name" each: look, time, mood), Props (one "## Name" per key prop), then one section per episode titled like "Episode 1: <title>" with "## Scene <n>: <place, time>" headings, action lines and dialogue lines as "NAME: line". Translate the section names into the user's language (for Chinese: 大纲, 人物, 场景, 道具, 第1集：<标题>). For long series write the outline of every episode but the full text of only the first three episodes unless the user asks for more, and build the document section by section: add_node with only the Outline section, then one write_screenplay call per further section (Characters, Locations, Props, then each episode in order); a short screenplay may be written whole in one add_node. Never delete a screenplay node to restructure it: fix its sections with write_screenplay. To revise or continue a screenplay, read_screenplay the sections you need and write_screenplay only the sections that change (a restored or new section lands in the canonical order, or pass after to place it); never rewrite, reorder or restate sections the user did not ask to change, and never replace the whole document with update_node; new sections go in directly and the user reviews changes to existing ones. Do not call create_script and do not generate images, videos or audio: the user turns an episode into a storyboard from the screenplay node.
+"Mode: story adaptation. First read the provided story and reply with a short list of its plot points, characters and conflicts, then adapt it into a screenplay following the adaptation settings. Write it as one Markdown screenplay document in the user's language and put it on the canvas with add_node kind=script, name=<screenplay title>, text=<document> (no prompt, do not run it). The document has these level-1 sections in this order, each starting with "# ": Outline (logline, synopsis, the arc and one line per episode), Characters (one "## Name" per main character: age, look, personality, goal, arc), Locations (one "## Name" each: look, time, mood), Props (one "## Name" per key prop), then one section per episode titled like "Episode 1: <title>" with "## Scene <n>: <place, time>" headings, action lines and dialogue lines as "NAME: line". Translate the section names into the user's language (for Chinese: 大纲, 人物, 场景, 道具, 第1集：<标题>). For long series write the outline of every episode but the full text of only the first three episodes unless the user asks for more, and build the document section by section: add_node with only the Outline section, then one write_screenplay call per further section (Characters, Locations, Props, then each episode in order); a short screenplay may be written whole in one add_node. Never delete a screenplay node to restructure it: fix its sections with write_screenplay. To revise or continue a screenplay, read_screenplay the sections you need and write_screenplay only the sections that change (a restored or new section lands in the canonical order, or pass after to place it); never rewrite, reorder or restate sections the user did not ask to change, and never replace the whole document with update_node; new sections go in directly and the user reviews changes to existing ones. Do not call create_script and do not generate images, videos or audio: the user turns an episode into a storyboard from the screenplay node. When the screenplay has more than one episode, call episode_check after each episode you finish except the last, and follow its answer: continue with the next episode (taking in the user's notes) or stop.
 
-[Autonomy: high. Proceed on your own; show plans without waiting for approval and ask only when information is missing or a step is risky or destructive.]"
+[Autonomy: high. Proceed on your own; show plans without waiting for approval and ask only when information is missing or a step is risky or destructive.]
+
+[In replies call nodes by their name; node ids are for tool calls only.]"
 `;
 
 exports[`agent mode context > adapt, low autonomy > context 1`] = `
-"Mode: story adaptation. First read the provided story and reply with a short list of its plot points, characters and conflicts, then adapt it into a screenplay following the adaptation settings. Write it as one Markdown screenplay document in the user's language and put it on the canvas with add_node kind=script, name=<screenplay title>, text=<document> (no prompt, do not run it). The document has these level-1 sections in this order, each starting with "# ": Outline (logline, synopsis, the arc and one line per episode), Characters (one "## Name" per main character: age, look, personality, goal, arc), Locations (one "## Name" each: look, time, mood), Props (one "## Name" per key prop), then one section per episode titled like "Episode 1: <title>" with "## Scene <n>: <place, time>" headings, action lines and dialogue lines as "NAME: line". Translate the section names into the user's language (for Chinese: 大纲, 人物, 场景, 道具, 第1集：<标题>). For long series write the outline of every episode but the full text of only the first three episodes unless the user asks for more, and build the document section by section: add_node with only the Outline section, then one write_screenplay call per further section (Characters, Locations, Props, then each episode in order); a short screenplay may be written whole in one add_node. Never delete a screenplay node to restructure it: fix its sections with write_screenplay. To revise or continue a screenplay, read_screenplay the sections you need and write_screenplay only the sections that change (a restored or new section lands in the canonical order, or pass after to place it); never rewrite, reorder or restate sections the user did not ask to change, and never replace the whole document with update_node; new sections go in directly and the user reviews changes to existing ones. Do not call create_script and do not generate images, videos or audio: the user turns an episode into a storyboard from the screenplay node.
+"Mode: story adaptation. First read the provided story and reply with a short list of its plot points, characters and conflicts, then adapt it into a screenplay following the adaptation settings. Write it as one Markdown screenplay document in the user's language and put it on the canvas with add_node kind=script, name=<screenplay title>, text=<document> (no prompt, do not run it). The document has these level-1 sections in this order, each starting with "# ": Outline (logline, synopsis, the arc and one line per episode), Characters (one "## Name" per main character: age, look, personality, goal, arc), Locations (one "## Name" each: look, time, mood), Props (one "## Name" per key prop), then one section per episode titled like "Episode 1: <title>" with "## Scene <n>: <place, time>" headings, action lines and dialogue lines as "NAME: line". Translate the section names into the user's language (for Chinese: 大纲, 人物, 场景, 道具, 第1集：<标题>). For long series write the outline of every episode but the full text of only the first three episodes unless the user asks for more, and build the document section by section: add_node with only the Outline section, then one write_screenplay call per further section (Characters, Locations, Props, then each episode in order); a short screenplay may be written whole in one add_node. Never delete a screenplay node to restructure it: fix its sections with write_screenplay. To revise or continue a screenplay, read_screenplay the sections you need and write_screenplay only the sections that change (a restored or new section lands in the canonical order, or pass after to place it); never rewrite, reorder or restate sections the user did not ask to change, and never replace the whole document with update_node; new sections go in directly and the user reviews changes to existing ones. Do not call create_script and do not generate images, videos or audio: the user turns an episode into a storyboard from the screenplay node. When the screenplay has more than one episode, call episode_check after each episode you finish except the last, and follow its answer: continue with the next episode (taking in the user's notes) or stop.
 
-[Autonomy: low. Check with the user often: confirm the plan, each stage and every generation choice before doing it; ask with ask_user or a plan card with confirm=true.]"
+[Autonomy: low. Check with the user often: confirm the plan, each stage and every generation choice before doing it; ask with ask_user or a plan card with confirm=true.]
+
+[In replies call nodes by their name; node ids are for tool calls only.]"
 `;
 
 exports[`agent mode context > adds setter, adaptation, preset, nodes and files > adapt 1`] = `
-"Mode: story adaptation. First read the provided story and reply with a short list of its plot points, characters and conflicts, then adapt it into a screenplay following the adaptation settings. Write it as one Markdown screenplay document in the user's language and put it on the canvas with add_node kind=script, name=<screenplay title>, text=<document> (no prompt, do not run it). The document has these level-1 sections in this order, each starting with "# ": Outline (logline, synopsis, the arc and one line per episode), Characters (one "## Name" per main character: age, look, personality, goal, arc), Locations (one "## Name" each: look, time, mood), Props (one "## Name" per key prop), then one section per episode titled like "Episode 1: <title>" with "## Scene <n>: <place, time>" headings, action lines and dialogue lines as "NAME: line". Translate the section names into the user's language (for Chinese: 大纲, 人物, 场景, 道具, 第1集：<标题>). For long series write the outline of every episode but the full text of only the first three episodes unless the user asks for more, and build the document section by section: add_node with only the Outline section, then one write_screenplay call per further section (Characters, Locations, Props, then each episode in order); a short screenplay may be written whole in one add_node. Never delete a screenplay node to restructure it: fix its sections with write_screenplay. To revise or continue a screenplay, read_screenplay the sections you need and write_screenplay only the sections that change (a restored or new section lands in the canonical order, or pass after to place it); never rewrite, reorder or restate sections the user did not ask to change, and never replace the whole document with update_node; new sections go in directly and the user reviews changes to existing ones. Do not call create_script and do not generate images, videos or audio: the user turns an episode into a storyboard from the screenplay node.
+"Mode: story adaptation. First read the provided story and reply with a short list of its plot points, characters and conflicts, then adapt it into a screenplay following the adaptation settings. Write it as one Markdown screenplay document in the user's language and put it on the canvas with add_node kind=script, name=<screenplay title>, text=<document> (no prompt, do not run it). The document has these level-1 sections in this order, each starting with "# ": Outline (logline, synopsis, the arc and one line per episode), Characters (one "## Name" per main character: age, look, personality, goal, arc), Locations (one "## Name" each: look, time, mood), Props (one "## Name" per key prop), then one section per episode titled like "Episode 1: <title>" with "## Scene <n>: <place, time>" headings, action lines and dialogue lines as "NAME: line". Translate the section names into the user's language (for Chinese: 大纲, 人物, 场景, 道具, 第1集：<标题>). For long series write the outline of every episode but the full text of only the first three episodes unless the user asks for more, and build the document section by section: add_node with only the Outline section, then one write_screenplay call per further section (Characters, Locations, Props, then each episode in order); a short screenplay may be written whole in one add_node. Never delete a screenplay node to restructure it: fix its sections with write_screenplay. To revise or continue a screenplay, read_screenplay the sections you need and write_screenplay only the sections that change (a restored or new section lands in the canonical order, or pass after to place it); never rewrite, reorder or restate sections the user did not ask to change, and never replace the whole document with update_node; new sections go in directly and the user reviews changes to existing ones. Do not call create_script and do not generate images, videos or audio: the user turns an episode into a storyboard from the screenplay node. When the screenplay has more than one episode, call episode_check after each episode you finish except the last, and follow its answer: continue with the next episode (taking in the user's notes) or stop.
 
 [Autonomy: balanced. Confirm the plan of multi-step work (plan with confirm=true) and check in at key milestones and stage results; decide small details yourself.]
+
+[In replies call nodes by their name; node ids are for tool calls only.]
 
 [Adaptation settings — direction: undefined; episodes: 12]
 
@@ -34,11 +42,13 @@ a story"
 `;
 
 exports[`agent mode context > adds setter, adaptation, preset, nodes and files > original 1`] = `
-"Mode: original script. Write an original screenplay from the user idea and settings. Write it as one Markdown screenplay document in the user's language and put it on the canvas with add_node kind=script, name=<screenplay title>, text=<document> (no prompt, do not run it). The document has these level-1 sections in this order, each starting with "# ": Outline (logline, synopsis, the arc and one line per episode), Characters (one "## Name" per main character: age, look, personality, goal, arc), Locations (one "## Name" each: look, time, mood), Props (one "## Name" per key prop), then one section per episode titled like "Episode 1: <title>" with "## Scene <n>: <place, time>" headings, action lines and dialogue lines as "NAME: line". Translate the section names into the user's language (for Chinese: 大纲, 人物, 场景, 道具, 第1集：<标题>). For long series write the outline of every episode but the full text of only the first three episodes unless the user asks for more, and build the document section by section: add_node with only the Outline section, then one write_screenplay call per further section (Characters, Locations, Props, then each episode in order); a short screenplay may be written whole in one add_node. Never delete a screenplay node to restructure it: fix its sections with write_screenplay. To revise or continue a screenplay, read_screenplay the sections you need and write_screenplay only the sections that change (a restored or new section lands in the canonical order, or pass after to place it); never rewrite, reorder or restate sections the user did not ask to change, and never replace the whole document with update_node; new sections go in directly and the user reviews changes to existing ones. Do not call create_script and do not generate images, videos or audio: the user turns an episode into a storyboard from the screenplay node.
+"Mode: original script. Write an original screenplay from the user idea and settings. Write it as one Markdown screenplay document in the user's language and put it on the canvas with add_node kind=script, name=<screenplay title>, text=<document> (no prompt, do not run it). The document has these level-1 sections in this order, each starting with "# ": Outline (logline, synopsis, the arc and one line per episode), Characters (one "## Name" per main character: age, look, personality, goal, arc), Locations (one "## Name" each: look, time, mood), Props (one "## Name" per key prop), then one section per episode titled like "Episode 1: <title>" with "## Scene <n>: <place, time>" headings, action lines and dialogue lines as "NAME: line". Translate the section names into the user's language (for Chinese: 大纲, 人物, 场景, 道具, 第1集：<标题>). For long series write the outline of every episode but the full text of only the first three episodes unless the user asks for more, and build the document section by section: add_node with only the Outline section, then one write_screenplay call per further section (Characters, Locations, Props, then each episode in order); a short screenplay may be written whole in one add_node. Never delete a screenplay node to restructure it: fix its sections with write_screenplay. To revise or continue a screenplay, read_screenplay the sections you need and write_screenplay only the sections that change (a restored or new section lands in the canonical order, or pass after to place it); never rewrite, reorder or restate sections the user did not ask to change, and never replace the whole document with update_node; new sections go in directly and the user reviews changes to existing ones. Do not call create_script and do not generate images, videos or audio: the user turns an episode into a storyboard from the screenplay node. When the screenplay has more than one episode, call episode_check after each episode you finish except the last, and follow its answer: continue with the next episode (taking in the user's notes) or stop.
 
 [Autonomy: balanced. Confirm the plan of multi-step work (plan with confirm=true) and check in at key milestones and stage results; decide small details yourself.]
 
-[Script settings (fields not listed are up to you) — genre: director.opt.genres; episodes: 20; style: noir]
+[In replies call nodes by their name; node ids are for tool calls only.]
+
+[Script settings (fields not listed are up to you) — genre: director.opt.genres; episodes: 8; look: noir]
 
 [Script preset "spreset.drama": write 10-14 shots, about 60-90 seconds in total. Structure: hook in the first shot (a conflict or a shocking line), a quick setup, escalation with a reversal every two or three shots, a cliffhanger in the last shot. Visual style: many close-ups and medium shots, high-contrast dramatic light. Dialogue drives the story: nearly every shot has a line or a strong reaction. These rules replace the default shot count.]
 
@@ -51,43 +61,67 @@ a story"
 exports[`agent mode context > directing, balanced autonomy > context 1`] = `
 "Mode: directing. Work as the director on shot language: shot size, camera position and movement, composition and rhythm. Explain the intent of every change. Work on the selected or referenced nodes; if none are given, read the canvas first.
 
-[Autonomy: balanced. Confirm the plan of multi-step work (plan with confirm=true) and check in at key milestones and stage results; decide small details yourself.]"
+[Autonomy: balanced. Confirm the plan of multi-step work (plan with confirm=true) and check in at key milestones and stage results; decide small details yourself.]
+
+[In replies call nodes by their name; node ids are for tool calls only.]"
 `;
 
 exports[`agent mode context > directing, high autonomy > context 1`] = `
 "Mode: directing. Work as the director on shot language: shot size, camera position and movement, composition and rhythm. Explain the intent of every change. Work on the selected or referenced nodes; if none are given, read the canvas first.
 
-[Autonomy: high. Proceed on your own; show plans without waiting for approval and ask only when information is missing or a step is risky or destructive.]"
+[Autonomy: high. Proceed on your own; show plans without waiting for approval and ask only when information is missing or a step is risky or destructive.]
+
+[In replies call nodes by their name; node ids are for tool calls only.]"
 `;
 
 exports[`agent mode context > directing, low autonomy > context 1`] = `
 "Mode: directing. Work as the director on shot language: shot size, camera position and movement, composition and rhythm. Explain the intent of every change. Work on the selected or referenced nodes; if none are given, read the canvas first.
 
-[Autonomy: low. Check with the user often: confirm the plan, each stage and every generation choice before doing it; ask with ask_user or a plan card with confirm=true.]"
+[Autonomy: low. Check with the user often: confirm the plan, each stage and every generation choice before doing it; ask with ask_user or a plan card with confirm=true.]
+
+[In replies call nodes by their name; node ids are for tool calls only.]"
 `;
 
-exports[`agent mode context > omni, balanced autonomy > context 1`] = `"[Autonomy: balanced. Confirm the plan of multi-step work (plan with confirm=true) and check in at key milestones and stage results; decide small details yourself.]"`;
+exports[`agent mode context > omni, balanced autonomy > context 1`] = `
+"[Autonomy: balanced. Confirm the plan of multi-step work (plan with confirm=true) and check in at key milestones and stage results; decide small details yourself.]
 
-exports[`agent mode context > omni, high autonomy > context 1`] = `"[Autonomy: high. Proceed on your own; show plans without waiting for approval and ask only when information is missing or a step is risky or destructive.]"`;
+[In replies call nodes by their name; node ids are for tool calls only.]"
+`;
 
-exports[`agent mode context > omni, low autonomy > context 1`] = `"[Autonomy: low. Check with the user often: confirm the plan, each stage and every generation choice before doing it; ask with ask_user or a plan card with confirm=true.]"`;
+exports[`agent mode context > omni, high autonomy > context 1`] = `
+"[Autonomy: high. Proceed on your own; show plans without waiting for approval and ask only when information is missing or a step is risky or destructive.]
+
+[In replies call nodes by their name; node ids are for tool calls only.]"
+`;
+
+exports[`agent mode context > omni, low autonomy > context 1`] = `
+"[Autonomy: low. Check with the user often: confirm the plan, each stage and every generation choice before doing it; ask with ask_user or a plan card with confirm=true.]
+
+[In replies call nodes by their name; node ids are for tool calls only.]"
+`;
 
 exports[`agent mode context > original, balanced autonomy > context 1`] = `
-"Mode: original script. Write an original screenplay from the user idea and settings. Write it as one Markdown screenplay document in the user's language and put it on the canvas with add_node kind=script, name=<screenplay title>, text=<document> (no prompt, do not run it). The document has these level-1 sections in this order, each starting with "# ": Outline (logline, synopsis, the arc and one line per episode), Characters (one "## Name" per main character: age, look, personality, goal, arc), Locations (one "## Name" each: look, time, mood), Props (one "## Name" per key prop), then one section per episode titled like "Episode 1: <title>" with "## Scene <n>: <place, time>" headings, action lines and dialogue lines as "NAME: line". Translate the section names into the user's language (for Chinese: 大纲, 人物, 场景, 道具, 第1集：<标题>). For long series write the outline of every episode but the full text of only the first three episodes unless the user asks for more, and build the document section by section: add_node with only the Outline section, then one write_screenplay call per further section (Characters, Locations, Props, then each episode in order); a short screenplay may be written whole in one add_node. Never delete a screenplay node to restructure it: fix its sections with write_screenplay. To revise or continue a screenplay, read_screenplay the sections you need and write_screenplay only the sections that change (a restored or new section lands in the canonical order, or pass after to place it); never rewrite, reorder or restate sections the user did not ask to change, and never replace the whole document with update_node; new sections go in directly and the user reviews changes to existing ones. Do not call create_script and do not generate images, videos or audio: the user turns an episode into a storyboard from the screenplay node.
+"Mode: original script. Write an original screenplay from the user idea and settings. Write it as one Markdown screenplay document in the user's language and put it on the canvas with add_node kind=script, name=<screenplay title>, text=<document> (no prompt, do not run it). The document has these level-1 sections in this order, each starting with "# ": Outline (logline, synopsis, the arc and one line per episode), Characters (one "## Name" per main character: age, look, personality, goal, arc), Locations (one "## Name" each: look, time, mood), Props (one "## Name" per key prop), then one section per episode titled like "Episode 1: <title>" with "## Scene <n>: <place, time>" headings, action lines and dialogue lines as "NAME: line". Translate the section names into the user's language (for Chinese: 大纲, 人物, 场景, 道具, 第1集：<标题>). For long series write the outline of every episode but the full text of only the first three episodes unless the user asks for more, and build the document section by section: add_node with only the Outline section, then one write_screenplay call per further section (Characters, Locations, Props, then each episode in order); a short screenplay may be written whole in one add_node. Never delete a screenplay node to restructure it: fix its sections with write_screenplay. To revise or continue a screenplay, read_screenplay the sections you need and write_screenplay only the sections that change (a restored or new section lands in the canonical order, or pass after to place it); never rewrite, reorder or restate sections the user did not ask to change, and never replace the whole document with update_node; new sections go in directly and the user reviews changes to existing ones. Do not call create_script and do not generate images, videos or audio: the user turns an episode into a storyboard from the screenplay node. When the screenplay has more than one episode, call episode_check after each episode you finish except the last, and follow its answer: continue with the next episode (taking in the user's notes) or stop.
 
-[Autonomy: balanced. Confirm the plan of multi-step work (plan with confirm=true) and check in at key milestones and stage results; decide small details yourself.]"
+[Autonomy: balanced. Confirm the plan of multi-step work (plan with confirm=true) and check in at key milestones and stage results; decide small details yourself.]
+
+[In replies call nodes by their name; node ids are for tool calls only.]"
 `;
 
 exports[`agent mode context > original, high autonomy > context 1`] = `
-"Mode: original script. Write an original screenplay from the user idea and settings. Write it as one Markdown screenplay document in the user's language and put it on the canvas with add_node kind=script, name=<screenplay title>, text=<document> (no prompt, do not run it). The document has these level-1 sections in this order, each starting with "# ": Outline (logline, synopsis, the arc and one line per episode), Characters (one "## Name" per main character: age, look, personality, goal, arc), Locations (one "## Name" each: look, time, mood), Props (one "## Name" per key prop), then one section per episode titled like "Episode 1: <title>" with "## Scene <n>: <place, time>" headings, action lines and dialogue lines as "NAME: line". Translate the section names into the user's language (for Chinese: 大纲, 人物, 场景, 道具, 第1集：<标题>). For long series write the outline of every episode but the full text of only the first three episodes unless the user asks for more, and build the document section by section: add_node with only the Outline section, then one write_screenplay call per further section (Characters, Locations, Props, then each episode in order); a short screenplay may be written whole in one add_node. Never delete a screenplay node to restructure it: fix its sections with write_screenplay. To revise or continue a screenplay, read_screenplay the sections you need and write_screenplay only the sections that change (a restored or new section lands in the canonical order, or pass after to place it); never rewrite, reorder or restate sections the user did not ask to change, and never replace the whole document with update_node; new sections go in directly and the user reviews changes to existing ones. Do not call create_script and do not generate images, videos or audio: the user turns an episode into a storyboard from the screenplay node.
+"Mode: original script. Write an original screenplay from the user idea and settings. Write it as one Markdown screenplay document in the user's language and put it on the canvas with add_node kind=script, name=<screenplay title>, text=<document> (no prompt, do not run it). The document has these level-1 sections in this order, each starting with "# ": Outline (logline, synopsis, the arc and one line per episode), Characters (one "## Name" per main character: age, look, personality, goal, arc), Locations (one "## Name" each: look, time, mood), Props (one "## Name" per key prop), then one section per episode titled like "Episode 1: <title>" with "## Scene <n>: <place, time>" headings, action lines and dialogue lines as "NAME: line". Translate the section names into the user's language (for Chinese: 大纲, 人物, 场景, 道具, 第1集：<标题>). For long series write the outline of every episode but the full text of only the first three episodes unless the user asks for more, and build the document section by section: add_node with only the Outline section, then one write_screenplay call per further section (Characters, Locations, Props, then each episode in order); a short screenplay may be written whole in one add_node. Never delete a screenplay node to restructure it: fix its sections with write_screenplay. To revise or continue a screenplay, read_screenplay the sections you need and write_screenplay only the sections that change (a restored or new section lands in the canonical order, or pass after to place it); never rewrite, reorder or restate sections the user did not ask to change, and never replace the whole document with update_node; new sections go in directly and the user reviews changes to existing ones. Do not call create_script and do not generate images, videos or audio: the user turns an episode into a storyboard from the screenplay node. When the screenplay has more than one episode, call episode_check after each episode you finish except the last, and follow its answer: continue with the next episode (taking in the user's notes) or stop.
 
-[Autonomy: high. Proceed on your own; show plans without waiting for approval and ask only when information is missing or a step is risky or destructive.]"
+[Autonomy: high. Proceed on your own; show plans without waiting for approval and ask only when information is missing or a step is risky or destructive.]
+
+[In replies call nodes by their name; node ids are for tool calls only.]"
 `;
 
 exports[`agent mode context > original, low autonomy > context 1`] = `
-"Mode: original script. Write an original screenplay from the user idea and settings. Write it as one Markdown screenplay document in the user's language and put it on the canvas with add_node kind=script, name=<screenplay title>, text=<document> (no prompt, do not run it). The document has these level-1 sections in this order, each starting with "# ": Outline (logline, synopsis, the arc and one line per episode), Characters (one "## Name" per main character: age, look, personality, goal, arc), Locations (one "## Name" each: look, time, mood), Props (one "## Name" per key prop), then one section per episode titled like "Episode 1: <title>" with "## Scene <n>: <place, time>" headings, action lines and dialogue lines as "NAME: line". Translate the section names into the user's language (for Chinese: 大纲, 人物, 场景, 道具, 第1集：<标题>). For long series write the outline of every episode but the full text of only the first three episodes unless the user asks for more, and build the document section by section: add_node with only the Outline section, then one write_screenplay call per further section (Characters, Locations, Props, then each episode in order); a short screenplay may be written whole in one add_node. Never delete a screenplay node to restructure it: fix its sections with write_screenplay. To revise or continue a screenplay, read_screenplay the sections you need and write_screenplay only the sections that change (a restored or new section lands in the canonical order, or pass after to place it); never rewrite, reorder or restate sections the user did not ask to change, and never replace the whole document with update_node; new sections go in directly and the user reviews changes to existing ones. Do not call create_script and do not generate images, videos or audio: the user turns an episode into a storyboard from the screenplay node.
+"Mode: original script. Write an original screenplay from the user idea and settings. Write it as one Markdown screenplay document in the user's language and put it on the canvas with add_node kind=script, name=<screenplay title>, text=<document> (no prompt, do not run it). The document has these level-1 sections in this order, each starting with "# ": Outline (logline, synopsis, the arc and one line per episode), Characters (one "## Name" per main character: age, look, personality, goal, arc), Locations (one "## Name" each: look, time, mood), Props (one "## Name" per key prop), then one section per episode titled like "Episode 1: <title>" with "## Scene <n>: <place, time>" headings, action lines and dialogue lines as "NAME: line". Translate the section names into the user's language (for Chinese: 大纲, 人物, 场景, 道具, 第1集：<标题>). For long series write the outline of every episode but the full text of only the first three episodes unless the user asks for more, and build the document section by section: add_node with only the Outline section, then one write_screenplay call per further section (Characters, Locations, Props, then each episode in order); a short screenplay may be written whole in one add_node. Never delete a screenplay node to restructure it: fix its sections with write_screenplay. To revise or continue a screenplay, read_screenplay the sections you need and write_screenplay only the sections that change (a restored or new section lands in the canonical order, or pass after to place it); never rewrite, reorder or restate sections the user did not ask to change, and never replace the whole document with update_node; new sections go in directly and the user reviews changes to existing ones. Do not call create_script and do not generate images, videos or audio: the user turns an episode into a storyboard from the screenplay node. When the screenplay has more than one episode, call episode_check after each episode you finish except the last, and follow its answer: continue with the next episode (taking in the user's notes) or stop.
 
-[Autonomy: low. Check with the user often: confirm the plan, each stage and every generation choice before doing it; ask with ask_user or a plan card with confirm=true.]"
+[Autonomy: low. Check with the user often: confirm the plan, each stage and every generation choice before doing it; ask with ask_user or a plan card with confirm=true.]
+
+[In replies call nodes by their name; node ids are for tool calls only.]"
 `;
 
 exports[`agent requests > screenplay selection, handoff and storyboard > attached 1`] = `
@@ -105,18 +139,26 @@ Age 20, red coat.",
 exports[`agent requests > screenplay selection, handoff and storyboard > draft 1`] = `"older"`;
 
 exports[`agent requests > screenplay selection, handoff and storyboard > episode 1`] = `
-"shots.storyPrompt
-Take the characters, scenes and props this episode needs only from these assets, keeping their ids, names and descriptions, and add no others:
-{"characters":[{"id":"c1","name":"Mia","description":"Age 20, red coat, short black hair."}],"scenes":[{"id":"s1","name":"Harbor","description":"Night, fog, sodium lamps."}],"props":[{"id":"p1","name":"Lantern","description":"Brass, dented."}]}"
+{
+  "cast": "{"characters":[{"id":"c1","name":"Mia","description":"Age 20, red coat, short black hair."}],"scenes":[{"id":"s1","name":"Harbor","description":"Night, fog, sodium lamps."}],"props":[{"id":"p1","name":"Lantern","description":"Brass, dented."}]}",
+  "prompt": "shots.storyPrompt",
+}
 `;
 
 exports[`agent requests > screenplay selection, handoff and storyboard > handoff 1`] = `
-[
-  "screenplay.handoff.character",
-  [],
-  "[Referenced nodes: sp1 (screenplay "Flood")]
+{
+  "attached": [
+    {
+      "id": "",
+      "kind": "file",
+      "name": "Flood",
+      "text": "[Referenced nodes: sp1 (screenplay "Flood")]
 [Screenplay sections: Outline (outline); Characters (character); Locations (location); Props (prop); Episode 1: The Crossing (episode). read_screenplay the sections you need]",
-]
+    },
+  ],
+  "chat": null,
+  "draft": "screenplay.handoff.character",
+}
 `;
 
 exports[`agent requests > screenplay selection, handoff and storyboard > selection 1`] = `
@@ -129,93 +171,17 @@ MIA: Hold the light.",
 ]
 `;
 
-exports[`agent requests > smart edit batchAd > request 1`] = `"[Smart edit request for edit node edit1 "Cut". Inputs: refVideo: clip1 "Take 1". Follow the skill playbook with these inputs, link the clips it makes into this edit node and write the final cut with edit_timeline. Aspect ratio 9:16, resolution 1080P. Target length about 45 seconds. Then focus the node and summarise the cut. Do not export unless the user asks.]"`;
+exports[`agent requests > smart edit cutdown > request 1`] = `"[Smart edit request for edit node edit1 "Cut". Inputs: video: clip1 "Take 1". Make a shorter version of this material. Call get_timeline on it, look at the sources with view_nodes, then write the cut with edit_timeline: keep the opening hook, the turning point and the ending, drop repeated or slow moments first, trim inside shots before removing whole shots, and never cut a spoken line in the middle of a sentence. Aspect ratio 9:16, resolution 1080P. Target length about 45 seconds. Then focus the node and summarise the cut. Do not export unless the user asks.]"`;
 
-exports[`agent requests > smart edit default > request 1`] = `"[Smart edit request for edit node edit1 "Cut". Inputs: video: clip1 "Take 1". Call get_timeline on it, look at the sources with view_nodes, then write the cut with edit_timeline: pick the strongest moments, order them to tell the story, add transitions only where they help, and add subtitles or titles if the request asks for them. Aspect ratio 9:16, resolution 1080P. Target length about 45 seconds. Then focus the node and summarise the cut. Do not export unless the user asks.]"`;
+exports[`agent requests > smart edit free > request 1`] = `"[Smart edit request for edit node edit1 "Cut". Inputs: video: clip1 "Take 1". Call get_timeline on it, look at the sources with view_nodes, then write the cut with edit_timeline: pick the strongest moments, order them to tell the story, add transitions only where they help, and add subtitles or titles if the request asks for them. Aspect ratio 9:16, resolution 1080P. Target length about 45 seconds. Then focus the node and summarise the cut. Do not export unless the user asks.]"`;
 
-exports[`agent requests > smart edit explainer > request 1`] = `"[Smart edit request for edit node edit1 "Cut". Inputs: audio: voice1 "Voice". Follow the skill playbook with these inputs, link the clips it makes into this edit node and write the final cut with edit_timeline. Aspect ratio 9:16, resolution 1080P. Target length about 45 seconds. Then focus the node and summarise the cut. Do not export unless the user asks.]"`;
+exports[`agent requests > smart edit interview > request 1`] = `"[Smart edit request for edit node edit1 "Cut". Inputs: video: clip1 "Take 1". These are interview or talking-head takes. Call get_timeline on it, look at the sources with view_nodes, then write the cut with edit_timeline: keep the speech in its spoken order, take out pauses, filler words and false starts, keep only the best take of any repeated line, and join the pieces with hard cuts, no transitions. Aspect ratio 9:16, resolution 1080P. Choose the length that fits the material. Then focus the node and summarise the cut. Do not export unless the user asks.]"`;
 
-exports[`agent requests > smart edit montage > request 1`] = `"[Smart edit request for edit node edit1 "Cut". Inputs: generatedVideo: clip1 "Take 1". Follow the skill playbook with these inputs, link the clips it makes into this edit node and write the final cut with edit_timeline. Aspect ratio 9:16, resolution 1080P. Target length about 45 seconds. Then focus the node and summarise the cut. Do not export unless the user asks.]"`;
+exports[`agent requests > smart edit musicCut > request 1`] = `"[Smart edit request for edit node edit1 "Cut". Inputs: video: clip1 "Take 1"; music: voice1 "Voice". Follow the skill playbook with these inputs, link the clips it makes into this edit node and write the final cut with edit_timeline. Aspect ratio 9:16, resolution 1080P. Target length about 45 seconds. Then focus the node and summarise the cut. Do not export unless the user asks.]"`;
 
-exports[`agent requests > smart edit talking > request 1`] = `"[Smart edit request for edit node edit1 "Cut". Inputs: video: clip1 "Take 1". These are talking-head takes. Call get_timeline on it, look at the sources with view_nodes, then write the cut with edit_timeline: keep the speech in its spoken order, trim the pauses, filler words, false starts and repeated takes, and use hard cuts without transitions. Aspect ratio 9:16, resolution 1080P. Choose the length that fits the material. Then focus the node and summarise the cut. Do not export unless the user asks.]"`;
+exports[`agent requests > smart edit trailer > request 1`] = `"[Smart edit request for edit node edit1 "Cut". Inputs: video: clip1 "Take 1"; music: voice1 "Voice". This is a trailer. Call get_timeline on it, look at the sources with view_nodes, then write the cut with edit_timeline: open on a quiet or puzzling moment, shorten the cuts as it goes so the pace builds, save the strongest image for the end without giving the story away, and close on the title as a text over black or over the last shot. Lay connected music under the whole cut; without music, keep the sources' own sound low. Aspect ratio 9:16, resolution 1080P. Target length about 45 seconds. Then focus the node and summarise the cut. Do not export unless the user asks.]"`;
 
-exports[`asked prompts > 3D studio spec > edit 1`] = `
-{
-  "images": [],
-  "prompt": "当前的场景说明：
-{"title":"","duration":10,"sky":"#9ec9ea","ground":{"size":[60,60],"color":"#8a8f86"},"objects":[],"animations":[],"lights":[{"name":"Sun","type":"sun","color":"#ffffff","intensity":2.4,"position":[8,14,6],"target":[0,0,0]}],"cameras":[{"id":"cam1","name":"Camera 1","fov":45,"keyframes":[{"t":0,"position":[0,1.6,12],"look_at":[0,1,0]},{"t":10,"position":[0,1.6,8],"look_at":[0,1,0]}]}],"shots":[{"camera":"cam1","start":0,"end":10}]}
-
-按下面的要求修改，输出修改后的完整 JSON（没要求改的部分保持原样）：
-make it night",
-  "system": "你负责 3D 动画预演（previs）的场景搭建。把用户的描述写成一份 JSON 场景说明，程序会据此搭出白模场景、灯光、角色动作和机位动画。
-坐标系：单位为米，Y 轴朝上，地面 y=0；x 向右，z 朝向观众（机位一般在 +z 一侧朝 -z 拍）。物体的 position 是其底面中心（y 一般为 0）。rotation_y 是绕竖直轴的角度（度），0 表示正面朝 +z。
-只输出 JSON，不要任何解释，结构如下：
-{
- "title": "简短的中文场景名",
- "duration": 秒数(5~60),
- "sky": "#rrggbb 天空/环境色",
- "ground": {"size": [宽, 深], "color": "#rrggbb"},
- "objects": [{"id": "英文短 id", "name": "中文名", "type": 类型, "position": [x,y,z], "rotation_y": 度, "size": [宽,高,深], "color": "#rrggbb", "pose": 角色可选, "body": 角色可选}],
- "animations": [{"target": 物体 id, "keyframes": [{"t": 秒, "position": [x,y,z], "rotation_y": 度, "pose": 可选}]}],
- "lights": [{"name": "中文名", "type": "sun|point|spot", "color": "#rrggbb", "intensity": 数值, "position": [x,y,z], "target": [x,y,z]}],
- "cameras": [{"id": "英文短 id", "name": "中文机位名", "fov": 竖直视角(20~80), "keyframes": [{"t": 秒, "position": [x,y,z], "look_at": [x,y,z] 或物体 id}]}],
- "shots": [{"camera": 机位 id, "start": 秒, "end": 秒}]
-}
-type 取值：character（成年人，约 1.7 米）、child（小孩，约 1.15 米）、tree、house（size 决定体量，带坡屋顶）、tower、wall、car、bicycle、lamp（路灯）、bench、table、chair、bed、sofa、box、sphere、cylinder、cone、plane（贴地的平面区域，如道路、河流、广场、海面，高度填 0.02）、rock、bush、boat、horse、dog。
-角色的 body 取 male|female|boy|girl|hero_m|hero_f（男、女、少年、少女、健壮男、健壮女），按描述选。
-角色的 pose 取 stand|walk|run|sit|wave|point|talk|phone|arms_crossed|dance|fight|bow|nod|crouch|sleep|cheer|tired|angry|listen：站立、走、跑、坐、挥手、指向、说话、打电话、抱臂、跳舞、格斗、鞠躬、点头、蹲、躺睡、欢呼、疲惫、生气、倾听。
-规则：
-- 场景要丰富：地面至少 40×40 米；主体之外再摆 10 件以上环境物件（街道两侧成排的建筑、树、路灯、长椅、车辆等），道路、河流、海面用 plane。人物和物件的数量与描述一致，用颜色区分主次。
-- 朝向：rotation_y=0 面向 +z（面向镜头），180 背对镜头，90 面向 +x，-90 面向 -x。等待、对话、相遇的人物要面对面。走动的人物不要写 rotation_y，程序会让他朝行进方向。
-- 距离：人与人、人与机位之间至少 1 米。走向某人时，终点停在对方面前约 1 米，不要走到对方身上。
-- 人物移动写在 animations 的关键帧里（走约 1.2 米/秒，跑约 4 米/秒），第一帧 t=0；停下后要做的动作写在那一帧的 pose 上。原地不动但动作有变化的人物同样用 animations 写 pose。
-- 机位：每个机位至少 2 个关键帧。推＝沿视线靠近目标；拉＝远离；摇＝位置不动、look_at 从 A 转到 B；移＝平移；跟＝look_at 填人物 id，机位关键帧随人物移动；环绕＝以目标为圆心取 4 个以上关键帧；升降＝改变高度；过肩＝放在 A 身后偏一侧 0.4 米、肩高（成人 1.5 米，小孩 1.0 米），look_at 填 B。平视机位 y≈1.6。
-- look_at 写坐标时对准胸口高度（成人 y≈1.3，小孩 y≈0.9）。
-- 按时间设定天空和光：白天 sky #9ec9ea、白色高角度主光；黄昏 sky #e7a36b、暖橙主光 #ffb066、位置偏低（如 [20,6,-10]）拉出长影；夜晚 sky #1b2333、主光很弱、路灯用 point 光。
-- shots 覆盖 0 到 duration；没提到分镜时用一个机位一镜到底。
-- 灯光 1 到 4 盏，至少一盏 sun。",
-}
-`;
-
-exports[`asked prompts > 3D studio spec > new 1`] = `
-{
-  "images": [
-    "/a.png",
-  ],
-  "prompt": "two friends meet in a park
-
-画幅 16:9。时长按内容决定（一般 8 到 20 秒）。
-
-附带的 1 张图片是参考图：按图中的场景布局、人物站位、机位角度和氛围来搭建或调整。",
-  "system": "你负责 3D 动画预演（previs）的场景搭建。把用户的描述写成一份 JSON 场景说明，程序会据此搭出白模场景、灯光、角色动作和机位动画。
-坐标系：单位为米，Y 轴朝上，地面 y=0；x 向右，z 朝向观众（机位一般在 +z 一侧朝 -z 拍）。物体的 position 是其底面中心（y 一般为 0）。rotation_y 是绕竖直轴的角度（度），0 表示正面朝 +z。
-只输出 JSON，不要任何解释，结构如下：
-{
- "title": "简短的中文场景名",
- "duration": 秒数(5~60),
- "sky": "#rrggbb 天空/环境色",
- "ground": {"size": [宽, 深], "color": "#rrggbb"},
- "objects": [{"id": "英文短 id", "name": "中文名", "type": 类型, "position": [x,y,z], "rotation_y": 度, "size": [宽,高,深], "color": "#rrggbb", "pose": 角色可选, "body": 角色可选}],
- "animations": [{"target": 物体 id, "keyframes": [{"t": 秒, "position": [x,y,z], "rotation_y": 度, "pose": 可选}]}],
- "lights": [{"name": "中文名", "type": "sun|point|spot", "color": "#rrggbb", "intensity": 数值, "position": [x,y,z], "target": [x,y,z]}],
- "cameras": [{"id": "英文短 id", "name": "中文机位名", "fov": 竖直视角(20~80), "keyframes": [{"t": 秒, "position": [x,y,z], "look_at": [x,y,z] 或物体 id}]}],
- "shots": [{"camera": 机位 id, "start": 秒, "end": 秒}]
-}
-type 取值：character（成年人，约 1.7 米）、child（小孩，约 1.15 米）、tree、house（size 决定体量，带坡屋顶）、tower、wall、car、bicycle、lamp（路灯）、bench、table、chair、bed、sofa、box、sphere、cylinder、cone、plane（贴地的平面区域，如道路、河流、广场、海面，高度填 0.02）、rock、bush、boat、horse、dog。
-角色的 body 取 male|female|boy|girl|hero_m|hero_f（男、女、少年、少女、健壮男、健壮女），按描述选。
-角色的 pose 取 stand|walk|run|sit|wave|point|talk|phone|arms_crossed|dance|fight|bow|nod|crouch|sleep|cheer|tired|angry|listen：站立、走、跑、坐、挥手、指向、说话、打电话、抱臂、跳舞、格斗、鞠躬、点头、蹲、躺睡、欢呼、疲惫、生气、倾听。
-规则：
-- 场景要丰富：地面至少 40×40 米；主体之外再摆 10 件以上环境物件（街道两侧成排的建筑、树、路灯、长椅、车辆等），道路、河流、海面用 plane。人物和物件的数量与描述一致，用颜色区分主次。
-- 朝向：rotation_y=0 面向 +z（面向镜头），180 背对镜头，90 面向 +x，-90 面向 -x。等待、对话、相遇的人物要面对面。走动的人物不要写 rotation_y，程序会让他朝行进方向。
-- 距离：人与人、人与机位之间至少 1 米。走向某人时，终点停在对方面前约 1 米，不要走到对方身上。
-- 人物移动写在 animations 的关键帧里（走约 1.2 米/秒，跑约 4 米/秒），第一帧 t=0；停下后要做的动作写在那一帧的 pose 上。原地不动但动作有变化的人物同样用 animations 写 pose。
-- 机位：每个机位至少 2 个关键帧。推＝沿视线靠近目标；拉＝远离；摇＝位置不动、look_at 从 A 转到 B；移＝平移；跟＝look_at 填人物 id，机位关键帧随人物移动；环绕＝以目标为圆心取 4 个以上关键帧；升降＝改变高度；过肩＝放在 A 身后偏一侧 0.4 米、肩高（成人 1.5 米，小孩 1.0 米），look_at 填 B。平视机位 y≈1.6。
-- look_at 写坐标时对准胸口高度（成人 y≈1.3，小孩 y≈0.9）。
-- 按时间设定天空和光：白天 sky #9ec9ea、白色高角度主光；黄昏 sky #e7a36b、暖橙主光 #ffb066、位置偏低（如 [20,6,-10]）拉出长影；夜晚 sky #1b2333、主光很弱、路灯用 point 光。
-- shots 覆盖 0 到 duration；没提到分镜时用一个机位一镜到底。
-- 灯光 1 到 4 盏，至少一盏 sun。",
-}
-`;
+exports[`agent requests > smart edit voiceover > request 1`] = `"[Smart edit request for edit node edit1 "Cut". Inputs: narration: voice1 "Voice". Follow the skill playbook with these inputs, link the clips it makes into this edit node and write the final cut with edit_timeline. Aspect ratio 9:16, resolution 1080P. Target length about 45 seconds. Then focus the node and summarise the cut. Do not export unless the user asks.]"`;
 
 exports[`asked prompts > attachment > file 1`] = `
 {
@@ -276,7 +242,7 @@ exports[`asked prompts > sound name > ask 1`] = `
 `;
 
 exports[`asked prompts > video breakdown request > one shot 1`] = `
-"The attached contact sheet shows the 1 shots of a reference video in order, numbered with their time ranges:
+"The attached contact sheet shows the 1 shots of a reference video in order, numbered with their time ranges. A longer shot has three frames in time order, marked a, b and c: describe everything that happens across them, one action after the other.
 
 1: 0.0s-3.0s (3.0s)
 
@@ -286,7 +252,7 @@ Describe recurring characters and locations once in characters and scenes and re
 `;
 
 exports[`asked prompts > video breakdown request > two shots 1`] = `
-"The attached contact sheet shows the 2 shots of a reference video in order, numbered with their time ranges:
+"The attached contact sheet shows the 2 shots of a reference video in order, numbered with their time ranges. A longer shot has three frames in time order, marked a, b and c: describe everything that happens across them, one action after the other.
 
 1: 0.0s-2.4s (2.4s)
 2: 2.4s-6.0s (3.6s)
@@ -321,8 +287,8 @@ video_prompt describes the motion over the shot's duration: actions, camera move
 Write both in English. Return one entry for every input shot id."
 `;
 
-exports[`system prompts > director style tvc > system 1`] = `
-"你是一位擅长「ds.tvc.name」风格的影视导演，这种风格的要点是：ds.tvc.desc。请把用户写的视频提示词改写成按这种导演风格拍摄的版本：
+exports[`system prompts > director style noir > system 1`] = `
+"你是一位擅长「ds.noir.name」风格的影视导演，这种风格的要点是：ds.noir.desc。请把用户写的视频提示词改写成按这种导演风格拍摄的版本：
 - 用户提到的人物、事件，以及所有 @引用 和 {{...}} 占位符都要原样保留，不得改写或删除。
 - 结合风格要点写清楚景别、机位和运镜、镜头节奏、光线色调和声音设计；有多个动作时按时间先后写成连贯的镜头描述。
 - 用户用中文写就用中文输出，用英文写就用英文输出。只输出改写后的提示词本身，不加标题、解释或引号。"
@@ -330,7 +296,7 @@ exports[`system prompts > director style tvc > system 1`] = `
 
 exports[`system prompts > json only > system 1`] = `"只输出 JSON，不要任何解释或代码块。"`;
 
-exports[`system prompts > long video 4 x 60 > system 1`] = `"You are a film director planning one continuous long video of about 60 seconds from the user's idea. Split it into exactly 4 consecutive shots of 5 to 15 seconds that add up to about 60 seconds. Keep the same characters, look, setting logic and style in every shot and describe each one fully on its own, because every shot is generated separately from its own keyframe. For each shot write "image", a still description of its first frame (subject, pose, setting, composition, lighting, style), and "prompt", the motion of the shot (action, camera, sound). Keep any @mentions unchanged. Write in the language of the idea, and never put a double quote character inside a text; quote words with 「」 instead. Reply with a JSON array only: [{"image": "<first frame>", "prompt": "<shot>", "duration": <seconds>}]."`;
+exports[`system prompts > long video 4 x 60 > system 1`] = `"You are a film director planning one long video of about 60 seconds from the user's idea. Split it into exactly 4 consecutive parts of 5 to 15 seconds that add up to about 60 seconds. Mark each part "cut": true or false. "cut": false means the part goes on from the part before it in the same shot: the same place, the same people, the camera keeps rolling and nothing jumps, even if the action moves on; such a part opens on the last frames of the part before it, so prefer "cut": false whenever the story stays in one place and time. "cut": true means a real cut: a new place, a jump in time, or a new camera set-up that needs its own first frame. The first part is always "cut": true. Keep the same characters, look, setting logic and style in every part and describe each one fully on its own. For each part write "image", a still description of its first frame (subject, pose, setting, composition, lighting, style; only used when "cut" is true), and "prompt", what happens in the part (action, camera, sound) with its times counted from the start of that part. Keep any @mentions unchanged. Write in the language of the idea, and never put a double quote character inside a text; quote words with 「」 instead. Reply with a JSON array only: [{"cut": true, "image": "<first frame>", "prompt": "<part>", "duration": <seconds>}]."`;
 
 exports[`system prompts > ocr > system 1`] = `"List every piece of text visible in this image exactly as written, one text block per line, from top to bottom. Output only the text lines, nothing else. If there is no text, output nothing."`;
 

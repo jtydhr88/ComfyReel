@@ -1,0 +1,124 @@
+{
+  "AudioPitchMono": {
+    "input": {
+      "required": {
+        "audio": ["AUDIO"],
+        "n_steps": ["INT", { "default": 0, "min": -48, "max": 48 }],
+        "bins_per_octave": ["INT", { "default": 12, "min": 1, "max": 96 }],
+        "n_fft": ["INT", { "default": 1024, "min": 64, "max": 16384 }],
+        "win_length": ["INT", { "default": -1, "min": -1, "max": 16384 }],
+        "hop_length": ["INT", { "default": -1, "min": -1, "max": 16384 }]
+      }
+    },
+    "input_order": { "required": ["audio", "n_steps", "bins_per_octave", "n_fft", "win_length", "hop_length"] },
+    "output": ["AUDIO"],
+    "output_is_list": [false],
+    "output_name": ["AUDIO"],
+    "name": "AudioPitchMono",
+    "display_name": "Audio Pitch (Mono)",
+    "description": "",
+    "python_module": "custom_nodes.comfyui-audio-pitch",
+    "category": "audio",
+    "output_node": false
+  },
+  "SAMAudioPipelineLoader": {
+    "input": {
+      "required": {
+        "model_name": [["facebook/sam-audio-base", "facebook/sam-audio-large"]],
+        "attention_backend": [["pytorch", "sdpa", "flash"]]
+      }
+    },
+    "input_order": { "required": ["model_name", "attention_backend"] },
+    "output": ["SAM_AUDIO_PIPELINE"],
+    "output_is_list": [false],
+    "output_name": ["pipeline"],
+    "name": "SAMAudioPipelineLoader",
+    "display_name": "SAM Audio Pipeline Loader",
+    "description": "",
+    "python_module": "custom_nodes.ComfyUI-SAM-Audio",
+    "category": "audio/sam",
+    "output_node": false
+  },
+  "SAMAudioTextSeparator": {
+    "input": {
+      "required": {
+        "pipeline": ["SAM_AUDIO_PIPELINE"],
+        "audio": ["AUDIO"],
+        "description": ["STRING", { "default": "", "multiline": true }],
+        "predict_spans": ["BOOLEAN", { "default": false }],
+        "seed": ["INT", { "default": 0, "min": 0, "max": 18446744073709551615 }],
+        "inference_steps": ["INT", { "default": 32, "min": 1, "max": 256 }],
+        "chunk_duration": ["FLOAT", { "default": 10, "min": 1, "max": 60 }],
+        "chunk_overlap": ["FLOAT", { "default": 1, "min": 0, "max": 10 }]
+      }
+    },
+    "input_order": { "required": ["pipeline", "audio", "description", "predict_spans", "seed", "inference_steps", "chunk_duration", "chunk_overlap"] },
+    "output": ["AUDIO", "AUDIO"],
+    "output_is_list": [false, false],
+    "output_name": ["target", "residual"],
+    "name": "SAMAudioTextSeparator",
+    "display_name": "SAM Audio Text Separator",
+    "description": "",
+    "python_module": "custom_nodes.ComfyUI-SAM-Audio",
+    "category": "audio/sam",
+    "output_node": false
+  },
+  "ComfyReelUpscaleFrames": {
+    "input": {
+      "required": {
+        "upscale_model": ["UPSCALE_MODEL"],
+        "images": ["IMAGE"],
+        "width": ["INT", { "default": 1920, "min": 16, "max": 16384, "step": 2 }],
+        "height": ["INT", { "default": 1080, "min": 16, "max": 16384, "step": 2 }],
+        "per_batch": ["INT", { "default": 4, "min": 1, "max": 256 }]
+      }
+    },
+    "input_order": { "required": ["upscale_model", "images", "width", "height", "per_batch"] },
+    "output": ["IMAGE"],
+    "output_is_list": [false],
+    "output_name": ["IMAGE"],
+    "name": "ComfyReelUpscaleFrames",
+    "display_name": "ComfyReel Upscale Video Frames",
+    "description": "",
+    "python_module": "custom_nodes.ComfyReel",
+    "category": "ComfyReel",
+    "output_node": false
+  },
+  "ComfyReelLoudness": {
+    "input": {
+      "required": {
+        "audio": ["AUDIO"],
+        "target_db": ["FLOAT", { "default": -20.0, "min": -40.0, "max": -6.0, "step": 0.5 }],
+        "peak_db": ["FLOAT", { "default": -1.0, "min": -12.0, "max": 0.0, "step": 0.5 }]
+      }
+    },
+    "input_order": { "required": ["audio", "target_db", "peak_db"] },
+    "output": ["AUDIO"],
+    "output_is_list": [false],
+    "output_name": ["AUDIO"],
+    "name": "ComfyReelLoudness",
+    "display_name": "ComfyReel Loudness",
+    "description": "",
+    "python_module": "custom_nodes.ComfyReel",
+    "category": "ComfyReel",
+    "output_node": false
+  },
+  "ComfyReelSubtitleMerge": {
+    "input": {
+      "required": {
+        "spec": ["STRING", { "multiline": true }],
+        "filename_prefix": ["STRING", { "default": "comfyreel/nosub" }]
+      }
+    },
+    "input_order": { "required": ["spec", "filename_prefix"] },
+    "output": [],
+    "output_is_list": [],
+    "output_name": [],
+    "name": "ComfyReelSubtitleMerge",
+    "display_name": "ComfyReel Subtitle Merge",
+    "description": "",
+    "python_module": "custom_nodes.ComfyReel",
+    "category": "ComfyReel",
+    "output_node": true
+  }
+}

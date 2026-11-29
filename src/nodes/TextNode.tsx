@@ -1,16 +1,18 @@
-import { NodeToolbar, Position, type NodeProps } from '@xyflow/react'
+import type { NodeProps } from '@xyflow/react'
 import { useRef, useState } from 'react'
+import { TopToolbar } from '../canvas/ui/TopToolbar'
 
-import { groupNodes } from '../canvas/commands'
-import { derive, linkUpstream } from '../canvas/derive'
 import { t } from '../platform/i18n'
+import { selectedCount } from '../canvas/derived'
 import { BASE } from '../canvas/layout'
-import { upstream, useReel, type NodeOf } from '../canvas/store'
+import { useReel, type NodeOf } from '../canvas/store'
+import { describeImages, describeLinked, textToMusic, textToVideo } from './textActions'
 import { pickFiles } from '../ui/files'
 import { IconAudio, IconChevronRight, IconImage, IconText, IconVideo } from '../ui/icons'
 import { FormatBar, RichModal, RichText } from '../storyboard/ui/RichText'
 import { Failure, Running } from './JobStatus'
 import { NodeShell } from './NodeShell'
+import { ImportButton, TextTools } from './TextTools'
 
 function Versions({ node }: { node: NodeOf<'text'> }) {
   const patch = useReel((s) => s.patch)
@@ -35,19 +37,12 @@ export function TextNode(props: NodeProps<NodeOf<'text'>>) {
   const editor = useRef<HTMLDivElement>(null)
   const [writing, setWriting] = useState(false)
   const [expanded, setExpanded] = useState(false)
-  const alone = useReel((s) => s.nodes.filter((n) => n.selected).length === 1)
+  const alone = useReel((s) => selectedCount(s.nodes) === 1)
   const empty = !node.data.text && !writing && !node.data.job
 
-  const describeImage = async () => {
-    if (!linkUpstream(node, await pickFiles('image/*', false))) return
-    patch(node.id, { prompt: t('text.describePrompt') })
-    groupNodes([...upstream(node.id).map((n) => n.id), node.id], t('text.describe'))
-  }
-  const toVideo = () => groupNodes([node.id, derive(node, 'video', { prompt: t('sp.textToVideoPrompt') }, false)], t('text.toVideo'))
-  const toMusic = () => {
-    patch(node.id, { text: t('sp.textToMusicPrompt') })
-    groupNodes([node.id, derive(node, 'audio', { model: 'ace-step' }, false)], t('text.toMusic'))
-  }
+  const describeImage = async () => { if (!describeLinked(node.id)) describeImages(node.id, await pickFiles('image/*', false)) }
+  const toVideo = () => textToVideo(node.id)
+  const toMusic = () => textToMusic(node.id)
 
   return (
     <NodeShell node={node} width={BASE} height={BASE}>
@@ -62,14 +57,19 @@ export function TextNode(props: NodeProps<NodeOf<'text'>>) {
           <button className="cr-empty-action nodrag" onClick={toVideo}><IconVideo size={16} />{t('text.toVideo')}</button>
           <button className="cr-empty-action nodrag" onClick={() => void describeImage()}><IconImage size={16} />{t('text.describe')}</button>
           <button className="cr-empty-action nodrag" onClick={toMusic}><IconAudio size={16} />{t('text.toMusic')}</button>
+          <ImportButton node={node} className="cr-empty-action" />
         </div>
       )}
       {(node.data.versions?.length ?? 0) > 1 && !node.data.job && <Versions node={node} />}
-      {node.data.job && <Running node={node} />}
+      <Running node={node} />
       <Failure node={node} covered={!empty} />
-      <NodeToolbar position={Position.Top} offset={40} isVisible={!!props.selected && alone && !node.data.job} className="cr-nt nodrag nowheel">
-        <FormatBar node={node} editor={editor} onExpand={() => setExpanded(true)} />
-      </NodeToolbar>
+      {/* mounted only while shown: a hidden NodeToolbar still re-renders on every pan / zoom frame */}
+      {!!props.selected && alone && !node.data.job && (
+        <TopToolbar offset={40} isVisible className="cr-nt nodrag nowheel">
+          <FormatBar node={node} editor={editor} onExpand={() => setExpanded(true)} />
+          <TextTools node={node} />
+        </TopToolbar>
+      )}
       {expanded && <RichModal node={node} onClose={() => setExpanded(false)} />}
     </NodeShell>
   )

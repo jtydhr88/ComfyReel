@@ -7,6 +7,7 @@ import { optimizePrompt } from '../../platform/llm'
 import { nodeById, useReel, type ReelNode } from '../../canvas/store'
 import { IconClose, IconCopy, IconWand } from '../../ui/icons'
 import { toast } from '../../ui/Toast'
+import { toastLlmError } from '../../ui/agentSettings'
 import '../../styles/canvas.css'
 
 interface State { loading: boolean; result: string; unviewed: boolean; open: boolean; run: number }
@@ -37,7 +38,7 @@ async function optimize(id: string): Promise<boolean> {
   } catch (e) {
     if (stateOf(id).run !== run) return false
     update(id, { loading: false })
-    toast(e instanceof Error && e.message ? e.message : t('parity.optimize.failed'), true)
+    toastLlmError(e, t('parity.optimize.failed'))
     return false
   }
 }

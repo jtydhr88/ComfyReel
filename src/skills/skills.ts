@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 
-import { api, deleteUserFile, readUserJson, writeUserJson } from '../platform/comfy/api'
+import { call, send } from '../platform/comfy/api'
+import { readPref, writePref } from '../platform/comfy/userStore'
 import { lang } from '../platform/i18n'
 import { shortId } from '../platform/id'
 
@@ -8,7 +9,7 @@ export interface SkillFile { path: string; content: string }
 export interface Skill { ref: string; id: string; builtin: boolean; folder: boolean; meta: Record<string, string>; body: string; files: SkillFile[] }
 
 export const PRIMARY = 'SKILL.md'
-export const LIMITS = { name: 24, description: 30, content: 20000, use_scenario: 200, how_to_use: 200, output: 200 }
+export const LIMITS = { name: 24, description: 200, content: 20000, use_scenario: 200, how_to_use: 200, output: 200 }
 export const MAX_FILES = 50
 export const MAX_BYTES = 1048576
 export const TYPES = ['image', 'video', 'audio', 'text'] as const
@@ -17,8 +18,8 @@ export const CATEGORIES = ['film', 'ads', 'drama', 'anime', 'mv', 'social', 'gen
 
 export interface SkillForm { name: string; description: string; use_scenario: string; how_to_use: string; output: string; type: SkillType }
 
-const DIR = 'comfyreel/skills'
-const FAVORITES = 'comfyreel/skill-favorites.json'
+const SKILLS = '/comfyreel/skills'
+const FAVORITES = 'skill-favorites'
 const FILES = import.meta.glob<string>('../../skills/*.md', { eager: true, query: '?raw', import: 'default' })
 
 const unescape = (v: string) => v.replace(/\\(\\|n)/g, (_, c) => (c === 'n' ? '\n' : '\\'))
@@ -80,36 +81,23 @@ const allSkills = () => [...BUILTIN, ...useSkills.getState().mine]
 
 export const findSkill = (ref: string) => allSkills().find((s) => s.ref === ref)
 
-const userFile = (path: string) => `/userdata/${encodeURIComponent(`${DIR}/${path}`)}`
-
-async function readText(path: string) {
-  return (await api(userFile(path), { cache: 'no-store' })).text()
-}
+interface StoredSkill { id: string; folder: boolean; files: Record<string, string> }
 
 export async function loadSkills() {
-  const res = await api(`/userdata?dir=${encodeURIComponent(DIR)}&recurse=true`, { cache: 'no-store' })
-  const paths: string[] = res.ok ? (await res.json()).filter((p: string) => p.endsWith('.md')) : []
-  const texts = new Map(await Promise.all(paths.map(async (p) => [p, await readText(p)] as const)))
-  const mine: Skill[] = []
-  for (const [path, text] of texts) {
-    const parts = path.split('/')
-    if (parts.length === 1) {
-      const id = path.slice(0, -3)
-      if (!texts.has(`${id}/${PRIMARY}`)) mine.push({ ref: `user:${id}`, id, builtin: false, folder: false, files: [], ...parseSkill(text) })
-    } else if (parts.length === 2 && parts[1] === PRIMARY) {
-      const id = parts[0]
-      const files = [...texts].filter(([p]) => p.startsWith(`${id}/`) && p !== path).map(([p, content]) => ({ path: p.slice(id.length + 1), content }))
-      mine.push({ ref: `user:${id}`, id, builtin: false, folder: true, files, ...parseSkill(text) })
-    }
-  }
-  useSkills.setState({ mine, favorites: await readUserJson<string[]>(FAVORITES, []) })
+  const stored = (await call<{ skills: StoredSkill[] }>(SKILLS))?.skills ?? []
+  const mine = stored.map(({ id, folder, files }): Skill => ({
+    ref: `user:${id}`, id, builtin: false, folder,
+    files: folder ? Object.entries(files).filter(([path]) => path !== PRIMARY).map(([path, content]) => ({ path, content })) : [],
+    ...parseSkill(files[PRIMARY] ?? ''),
+  }))
+  useSkills.setState({ mine, favorites: await readPref<string[]>(FAVORITES, []) })
 }
 
 export async function toggleSkillFavorite(ref: string) {
   const { favorites } = useSkills.getState()
   const next = favorites.includes(ref) ? favorites.filter((r) => r !== ref) : [...favorites, ref]
   useSkills.setState({ favorites: next })
-  await writeUserJson(FAVORITES, next)
+  await writePref(FAVORITES, next)
 }
 
 export const ROLE = 'director-role'
@@ -117,19 +105,23 @@ export const ROLE = 'director-role'
 export const isRole = (s: Skill) => s.meta.kind === ROLE
 export const isHidden = (s: Skill) => !!s.meta.kind
 
-function newKey(name: string) {
-  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
-  return slug && !useSkills.getState().mine.some((s) => s.id === slug) ? slug : shortId()
+/** A readable slash-command id from the skill's name (letters of any script), numbered when taken. */
+export function newKey(name: string) {
+  const slug = name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40)
+  if (!slug) return shortId()
+  const taken = new Set(useSkills.getState().mine.map((s) => s.id))
+  for (let i = 1; ; i++) if (!taken.has(i === 1 ? slug : `${slug}-${i}`)) return i === 1 ? slug : `${slug}-${i}`
 }
 
-async function write(path: string, text: string) {
-  const res = await api(`${userFile(path)}?overwrite=true&full_info=false`, { method: 'POST', body: text })
-  if (!res.ok) throw new Error(`save skill failed: ${res.status}`)
+async function store(id: string, folder: boolean, files: Record<string, string>) {
+  await call(`${SKILLS}/${encodeURIComponent(id)}`, send('PUT', { folder, files }))
 }
 
 export async function saveSkill(id: string | null, name: string, description: string, body: string, kind = ''): Promise<string> {
   const key = id ?? newKey(name)
-  await write(`${key}.md`, skillText({ name, description, kind }, body))
+  const prev = id ? useSkills.getState().mine.find((s) => s.id === id) : undefined
+  const extra = prev?.folder ? Object.fromEntries(prev.files.map((f) => [f.path, f.content])) : {}
+  await store(key, !!prev?.folder, { [PRIMARY]: skillText({ name, description, kind }, body), ...extra })
   await loadSkills()
   return `user:${key}`
 }
@@ -137,17 +129,13 @@ export async function saveSkill(id: string | null, name: string, description: st
 export async function saveSkillFolder(id: string | null, form: SkillForm, files: SkillFile[]): Promise<string> {
   const key = id ?? newKey(form.name)
   const prev = id ? useSkills.getState().mine.find((s) => s.id === id) : undefined
-  for (const f of files) await write(`${key}/${f.path}`, f.path === PRIMARY ? skillText({ ...prev?.meta, ...form }, f.content) : f.content)
-  if (prev && !prev.folder) await deleteUserFile(`${DIR}/${key}.md`)
-  for (const f of prev?.files ?? []) if (!files.some((x) => x.path === f.path)) await deleteUserFile(`${DIR}/${key}/${f.path}`)
+  await store(key, true, Object.fromEntries(files.map((f) => [f.path, f.path === PRIMARY ? skillText({ ...prev?.meta, ...form }, f.content) : f.content])))
   await loadSkills()
   return `user:${key}`
 }
 
 export async function deleteSkill(id: string) {
-  const skill = useSkills.getState().mine.find((s) => s.id === id)
-  const paths = skill?.folder ? skillFiles(skill).map((f) => `${id}/${f.path}`) : [`${id}.md`]
-  for (const p of paths) await deleteUserFile(`${DIR}/${p}`)
+  await call(`${SKILLS}/${encodeURIComponent(id)}`, { method: 'DELETE' })
   if (useSkills.getState().picked === `user:${id}`) useSkills.setState({ picked: null })
   if (useSkills.getState().favorites.includes(`user:${id}`)) await toggleSkillFavorite(`user:${id}`)
   await loadSkills()

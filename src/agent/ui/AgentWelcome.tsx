@@ -3,7 +3,7 @@ import { options, PRESETS, useAgentMode, type Mode } from '../modes'
 import { usePrefs } from '../prefs'
 import { t } from '../../platform/i18n'
 import { pickLocal } from './AgentComposer'
-import { IconFilm, IconScript, IconWand } from '../../ui/icons'
+import { IconAgent, IconFilm, IconScript, IconWand } from '../../ui/icons'
 import { IconArrowRight, IconCanvas, IconQuill } from './directorIcons'
 import { RolePicker } from './DirectorRoles'
 import '../../styles/agent.css'
@@ -15,16 +15,15 @@ const prefill = (text: string, mode?: Mode) => {
 }
 
 const SCENARIOS: [string, Mode, typeof IconFilm][] = [
-  ['oneClickDrama', 'omni', IconFilm],
-  ['oneClickFilm', 'omni', IconFilm],
-  ['workflow', 'omni', IconCanvas],
-  ['dramaScript', 'original', IconScript],
-  ['filmScript', 'original', IconScript],
-  ['novelDrama', 'adapt', IconQuill],
-  ['camera', 'directing', IconWand],
-  ['mv', 'omni', IconFilm],
-  ['ad', 'omni', IconFilm],
-  ['grid', 'omni', IconCanvas],
+  ['teaser', 'omni', IconFilm],
+  ['castBible', 'omni', IconCanvas],
+  ['pilot', 'original', IconScript],
+  ['oneRoom', 'original', IconScript],
+  ['chapter', 'adapt', IconQuill],
+  ['coverage', 'directing', IconWand],
+  ['spot', 'omni', IconFilm],
+  ['songVisuals', 'omni', IconFilm],
+  ['review', 'directing', IconWand],
 ]
 
 const TAGS: Record<Mode, string> = { omni: 'director.mode.omni', original: 'director.mode.script', adapt: 'director.mode.script', directing: 'director.mode.directing' }
@@ -55,9 +54,11 @@ export function Welcome() {
         <IconQuill size={36} />
         <h3>{t('director.hotWelcome')}</h3>
         <div className="cr-hot-grid">
-          {options('presets').map((name, i) => (
-            <button key={name} onClick={() => { prefill(t('director.hotPrefill', name)); useAgentMode.setState({ setterOpen: { ...PRESETS[i] } }) }}><i>#{i + 1}</i>{name}</button>
-          ))}
+          {options('presets').map((name, i) => {
+            const logline = options('loglines')[i]
+            const pick = () => { prefill(t('director.hotPrefill', name, logline)); useAgentMode.setState({ setterOpen: { ...PRESETS[i] } }) }
+            return <button key={name} title={logline} onClick={pick}><i>#{i + 1}</i>{name}</button>
+          })}
         </div>
       </div>
     )
@@ -67,21 +68,21 @@ export function Welcome() {
       <div className="cr-agent-empty cr-directing-empty">
         <RolePicker />
         <div className="cr-role-starters">
-          <button onClick={() => prefill(t('director.start.shotsPrompt'))}><IconFilm size={16} />{t('director.start.shots')}</button>
-          <button onClick={() => prefill(t('director.start.storyboardPrompt'))}><IconScript size={16} />{t('director.start.storyboard')}</button>
+          <button onClick={() => prefill(t('director.start.blockingPrompt'))}><IconScript size={16} />{t('director.start.blocking')}</button>
+          <button onClick={() => prefill(t('director.start.continuityPrompt'))}><IconFilm size={16} />{t('director.start.continuity')}</button>
         </div>
       </div>
     )
   }
   const starters: [typeof IconCanvas, string, () => void][] = [
-    [IconCanvas, 'director.start.canvas', () => prefill(t('director.start.canvasPrompt'), 'omni')],
-    [IconScript, 'director.start.original', () => useAgentMode.setState({ mode: 'original' })],
-    [IconQuill, 'director.start.adapt', () => { useAgentMode.setState({ mode: 'adapt' }); pickLocal() }],
-    [IconWand, 'director.start.optimize', () => prefill(t('director.start.optimizePrompt'), 'omni')],
+    [IconCanvas, 'director.start.readCanvas', () => prefill(t('director.start.readCanvasPrompt'), 'omni')],
+    [IconScript, 'director.start.fromSettings', () => useAgentMode.setState({ mode: 'original' })],
+    [IconQuill, 'director.start.fromStory', () => { useAgentMode.setState({ mode: 'adapt' }); pickLocal() }],
+    [IconWand, 'director.start.breakdown', () => prefill(t('director.start.breakdownPrompt'), 'omni')],
   ]
   return (
     <div className="cr-agent-empty">
-      <div className="cr-agent-orb" />
+      <div className="cr-agent-orb"><IconAgent /></div>
       <h3>{t('director.welcome')}</h3>
       <div className="cr-starters">
         {starters.map(([Icon, key, act]) => <button key={key} onClick={act}><Icon size={16} /><span>{t(key)}</span><IconArrowRight /></button>)}

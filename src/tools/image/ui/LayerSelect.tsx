@@ -3,7 +3,7 @@ import { create } from 'zustand'
 
 import { derive } from '../../../canvas/derive'
 import { t } from '../../../platform/i18n'
-import { splitPrompt } from '../layers'
+import { splitPrompt } from '../layerSplit'
 import type { ReelNode } from '../../../canvas/store'
 import { IconList } from './maskIcons'
 import { useTool, useUndoKeys } from '../../mode'

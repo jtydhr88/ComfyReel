@@ -11,9 +11,11 @@ import { VOICES } from '../../generation/models'
 import { completeViews } from '../subjectViews'
 import { ask } from '../../ui/ask'
 import { pickFiles } from '../../ui/files'
-import { IconClose, IconHistory, IconSpark, IconUpload, IconVideo } from '../../ui/icons'
+import { IconClose, IconHistory, IconSliders, IconSpark, IconUpload, IconVideo } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 import { toast } from '../../ui/Toast'
+import { ErrorNotice } from '../../ui/AgentSettingsLink'
+import { useEscape } from '../../ui/escape'
 import { SmartViews } from './SmartViews'
 import '../../styles/library.css'
 import '../../styles/script.css'
@@ -61,9 +63,9 @@ export function SubjectDialog({ subject, onClose }: { subject?: Subject; onClose
   const [kind, setKind] = useState<SubjectKind>(subject?.kind ?? 'none')
   const [voice, setVoice] = useState(subject?.voice ?? '')
   const [describing, setDescribing] = useState(false)
-  const [views, setViews] = useState<Promise<string[]> | null>(null)
+  const [views, setViews] = useState<Promise<string[]> | null | 'setup'>(null)
   const [saving, setSaving] = useState(false)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState<string | Error>('')
   const dirty = useRef(false)
   useEffect(() => { void loadVoices() }, [])
   const touch = <T,>(set: (v: T) => void) => (v: T) => { dirty.current = true; set(v) }
@@ -90,13 +92,14 @@ export function SubjectDialog({ subject, onClose }: { subject?: Subject; onClose
     try {
       touch(setDescription)((await askLlm(DESCRIBE, 'You describe reference images precisely.', images)).trim().slice(0, DESC_MAX))
     } catch (e) {
-      setNotice((e as Error).message)
+      setNotice(e as Error)
     }
     setDescribing(false)
   }
   const close = async () => {
     if (!dirty.current || await ask({ title: t('subj.exitTitle'), message: t('subj.exitHint'), confirm: t('subj.exit') })) onClose()
   }
+  useEscape(() => void close())
   const save = async () => {
     setSaving(true)
     try {
@@ -139,9 +142,15 @@ export function SubjectDialog({ subject, onClose }: { subject?: Subject; onClose
                 )}
               </div>
               {images.length > 0 && images.length < MAX_IMAGES && !views && (
-                <button className="cr-subj-smart" onClick={() => setViews(completeViews(images[0]))}><IconSpark size={14} />{t('subj.smartComplete')}</button>
+                <div className="cr-subj-smart-row">
+                  <button className="cr-subj-smart" onClick={() => setViews(completeViews(images[0]))}><IconSpark size={14} />{t('subj.smartComplete')}</button>
+                  <button className="cr-subj-smart" title={t('subj.viewsSetup')} onClick={() => setViews('setup')}><IconSliders size={14} /></button>
+                </div>
               )}
-              {views && <SmartViews main={images[0]} room={MAX_IMAGES - images.length} start={views} onPick={(list) => { addImages(list); setViews(null) }} onClose={() => setViews(null)} />}
+              {views && (
+                <SmartViews main={images[0]} room={MAX_IMAGES - images.length} start={views === 'setup' ? null : views}
+                  onPick={(list) => { addImages(list); setViews(null) }} onClose={() => setViews(null)} />
+              )}
             </section>
           )}
           {!images.length && !video && <div className="cr-subj-or"><span>{t('subj.or')}</span></div>}
@@ -188,7 +197,7 @@ export function SubjectDialog({ subject, onClose }: { subject?: Subject; onClose
           </label>
         </div>
         <footer className="cr-subj-foot">
-          {notice && <span className="cr-subj-error">{notice}</span>}
+          {notice && <ErrorNotice error={notice} className="cr-subj-error" />}
           <span className="cr-gen-fill" />
           <button onClick={() => void close()}>{t('ask.cancel')}</button>
           <button className="is-primary" disabled={!ready} onClick={() => void save()}>{t(saving ? 'subj.saving' : subject ? 'subj.update' : 'subj.create')}</button>

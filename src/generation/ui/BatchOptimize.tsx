@@ -8,6 +8,7 @@ import { OPTIMIZE_SYSTEM } from '../../platform/llm'
 import type { ReelNode } from '../../canvas/store'
 import { ROLES, systemFor } from './DirectorStyle'
 import { IconCheck, IconClose, IconCopy, IconSpark } from '../../ui/icons'
+import { ErrorNotice } from '../../ui/AgentSettingsLink'
 import '../../styles/generation.css'
 
 function Item({ d, applied, error, onApply, onRestore }: { d: Draft; applied: boolean; error?: string; onApply: () => void; onRestore: () => void }) {
@@ -38,7 +39,7 @@ function Dialog({ nodes, onClose }: { nodes: ReelNode[]; onClose: () => void }) 
   const [drafts, setDrafts] = useState<Draft[] | null>(null)
   const [applied, setApplied] = useState<string[]>([])
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [failed, setFailed] = useState('')
+  const [failed, setFailed] = useState<string | Error>('')
   const generate = async () => {
     setBusy(true)
     setFailed('')
@@ -47,7 +48,7 @@ function Dialog({ nodes, onClose }: { nodes: ReelNode[]; onClose: () => void }) 
       setApplied([])
       setErrors({})
     } catch (e) {
-      setFailed(`${t('bo.failed')}: ${e instanceof Error ? e.message : String(e)}`)
+      setFailed(e instanceof Error ? e : String(e))
     }
     setBusy(false)
   }
@@ -83,7 +84,7 @@ function Dialog({ nodes, onClose }: { nodes: ReelNode[]; onClose: () => void }) 
             </div>
           </div>
         )}
-        {failed && <div className="cr-bo-error">{failed}</div>}
+        {failed && <div className="cr-bo-error"><ErrorNotice error={failed} prefix={`${t('bo.failed')}: `} /></div>}
         <footer>
           {drafts && <button className="cr-bo-ghost" disabled={busy} onClick={() => void generate()}>{t('ds.again')}</button>}
           <span className="cr-gen-fill" />

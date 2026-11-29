@@ -5,6 +5,8 @@ import { t } from '../../platform/i18n'
 import { ATTR_KEYS, matchesAttrs, type Attrs } from '../characterAttrs'
 import { running, useCreation } from '../../charstudio/create'
 import { loadSubjects, removeSubject, stateImage, useLibrary, type Slot, type Subject } from '../library'
+import { copyToLibrary, isBuiltin, loadCast, useCast } from '../builtinCast'
+import { toast } from '../../ui/Toast'
 import { confirmDelete } from '../../ui/ask'
 import { ErrorBoundary } from '../../ui/ErrorBoundary'
 import { IconListView } from '../../ui/assetIcons'
@@ -39,6 +41,7 @@ const CreateButton = ({ primary, onCreate }: { primary: boolean; onCreate: () =>
 
 export function CharacterLibrary({ onPick, onClose }: { onPick?: (s: Subject) => void; onClose?: () => void }) {
   const subjects = useLibrary((s) => s.subjects)
+  const cast = useCast((s) => s.cast)
   const rf = useReactFlow()
   const [mode, setMode] = useState<Mode>('carousel')
   const [query, setQuery] = useState('')
@@ -56,12 +59,15 @@ export function CharacterLibrary({ onPick, onClose }: { onPick?: (s: Subject) =>
   const onCreate = useRef(false)
   onCreate.current = creating
   const close = onClose ?? (() => useUi.setState({ panel: null }))
-  useEffect(() => { void loadSubjects() }, [])
+  useEffect(() => { void loadSubjects(); void loadCast() }, [])
   useEscape(() => (viewing ? setViewing(false) : editing ? setEditing(null) : creating ? setCreating(false) : close()))
   const q = query.trim().toLowerCase()
-  const list = subjects.filter((s) => s.kind === 'character' && matchesAttrs(s.attrs, filter) && (!q || s.name.toLowerCase().includes(q) || s.description.toLowerCase().includes(q)))
-  const current = list.find((s) => s.id === picked) ?? null
-  const slides = [null, ...list]
+  const shown = (s: Subject) => s.kind === 'character' && matchesAttrs(s.attrs, filter) && (!q || s.name.toLowerCase().includes(q) || s.description.toLowerCase().includes(q))
+  const list = subjects.filter(shown)
+  const builtins = cast.filter(shown)
+  const current = [...list, ...builtins].find((s) => s.id === picked) ?? null
+  const readOnly = !!current && isBuiltin(current.id)
+  const slides = [null, ...list, ...builtins]
   const index = current ? slides.indexOf(current) : 0
   useEffect(() => { track.current?.children[index]?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }) }, [index, mode])
   useEffect(() => { setState(current?.defaultState ?? null); setViewing(false) }, [picked])
@@ -83,6 +89,10 @@ export function CharacterLibrary({ onPick, onClose }: { onPick?: (s: Subject) =>
     if (!(await confirmDelete(s.name))) return
     setPicked(null)
     await removeSubject(s.id)
+  }
+  const copy = async (s: Subject) => {
+    setPicked(await copyToLibrary(s))
+    toast(t('cast.copied'))
   }
   const selected = list.filter((s) => chosen.includes(s.id))
   const toggleMulti = () => {
@@ -190,12 +200,25 @@ export function CharacterLibrary({ onPick, onClose }: { onPick?: (s: Subject) =>
                       </button>
                     ))}
                   </div>
+                  {!multi && builtins.length > 0 && (
+                    <>
+                      <h5 className="cr-chars-section">{t('cast.title')}</h5>
+                      <div className="cr-chars-grid">
+                        {builtins.map((s) => (
+                          <button key={s.id} className={`cr-chars-card${isOn(s) ? ' is-active' : ''}`} title={s.description} onClick={() => choose(s)} onDoubleClick={() => add(s, null)}>
+                            <img src={s.image} loading="lazy" />
+                            <span>{s.name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </>
               )}
               {mode === 'list' && (
                 <div className="cr-chars-list">
-                  {list.length === 0 && <div className="cr-side-empty">{t('chars.empty')}</div>}
-                  {list.map((s) => (
+                  {list.length + builtins.length === 0 && <div className="cr-side-empty">{t('chars.empty')}</div>}
+                  {[...list, ...(multi ? [] : builtins)].map((s) => (
                     <button key={s.id} className={`cr-chars-row${isOn(s) ? ' is-active' : ''}`} onClick={() => choose(s)} onDoubleClick={() => !multi && add(s, s.defaultState ?? null)}>
                       {check(s)}
                       <img src={s.image} loading="lazy" />
@@ -204,9 +227,9 @@ export function CharacterLibrary({ onPick, onClose }: { onPick?: (s: Subject) =>
                   ))}
                 </div>
               )}
-              {viewing && current && <RoleAssets subject={current} onClose={() => setViewing(false)} />}
+              {viewing && current && <RoleAssets subject={current} readOnly={readOnly} onClose={() => setViewing(false)} />}
             </div>
-            {current && (
+            {current && !readOnly && (
               <div className="cr-chars-states">
                 {[null, ...(current.states ?? [])].map((x) => (
                   <button key={x?.id ?? 'default'} className={(x?.id ?? null) === state ? 'is-active' : ''} title={x?.name ?? t('cs.state.default')} onClick={() => setState(x?.id ?? null)}>
@@ -223,6 +246,16 @@ export function CharacterLibrary({ onPick, onClose }: { onPick?: (s: Subject) =>
                   <span className="cr-gen-fill" />
                   <button className="cr-chars-ghost" disabled={!selected.length} onClick={() => void removeChosen()}><IconTrash size={14} />{t('shell.delete')}</button>
                   <button className="cr-chars-primary" disabled={!selected.length} onClick={addChosen}>{t('chars.addToCanvas')}</button>
+                </>
+              ) : current && readOnly ? (
+                <>
+                  <CreateButton primary={false} onCreate={() => setCreating(true)} />
+                  <span className="cr-gen-fill" />
+                  <span className="cr-chars-count" title={t('cast.readOnly')}>{t('cast.title')}</span>
+                  <button className="cr-chars-ghost" onClick={() => setViewing(!viewing)}>{t('p3s.viewAssets')}</button>
+                  <button className="cr-chars-ghost" onClick={() => add(current, null)}>{t(onPick ? 'chars.useAsRef' : 'chars.addToCanvas')}</button>
+                  <button className="cr-chars-primary" title={t('cast.readOnly')} onClick={() => void copy(current)}>{t('cast.copy')}</button>
+                  <span className="cr-gen-fill" />
                 </>
               ) : current ? (
                 <>

@@ -6,7 +6,8 @@ import pytest
 
 from conftest import SENT, wait_bot_done, write_settings
 
-from ComfyReel.api import bot_asks, chat_store
+from ComfyReel.api import chat_store
+from ComfyReel.bot import bot_asks
 from ComfyReel.api.bot import reap_stale_messages
 from ComfyReel.api.bot_turns import ACTIVE_TURNS, begin_turn
 from ComfyReel.bot.providers import BotEvent
@@ -64,18 +65,27 @@ async def test_send_streams_blocks_and_titles_the_chat(bot_client, fake_provider
     assert any(event == "comfyreel-bot" and data["event"] == "turn_done" for event, data in SENT)
 
 
-async def test_messages_queue_while_busy_and_stop_drops_the_queue(bot_client, fake_provider):
+async def test_messages_queue_while_busy_and_a_stop_keeps_the_queue(bot_client, fake_provider):
     fake_provider.gate = asyncio.Event()
     chat = await _chat(bot_client)
-    await bot_client.post(f"/comfyreel/bot/chats/{chat['id']}/send", json={"text": "one"})
-    second = await (await bot_client.post(f"/comfyreel/bot/chats/{chat['id']}/send", json={"text": "two"})).json()
+    url = f"/comfyreel/bot/chats/{chat['id']}"
+    await bot_client.post(f"{url}/send", json={"text": "one"})
+    second = await (await bot_client.post(f"{url}/send", json={"text": "two"})).json()
     assert second["queued"] is True
     await asyncio.sleep(0.15)
-    assert (await bot_client.post(f"/comfyreel/bot/chats/{chat['id']}/stop")).status == 200
+    assert (await bot_client.post(f"{url}/stop")).status == 200
     fake_provider.gate = None
     data = await wait_bot_done(bot_client, chat["id"])
-    assert [(m["role"], m["status"]) for m in data["messages"]] == [("user", "done"), ("assistant", "aborted")]
-    assert ("comfyreel-bot", {"event": "messages_deleted", "chat_id": chat["id"], "message_ids": [second["user_message"]["id"]]}) in SENT
+    queued_id = second["user_message"]["id"]
+    assert [(m["role"], m["status"]) for m in data["messages"]] == [
+        ("user", "done"), ("assistant", "stopped"), ("user", "queued")]
+    assert ("comfyreel-bot", {"event": "queue_held", "chat_id": chat["id"], "message_ids": [queued_id]}) in SENT
+    assert not any(d.get("event") == "messages_deleted" for e, d in SENT if e == "comfyreel-bot")
+    assert fake_provider.last_turn.user_text == "one"
+    assert (await bot_client.post(f"{url}/queue/{queued_id}/send")).status == 200
+    data = await wait_bot_done(bot_client, chat["id"])
+    assert [m["status"] for m in data["messages"]] == ["done", "stopped", "done", "done"]
+    assert fake_provider.last_turn.user_text == "two"
 
 
 async def test_a_queued_message_can_be_dropped_or_sent_now(bot_client, fake_provider):
@@ -91,7 +101,7 @@ async def test_a_queued_message_can_be_dropped_or_sent_now(bot_client, fake_prov
     assert (await bot_client.post(f"{url}/queue/{three['id']}/send")).status == 200
     data = await wait_bot_done(bot_client, chat["id"])
     assert [(m["role"], m["status"]) for m in data["messages"]] == [
-        ("user", "done"), ("assistant", "aborted"), ("user", "done"), ("assistant", "done")]
+        ("user", "done"), ("assistant", "stopped"), ("user", "done"), ("assistant", "done")]
     assert fake_provider.last_turn.user_text == "three"
 
 
@@ -144,7 +154,7 @@ async def test_question_form_round_trip(bot_client, fake_provider):
     spec = bot_asks.validate_spec({"prompt": "shoot plan", "questions": [
         {"id": "style", "prompt": "style?", "options": [{"id": "a", "label": "Anime"}, {"id": "r", "label": "Real"}], "required": True},
         {"prompt": "props?", "options": [{"id": "x", "label": "X"}, {"id": "y", "label": "Y"}], "max_selections": 2},
-        {"prompt": "anything else?", "allow_other": True}]})
+        {"prompt": "anything else?", "allow_other": True}]}, multi=True)
     assert [q["id"] for q in spec["questions"]] == ["style", "q2", "q3"]
     ask = bot_asks.create_ask(chat["id"], "m", spec)
     url = f"/comfyreel/bot/chats/{chat['id']}/asks/{ask.id}/answer"
@@ -158,10 +168,10 @@ async def test_question_form_round_trip(bot_client, fake_provider):
 
 def test_question_specs_reject_empty_questions():
     with pytest.raises(ValueError):
-        bot_asks.validate_spec({"questions": [{"prompt": "nothing to pick"}]})
+        bot_asks.validate_spec({"questions": [{"prompt": "nothing to pick"}]}, multi=True)
     with pytest.raises(ValueError):
-        bot_asks.validate_spec({"questions": [{"id": "a", "prompt": "x", "allow_other": True}, {"id": "a", "prompt": "y", "allow_other": True}]})
-    assert bot_asks.validate_spec({"prompt": "name?", "allow_other": True})["min_selections"] == 0
+        bot_asks.validate_spec({"questions": [{"id": "a", "prompt": "x", "allow_other": True}, {"id": "a", "prompt": "y", "allow_other": True}]}, multi=True)
+    assert bot_asks.validate_spec({"prompt": "name?", "allow_other": True}, multi=True)["min_selections"] == 0
 
 
 async def test_log_and_patch_message(bot_client, fake_provider):
@@ -194,7 +204,9 @@ async def test_refs_need_an_attachment_capable_provider(bot_client, fake_provide
     resp = await bot_client.post(f"/comfyreel/bot/chats/{chat['id']}/send",
                                  json={"text": "x", "refs": [{"id": "shape:a", "src": "/api/view?filename=a.png"}]})
     assert resp.status == 400
-    assert "cannot take images" in (await resp.json())["error"]
+    body = await resp.json()
+    assert "cannot take images" in body["error"]
+    assert body["code"] == "agent_no_images" and body["params"] == {"agent": "Fake"}
 
 
 async def test_audio_refs_do_not_need_image_input(bot_client, fake_provider, monkeypatch, fresh_user_dir):

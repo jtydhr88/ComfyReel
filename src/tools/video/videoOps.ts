@@ -7,7 +7,6 @@ import { snap } from '../../platform/snap'
 export type Box = [number, number, number, number]
 
 const FUN = 'minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors'
-const FEATHER = 24
 
 export function capture(kind: 'depth' | 'pose', image: [string, number], short: number): PromptGraph[string] {
   const resolution = snap(short, 64)
@@ -29,21 +28,25 @@ export async function motionGraph(video: string, op: Extract<Op, { type: 'motion
   const graph: PromptGraph = {
     m1: { class_type: 'VHS_LoadVideo', inputs: { video: annotated(video), force_rate: 24, custom_width: w, custom_height: h, frame_load_cap: 0, skip_first_frames: 0, select_every_nth: 1 } },
     m2: capture(op.kind, ['m1', 0], Math.min(w, h)),
-    m3: { class_type: 'CreateVideo', inputs: { images: ['m2', 0], fps: 24 } },
+    ms: { class_type: 'ImageScale', inputs: { image: ['m2', 0], upscale_method: 'lanczos', width: w, height: h, crop: 'disabled' } },
+    m3: { class_type: 'CreateVideo', inputs: { images: ['ms', 0], fps: 24 } },
     m4: { class_type: 'SaveVideo', inputs: { video: ['m3', 0], filename_prefix: 'comfyreel/motion', format: 'auto', codec: 'auto' } },
   }
   return { graph, result: 'm4' }
 }
 
-export function withControl({ graph, result }: Built, control: string): Built {
+export function withControl({ graph, result }: Built, control: string, strength = 1): Built {
   const ids = Object.keys(graph)
   const guider = ids.find((id) => graph[id].class_type === 'BasicGuider')!
   const unet = ids.find((id) => graph[id].class_type === 'UNETLoader')!
-  if (!String(graph[unet].inputs.unet_name).includes('fl2va')) return { graph, result }
+  if (!String(graph[unet].inputs.unet_name).includes('minimax_h3')) return { graph, result }
   const vae = ids.find((id) => graph[id].class_type === 'VAELoader' && String(graph[id].inputs.vae_name).includes('video'))!
+  const sized = ids.find((id) => typeof graph[id].inputs.width === 'number' && typeof graph[id].inputs.height === 'number' && /MiniMaxH3/.test(graph[id].class_type))
+  if (!sized) return { graph, result }
   Object.assign(graph, {
     cv1: { class_type: 'LoadVideo', inputs: { file: annotated(control) } },
     cv2: { class_type: 'GetVideoComponents', inputs: { video: ['cv1', 0] } },
+    cv5: { class_type: 'ImageScale', inputs: { image: ['cv2', 0], upscale_method: 'lanczos', width: graph[sized].inputs.width, height: graph[sized].inputs.height, crop: 'center' } },
     cv3: { class_type: 'ModelPatchLoader', inputs: { name: FUN } },
     cv4: {
       class_type: 'MiniMaxH3FunControlNetApply',
@@ -51,27 +54,13 @@ export function withControl({ graph, result }: Built, control: string): Built {
         model: graph[guider].inputs.model,
         model_patch: ['cv3', 0],
         vae: [vae, 0],
-        strength: 1,
+        strength,
         start_percent: 0,
         end_percent: 1,
-        control_video: ['cv2', 0],
+        control_video: ['cv5', 0],
       },
     },
   })
   graph[guider].inputs.model = ['cv4', 0]
   return { graph, result }
-}
-
-export function keepOnlyBoxes(g: PromptGraph, id: Record<'frames' | 'length' | 'create', string>, boxes: Box[], width: number, height: number) {
-  g.rk0 = { class_type: 'SolidMask', inputs: { value: 0, width, height } }
-  boxes.forEach(([x, y, w, h], i) => {
-    const [x0, y0] = [Math.max(0, Math.round(x * width) - FEATHER), Math.max(0, Math.round(y * height) - FEATHER)]
-    const [x1, y1] = [Math.min(width, Math.round((x + w) * width) + FEATHER), Math.min(height, Math.round((y + h) * height) + FEATHER)]
-    g[`rk${i}s`] = { class_type: 'SolidMask', inputs: { value: 1, width: x1 - x0, height: y1 - y0 } }
-    g[`rk${i}f`] = { class_type: 'FeatherMask', inputs: { mask: [`rk${i}s`, 0], left: FEATHER, top: FEATHER, right: FEATHER, bottom: FEATHER } }
-    g[`rk${i + 1}`] = { class_type: 'MaskComposite', inputs: { destination: [`rk${i}`, 0], source: [`rk${i}f`, 0], x: x0, y: y0, operation: 'add' } }
-  })
-  g.rkf = { class_type: 'ImageFromBatch', inputs: { image: [id.frames, 0], batch_index: 0, length: [id.length, 1] } }
-  g.rkc = { class_type: 'ImageCompositeMasked', inputs: { destination: ['rkf', 0], source: g[id.create].inputs.images, x: 0, y: 0, resize_source: false, mask: [`rk${boxes.length}`, 0] } }
-  g[id.create].inputs.images = ['rkc', 0]
 }

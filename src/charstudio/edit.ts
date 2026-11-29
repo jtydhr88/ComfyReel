@@ -1,10 +1,11 @@
 import { interrupt, queuePrompt, waitForFiles } from '../platform/comfy/queue'
-import { editGraph, withCutout } from '../generation/workflows'
+import { withCutout } from '../generation/workflows'
+import { editBase } from '../generation/base'
 
 export const KEEP = 'Keep the same person and face identity, the same pose, framing, camera angle, lighting and plain background. Change nothing else.'
 
 export async function editImage(image: string, prompt: string, reference?: string, onQueued?: (id: string, result: string) => void, size?: [number, number], cutout = false): Promise<string> {
-  const { graph: g, result } = await editGraph(image, prompt, reference ? [reference] : [], size)
+  const { graph: g, result } = await editBase({ image, prompt, refs: reference ? [reference] : [], size, tool: 'charEdit' })
   g[result].inputs.filename_prefix = 'comfyreel/character'
   if (cutout) await withCutout(g, result)
   const id = await queuePrompt(g)

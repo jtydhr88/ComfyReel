@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 
+import { buildLight, isLight } from './lighting'
 import type { PropAssetId } from './model'
 
 type Part = [geometry: THREE.BufferGeometry, x: number, y: number, z: number, rx?: number, ry?: number, rz?: number]
@@ -17,7 +18,7 @@ function stairs(): Part[] {
   return Array.from({ length: 6 }, (_, i) => [box(1.2, 0.18 * (i + 1), 0.3), 0, (0.18 * (i + 1)) / 2, -0.75 + i * 0.3] as Part)
 }
 
-const BUILDERS: Record<Exclude<PropAssetId, 'model' | 'image_board'>, () => Part[]> = {
+const BUILDERS: Record<Exclude<PropAssetId, 'model' | 'image_board' | 'light_point' | 'light_spot'>, () => Part[]> = {
   mesh_cube: () => [[box(1, 1, 1), 0, 0.5, 0]],
   mesh_sphere: () => [[sph(0.5), 0, 0.5, 0]],
   mesh_cylinder: () => [[cyl(0.5, 0.5, 1, 32), 0, 0.5, 0]],
@@ -65,6 +66,7 @@ export function buildProp(assetId: PropAssetId, material: THREE.Material, image?
     return group
   }
   if (assetId === 'model') return group
+  if (isLight(assetId)) return buildLight(assetId, material)
   for (const [geometry, x, y, z, rx = 0, ry = 0, rz = 0] of BUILDERS[assetId]()) {
     const mesh = new THREE.Mesh(geometry, material)
     mesh.position.set(x, y, z)

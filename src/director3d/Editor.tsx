@@ -7,7 +7,7 @@ import { IconAspect, IconClose, IconHelp, IconLayers, IconPanel } from '../ui/ic
 import { Popover } from '../ui/Popover'
 import { attempt } from '../ui/Toast'
 import { saveComposition, updateCover } from './canvas'
-import { copySelection, deleteSelection, groupSelection, paste, patchSelected, ungroupSelection } from './edit'
+import { copySelection, deleteSelection, groupSelection, paste, patchSelected, ungroupSelection, viewToCamera } from './edit'
 import { ImportButton } from './import/ImportButton'
 import { IconCameraNav, IconCharacterNav, IconCodeNav, IconPanoramaNav } from './icons'
 import type { Character, Prop } from './model'
@@ -40,29 +40,34 @@ const PANELS: Record<NavPanel, () => ReactNode> = {
   code: () => <CodePanel />,
 }
 
-const SHORTCUTS = ['move', 'rotate', 'scale', 'fly', 'nudge', 'views', 'snap', 'undo', 'redo', 'group', 'ungroup', 'copy', 'paste', 'delete', 'escape']
+const SHORTCUTS = ['move', 'rotate', 'scale', 'fly', 'nudge', 'views', 'snap', 'applyView', 'undo', 'redo', 'group', 'ungroup', 'copy', 'paste', 'delete', 'escape']
 const KEYS: Record<string, string> = {
-  move: 'V', rotate: 'R', scale: 'F', fly: 'W A S D Q E', nudge: '← → ↑ ↓', views: 'T / Y / H', snap: 'X', undo: 'Ctrl Z', redo: 'Ctrl Shift Z',
+  move: 'V', rotate: 'R', scale: 'F', fly: 'W A S D Q E', nudge: '← → ↑ ↓', views: 'T / Y / H', snap: 'X', applyView: 'C', undo: 'Ctrl Z', redo: 'Ctrl Shift Z',
   group: 'Ctrl G', ungroup: 'Ctrl Shift G', copy: 'Ctrl C', paste: 'Ctrl V', delete: 'Delete', escape: 'Esc',
 }
+const GUIDE = [1, 2, 3, 4, 5, 6]
 const NUDGE: Record<string, [number, number]> = { arrowleft: [-0.1, 0], arrowright: [0.1, 0], arrowup: [0, -0.1], arrowdown: [0, 0.1] }
 const SAVE_MS = 400
 
 function Help() {
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null)
   const [open, setOpen] = useState(false)
-  const [sheet, setSheet] = useState(false)
+  const [sheet, setSheet] = useState<'keys' | 'guide' | null>(null)
+  const show = (s: 'keys' | 'guide') => { setSheet(s); setOpen(false) }
   return (
     <>
       <button ref={setAnchor} className="d3-nav-btn d3-help-btn" title={t('d3.help')} onClick={() => setOpen(!open)}><IconHelp size={20} /></button>
       <Popover anchor={anchor} open={open} onClose={() => setOpen(false)} placement="top" className="d3-menu">
-        <button className="cr-menu-item" onClick={() => { setSheet(true); setOpen(false) }}>{t('d3.shortcuts')}</button>
+        <button className="cr-menu-item" onClick={() => show('guide')}>{t('d3.guide')}</button>
+        <button className="cr-menu-item" onClick={() => show('keys')}>{t('d3.shortcuts')}</button>
       </Popover>
       {sheet && createPortal(
-        <div className="d3-sheet-mask" onClick={() => setSheet(false)}>
+        <div className="d3-sheet-mask" onClick={() => setSheet(null)}>
           <div className="d3-sheet" onClick={(e) => e.stopPropagation()}>
-            <header><b>{t('d3.shortcuts')}</b><button onClick={() => setSheet(false)}><IconClose size={18} /></button></header>
-            {SHORTCUTS.map((k) => <div key={k} className="d3-sheet-row"><span>{t(`d3.key.${k}`)}</span><kbd>{KEYS[k]}</kbd></div>)}
+            <header><b>{t(sheet === 'keys' ? 'd3.shortcuts' : 'd3.guide')}</b><button onClick={() => setSheet(null)}><IconClose size={18} /></button></header>
+            {sheet === 'keys'
+              ? SHORTCUTS.map((k) => <div key={k} className="d3-sheet-row"><span>{t(`d3.key.${k}`)}</span><kbd>{KEYS[k]}</kbd></div>)
+              : GUIDE.map((n) => <div key={n} className="d3-sheet-row d3-guide-row"><kbd>{n}</kbd><span>{t(`d3.guide.${n}`)}</span></div>)}
           </div>
         </div>,
         document.body,
@@ -97,6 +102,10 @@ function onKey(e: KeyboardEvent) {
   if (key === 'r') return useDirector.setState({ mode: 'rotate' })
   if (key === 'f') return useDirector.setState({ mode: 'scale' })
   if (key === 'x') return useDirector.setState({ snap: !s.snap })
+  if (key === 'c') {
+    const cam = s.view === 'director' && s.composition?.cameras.find((c) => s.selected.includes(c.id))
+    return cam ? viewToCamera(cam.id) : undefined
+  }
   if (key === 't') return engine.presetView('top')
   if (key === 'y') return engine.presetView('front')
   if (key === 'h') return engine.presetView('reset')

@@ -4,7 +4,7 @@ import { create } from 'zustand'
 import { derive } from '../../../canvas/derive'
 import { t } from '../../../platform/i18n'
 import { loadImage, uploadCanvas } from '../../../platform/media'
-import { useReel, type ReelNode } from '../../../canvas/store'
+import type { ReelNode } from '../../../canvas/store'
 import { IconArrow, IconClose, IconRedo, IconType, IconUndo } from '../../../ui/icons'
 import { IconBox, IconPen } from '../../ui/icons'
 import { IconBtn, Sep } from '../../ui/Bar'
@@ -84,6 +84,14 @@ export function AnnotateLayer() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const live = useRef<Shape | null>(null)
   const [note, setNote] = useState<{ at: Pt; text: string } | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const opened = useRef(0)
+  // the click that opens a note ends on the canvas node, which takes the focus: give it back to the note once the click settles
+  useEffect(() => {
+    if (!note) return
+    const id = requestAnimationFrame(() => input.current?.focus())
+    return () => cancelAnimationFrame(id)
+  }, [!!note])
 
   const paint = () => {
     const c = canvas.current!
@@ -105,7 +113,12 @@ export function AnnotateLayer() {
   }
   const down = (e: PointerEvent<HTMLCanvasElement>) => {
     e.stopPropagation()
-    if (kind === 'text') return setNote({ at: local(e), text: '' })
+    if (kind === 'text') {
+      e.preventDefault()
+      if (note) return place()
+      opened.current = performance.now()
+      return setNote({ at: local(e), text: '' })
+    }
     e.currentTarget.setPointerCapture(e.pointerId)
     live.current = { kind, color, width, points: [local(e)] }
   }
@@ -122,23 +135,30 @@ export function AnnotateLayer() {
     else paint()
   }
   const place = () => {
-    if (note?.text.trim()) commit({ kind: 'text', color, width, points: [note.at], text: note.text.trim() })
+    if (!note) return
+    if (note.text.trim()) commit({ kind: 'text', color, width, points: [note.at], text: note.text.trim() })
     setNote(null)
   }
   const box = canvas.current?.getBoundingClientRect()
   return (
     <div className="cr-annot nodrag nopan nowheel">
-      <canvas ref={canvas} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
+      <canvas ref={canvas} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onMouseDown={(e) => { if (kind === 'text') e.preventDefault() }} />
       {note && box && (
         <input
+          ref={input}
           className="cr-annot-note"
-          autoFocus
           style={{ left: `${(note.at[0] / UNIT) * 100}%`, top: `${(note.at[1] / UNIT) * (box.width / box.height) * 100}%`, color, fontSize: width * 6 * (box.width / UNIT) }}
           value={note.text}
           placeholder={t('tb.annot.text')}
           onChange={(e) => setNote({ ...note, text: e.target.value })}
-          onKeyDown={(e) => { if (e.key === 'Enter') place(); if (e.key === 'Escape') setNote(null) }}
-          onBlur={place}
+          onPointerDown={(e) => e.stopPropagation()}
+          onKeyDown={(e) => {
+            e.stopPropagation()
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) place()
+            if (e.key === 'Escape') setNote(null)
+          }}
+          onKeyUp={(e) => e.stopPropagation()}
+          onBlur={() => { if (performance.now() - opened.current < 300) input.current?.focus(); else place() }}
         />
       )}
     </div>
@@ -158,19 +178,16 @@ async function flatten(src: string): Promise<{ url: string; aspect: number }> {
   return { url: await uploadCanvas(c, 'annotated.png'), aspect: c.width / c.height }
 }
 
-const INSTRUCTION = 'Apply the edits marked by the annotations on the image (arrows, boxes and written notes), then remove every annotation mark. Keep everything else unchanged.'
-
 export function AnnotateBar({ node, src }: { node: ReelNode; src: string }) {
   const { shapes, undone, floor, kind, color, width, set } = useAnnot()
   const close = useTool((s) => s.close)
   const [busy, setBusy] = useState(false)
   useEffect(() => () => useAnnot.setState({ shapes: [], undone: [], floor: 0 }), [])
-  const save = async (instruct: boolean) => {
+  const save = async () => {
     setBusy(true)
     try {
       const { url, aspect } = await flatten(src)
-      const id = derive(node, 'image', { outputs: [url], aspect, name: t('tb.annot.title') }, false)
-      if (instruct) derive(useReel.getState().nodes.find((n) => n.id === id)!, 'image', { prompt: INSTRUCTION, name: t('tb.annot.edit') }, false)
+      derive(node, 'image', { outputs: [url], aspect, name: t('tb.annot.title') }, false)
       close()
     } finally {
       setBusy(false)
@@ -187,8 +204,7 @@ export function AnnotateBar({ node, src }: { node: ReelNode; src: string }) {
       <Sep />
       <IconBtn icon={<IconUndo />} title={t('tb.undo')} disabled={shapes.length <= floor} onClick={undoShape} />
       <IconBtn icon={<IconRedo />} title={t('tb.redo')} disabled={!undone.length} onClick={redoShape} />
-      <button className="cr-tb-btn" disabled={busy || !shapes.length} onClick={() => void save(true)}><span>{t('tb.annot.asEdit')}</span></button>
-      <button className="cr-tb-save" disabled={busy || !shapes.length} onClick={() => void save(false)}>{t('tb.save')}</button>
+      <button className="cr-tb-save" disabled={busy || !shapes.length} onClick={() => void save()}>{t('tb.save')}</button>
     </>
   )
 }

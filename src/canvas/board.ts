@@ -25,7 +25,7 @@ const LONG: Record<Resolution, number> = { '2k': 2048, '4k': 4096 }
 
 const groupOf = (nodes: ReelNode[], id: string) => nodes.find((n): n is NodeOf<'group'> => n.id === id && isKind(n, 'group'))
 
-const cellsOf = (nodes: ReelNode[], id: string) => nodes.filter((n) => n.parentId === id)
+export const cellsOf = (nodes: ReelNode[], id: string) => nodes.filter((n) => n.parentId === id)
   .sort((a, b) => (Math.abs(a.position.y - b.position.y) > 8 ? a.position.y - b.position.y : a.position.x - b.position.x))
 
 export function gridOf(count: number, board: Board) {
@@ -148,9 +148,11 @@ export function gridBoard(
   const by = new Map(ids.map((id, i) => [id, rects[i]]))
   const { nodes, edges, setGraph } = useReel.getState()
   const board: Board = { cols, rows, ratio, free: Object.fromEntries(nodes.filter((n) => n.parentId === group).map((n) => [n.id, [n.position.x, n.position.y, by.get(n.id)!.w, by.get(n.id)!.h]])) }
+  // the group ends up selected, not its last cell, whose toolbar would cover the row above it
   setGraph(placeFree(nodes.map((n) => {
-    if (n.id === group) return withData(n, { board })
-    return by.has(n.id) ? withRatio(n, by.get(n.id)!.ratio) : n
+    const node = n.selected !== (n.id === group) ? { ...n, selected: n.id === group } : n
+    if (n.id === group) return withData(node, { board })
+    return by.has(n.id) ? withRatio(node, by.get(n.id)!.ratio) : node
   }), group, board), edges)
   return ids
 }

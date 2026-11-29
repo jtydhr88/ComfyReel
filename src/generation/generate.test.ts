@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { canvas, classes, expectWired, media, named, node } from '../__tests__/graph'
-import { buildGraph, gatherInputs, graphFor, missingInput, modeGraph, REF_GRAPH, resolveMentions } from './generate'
+import { buildGraph, controlOf, gatherInputs, graphFor, missingInput, modeGraph, plannedCounts, REF_GRAPH, resolveMentions } from './generate'
 import type { MediaKind, VideoMode } from './models'
 import { defaultSettings, type SettingsOf } from './settings'
 import { imageSize, videoSize } from './size'
+import { useGenDefaults } from './defaults'
 import { useReel } from '../canvas/store'
-import { VACE } from '../tools/video/subjectVace'
 
 const image = (name: string, y = 0, w = 1024, h = 768) => node('image', { name, outputs: [media(name, w, h)] }, y)
 const video = (name: string, y = 0) => node('video', { name, outputs: [media(name, 1280, 720, 6)] }, y)
@@ -85,6 +85,20 @@ describe('video graphs', () => {
     expect(named(built.graph, 'prompt').inputs.last_frame).toEqual(['last', 0])
   })
 
+  it('leaves the names of mentioned inputs out of the prompt', async () => {
+    const target = node('video', { model: 'minimax-h3', prompt: '@首帧 @尾帧  咖啡馆里的女生转身', settings: settings('video', { mode: 'frames' }) })
+    const built = await buildGraph(canvas(target, [image('首帧', 0), image('尾帧', 1)]))
+    expect(named(built.graph, 'prompt').inputs.prompt).toBe('咖啡馆里的女生转身')
+    const still = await buildGraph(canvas(node('image', { model: 'z-image-turbo', prompt: 'a fox like @狐狸' }), [node('image', { name: '狐狸' }, 1)]))
+    expect(named(still.graph, 'prompt').inputs.text).toBe('a fox like @狐狸')
+  })
+
+  it('swaps the first and last frame when the node says so', async () => {
+    const built = await buildGraph(canvas(node('video', { model: 'minimax-h3', settings: settings('video', { mode: 'frames', swapFrames: true }) }), [image('first.png', 0), image('last.png', 1)]))
+    expect(String(named(built.graph, 'image').inputs.image)).toContain('last.png')
+    expect(String(built.graph.last.inputs.image)).toContain('first.png')
+  })
+
   it('builds a reference video with every media kind', async () => {
     const target = node('video', { model: 'minimax-h3', settings: settings('video', { mode: 'reference' }) })
     const built = await buildGraph(canvas(target, [image('a.png', 0), video('b.mp4', 1), audio('c.wav', 2), text('mix them', 3)]))
@@ -103,18 +117,22 @@ describe('video graphs', () => {
     expect(built.graph.ta.inputs.audio).toBe('comfyreel/line.wav [output]')
   })
 
-  it('builds a VACE video edit', async () => {
-    const built = await buildGraph(canvas(node('video', { model: 'minimax-h3', settings: settings('video', { mode: 'videoEdit' }) }), [video('a.mp4', 0), text('make it snow', 1)]))
-    expectWired(built)
-    expect(built.result).toBe('o2')
-    expect(built.graph.c4.inputs.reference_image).toEqual(['f1', 0])
-  })
-
   it('adds motion control from a motion node', async () => {
     const motion = node('video', { op: { type: 'motion', kind: 'pose', size: 480 }, outputs: [media('pose.mp4')] }, 1)
     const target = canvas(node('video', { model: 'minimax-h3', settings: settings('video', { mode: 'image' }) }), [image('a.png', 0), motion])
     expect(gatherInputs(target).control).toBe(media('pose.mp4'))
     expectWired(await buildGraph(target))
+  })
+
+  it('counts a first frame still rendering, and steers by the control at the strength set', async () => {
+    const depth = node('video', { op: { type: 'motion', kind: 'depth', size: 480 }, outputs: [media('depth.mp4')] }, 1)
+    const still = node('image', { prompt: 'render the shot' }, 2)
+    const target = canvas(node('video', { model: 'minimax-h3', settings: settings('video', { mode: 'image', controlStrength: 0.4 }) }), [still, depth])
+    expect(plannedCounts(target)).toEqual({ images: 1, videos: 0, audios: 0 })
+    expect(controlOf(target)?.id).toBe(depth.id)
+    useReel.getState().patch(still.id, { outputs: [media('still.png')] })
+    const built = await buildGraph(target)
+    expect(Object.values(built.graph).find((n) => n.class_type === 'MiniMaxH3FunControlNetApply')!.inputs.strength).toBe(0.4)
   })
 })
 
@@ -130,6 +148,11 @@ describe('audio graphs', () => {
     expectWired(built)
     expect(named(built.graph, 'prompt').class_type).toBe('easy indexTTSGenerate')
     expect(built.graph.emotion.inputs.Sad).toBe(0.8)
+  })
+
+  it('turns a pause mark into an ellipsis for IndexTTS instead of words it would read aloud', async () => {
+    const built = await buildGraph(canvas(node('audio', { model: 'index-tts' }), [text('one<#1.5#>two'), audio('voice.wav', 1)]))
+    expect(named(built.graph, 'prompt').inputs.text).toBe('one… two')
   })
 
   it('builds CosyVoice cloning with an instruction', async () => {
@@ -170,7 +193,7 @@ describe('graph choice', () => {
     expect(graphFor(canvas(node('image', { op: { type: 'cutout' } })))).toBe('')
   })
 
-  it.each<[VideoMode, string]>([['text', 't2v'], ['image', 'i2v'], ['reference', REF_GRAPH], ['audioRef', REF_GRAPH], ['videoEdit', VACE]])('maps %s mode', (mode, graph) => {
+  it.each<[VideoMode, string]>([['text', 't2v'], ['image', 'i2v'], ['reference', REF_GRAPH], ['audioRef', REF_GRAPH]])('maps %s mode', (mode, graph) => {
     expect(modeGraph(mode, ['t2v', 'i2v'])).toBe(graph)
   })
 })
@@ -181,9 +204,22 @@ describe('sizes and inputs', () => {
     expect(imageSize(settings('image', { size: [100, 200] }))).toEqual([100, 200])
   })
 
+  it.each([['480p', 864, 480], ['720p', 1280, 736], ['1080p', 1920, 1088]])('runs a text video at %s', async (resolution, width, height) => {
+    const built = await buildGraph(canvas(node('video', { model: 'minimax-h3', settings: settings('video', { mode: 'text', resolution }) }), [text('a cat', 0)]))
+    expect(named(built.graph, 'prompt').inputs).toMatchObject({ width, height })
+  })
+
   it('snaps video sizes to 32', () => {
-    expect(videoSize(16 / 9)).toEqual([1344, 768])
-    expect(videoSize(9 / 16, 1280 * 720)).toEqual([736, 1280])
+    expect(videoSize(9 / 16, '720p')).toEqual([736, 1280])
+    expect(videoSize(16 / 9, '480p')).toEqual([864, 480])
+  })
+
+  it('runs a node whose resolution names no video resolution at the default video resolution', async () => {
+    useGenDefaults.setState({ videoResolution: '480p' })
+    const built = await buildGraph(canvas(node('video', { model: 'minimax-h3', settings: settings('video', { mode: 'text', resolution: '2K' }) }), [text('a cat', 0)]))
+    expect(named(built.graph, 'prompt').inputs).toMatchObject({ width: 864, height: 480 })
+    expect(videoSize(16 / 9)).toEqual([864, 480])
+    useGenDefaults.setState({ videoResolution: '720p' })
   })
 
   it('resolves the longest mention first', () => {
@@ -204,5 +240,26 @@ describe('sizes and inputs', () => {
     expect(missingInput(canvas(node('image', { op: { type: 'cutout' } })))).toBe('media')
     expect(missingInput(canvas(node('image', { op: { type: 'cutout' } }), [image('a.png')]))).toBeNull()
     expect(missingInput(canvas(node('audio', { model: 'cosyvoice' }), [text('hi')]))).toBe('media')
+  })
+})
+
+describe('text into media prompts', () => {
+  it('passes plain text to an image model and Markdown to a text node', () => {
+    const md = text('# 橘猫与书店\n**清晨**的老街')
+    expect(gatherInputs(canvas(node('image', { model: 'qwen-image-2.1' }), [md])).prompt).toBe('橘猫与书店\n清晨的老街')
+    expect(gatherInputs(canvas(node('text'), [md])).prompt).toBe('# 橘猫与书店\n**清晨**的老街')
+  })
+})
+
+describe('final cut', () => {
+  it('tells the model about its draft without writing it in the prompt box, at the frame size it was given', async () => {
+    const draft = video('draft.mp4', 0)
+    const settings2 = settings('video', { mode: 'reference', finalOf: draft.id, size: [1344, 768], resolution: '720p' })
+    const final = canvas(node('video', { model: 'minimax-h3', prompt: 'a boat', settings: settings2 }), [draft])
+    const built = await buildGraph(final)
+    const inputs = named(built.graph, 'prompt').inputs
+    expect(String(inputs.prompt)).toMatch(/^a boat\n.+ is the approved rough cut of this very shot/)
+    expect(inputs).toMatchObject({ width: 1344, height: 768 })
+    expect(final.data.prompt).toBe('a boat')
   })
 })

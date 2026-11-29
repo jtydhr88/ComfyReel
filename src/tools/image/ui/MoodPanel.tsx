@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 
 import { derive } from '../../../canvas/derive'
 import { t } from '../../../platform/i18n'
+import { defaultResolution } from '../../../generation/defaults'
+import { fillPrompt, toolPrompt } from '../../../generation/toolPrompts'
 import { currentOutput, type ReelNode } from '../../../canvas/store'
 import { CropEditor } from './CropEditor'
 import { IconClose } from '../../../ui/icons'
@@ -26,10 +28,10 @@ function EmotionGrid({ value, disabled, onChange }: { value: Cell; disabled: boo
   }
   return (
     <div className={`cr-mood-grid${disabled ? ' is-off' : ''}${dragging ? ' is-dragging' : ''}`}>
-      <span className="cr-mood-axis is-top">{t('mood.excited')}</span>
-      <span className="cr-mood-axis is-bottom">{t('mood.calm')}</span>
-      <span className="cr-mood-axis is-left">{t('mood.close')}</span>
-      <span className="cr-mood-axis is-right">{t('mood.distant')}</span>
+      <span className="cr-mood-axis is-top">{t('mood.axis.high')}</span>
+      <span className="cr-mood-axis is-bottom">{t('mood.axis.low')}</span>
+      <span className="cr-mood-axis is-left">{t('mood.axis.pleasant')}</span>
+      <span className="cr-mood-axis is-right">{t('mood.axis.unpleasant')}</span>
       <div
         ref={ref}
         className="cr-mood-cells"
@@ -47,6 +49,11 @@ function EmotionGrid({ value, disabled, onChange }: { value: Cell; disabled: boo
       </div>
     </div>
   )
+}
+
+function Sample({ cell }: { cell: Cell }) {
+  const src = sampleOf(EMOTIONS[cell.row * COLS + cell.col])
+  return src ? <img src={src} alt="" /> : <span className="cr-mood-sample">{nameOf(cell)}</span>
 }
 
 export function MoodLayer() {
@@ -96,7 +103,7 @@ export function MoodPanel({ node }: { node: ReelNode }) {
   const { phase, roles, active, saving, size, set } = useMood()
   const close = useTool((s) => s.close)
   const src = currentOutput(node)!
-  const [resolution, setResolution] = useState('2K')
+  const [resolution, setResolution] = useState(defaultResolution)
   const [count, setCount] = useState(1)
   useEffect(() => {
     void startMood(src)
@@ -117,12 +124,12 @@ export function MoodPanel({ node }: { node: ReelNode }) {
   const disabled = !roles.length
   const go = () => {
     const names = roles.map((r) => nameOf(r.emotion))
-    const parts = roles.map((r, i) => t('p2.mood.prompt', i + 2, `[${r.bbox.join(',')}]`, names[i]))
+    const parts = roles.map((r, i) => fillPrompt(toolPrompt('mood.face', t('p2.mood.prompt')), { 0: String(i + 2), 1: `[${r.bbox.join(',')}]`, 2: names[i] }))
     const ratio = closestRatio(size[0], size[1], ['1:1', '9:16', '16:9', '3:4', '4:3', '3:2', '2:3', '4:5', '5:4', '21:9'])
     close()
     derive(node, 'image', {
       op: { type: 'mood', refs: roles.map((r) => r.url), count, ratio, resolution },
-      prompt: `${t('p2.mood.main')}，${parts.join('，')}`,
+      prompt: fillPrompt(toolPrompt('mood', t('p2.mood.main')), { 0: parts.join(t('p2.mood.sep')) }),
       name: `${t('mood.nodeName')}-${names[0]}`,
     })
   }
@@ -150,7 +157,7 @@ export function MoodPanel({ node }: { node: ReelNode }) {
         <button className="cr-mood-add" title={roles.length >= MAX_ROLES ? t('p2.mood.limit', MAX_ROLES) : undefined} onClick={() => void manualAdd()}>{t('p2.mood.manualAdd')}</button>
       </div>
       <div className="cr-mood-body">
-        <img src={sampleOf(EMOTIONS[emotion.row * COLS + emotion.col])} alt="" />
+        <Sample cell={emotion} />
         <i />
         <EmotionGrid value={emotion} disabled={disabled} onChange={(c) => set({ roles: roles.map((r, j) => (j === active ? { ...r, emotion: c } : r)) })} />
       </div>

@@ -1,11 +1,12 @@
 import asyncio
 import base64
-import contextlib
 import json
 import os
+import shutil
+import sys
 import time
 from pathlib import Path
-from typing import Any, Optional
+from typing import Optional
 
 try:
     import tomllib
@@ -13,22 +14,31 @@ except ImportError:
     tomllib = None
 
 from ._cli_common import (
-    AGENT_GUIDE,
+    PROBE_CACHE_S,
     TOOL_RESULT_CAP,
+    base_spawn_env,
+    kill_process_tree,
     normalize_usage,
     run_cli_turn,
+    run_command,
 )
-from ._cli_provider import CliProvider, find_cli, npm_argv
+from .agent_host import AgentHost
+from .errors import AgentError, coded
 from .providers import (
+    AgentProvider,
     BotEvent,
     EmitFn,
     ProviderCaps,
+    ProviderStatus,
     TurnHandle,
     TurnRequest,
     TurnResult,
 )
 
 _MCP_TOOL_TIMEOUT_SEC = 600
+
+# The user's own Codex features that run inside every turn; quiet_home turns them off for the agent.
+QUIET_FEATURES = ("hooks", "plugins", "memories", "apps")
 
 _MEDIA_EXT = {
     "image/jpeg": ".jpg",
@@ -39,22 +49,33 @@ _MEDIA_EXT = {
 }
 
 
-APP_COMMANDS = (
-    Path("/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"),
-    Path("/Applications/ChatGPT.app/Contents/Resources/codex"),
-)
-
-
 def resolve_codex_command() -> Optional[list[str]]:
-    found = find_cli("codex", *APP_COMMANDS, Path.home() / ".codex" / "bin" / "codex")
-    return npm_argv(found, "@openai/codex", "bin/codex.js") if found else None
-
-
-_AGENT_INSTRUCTIONS = (
-    "# ComfyReel Agent\n\n" + AGENT_GUIDE + "\n\n"
-    "Do not use shell, file, web, or desktop-control tools; everything goes "
-    "through the comfyreel MCP tools.\n"
-)
+    if sys.platform == "win32":
+        exe = shutil.which("codex.exe")
+        if exe:
+            return [exe]
+    found = shutil.which("codex")
+    if found and sys.platform == "win32" and Path(found).suffix.lower() == ".cmd":
+        cli_js = Path(found).parent / "node_modules" / "@openai" / "codex" / "bin" / "codex.js"
+        node = shutil.which("node")
+        if cli_js.exists() and node:
+            return [node, str(cli_js)]
+    if found:
+        return [found]
+    candidates = [
+        "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
+        "/Applications/ChatGPT.app/Contents/Resources/codex",
+        str(Path.home() / ".local" / "bin" / "codex"),
+        str(Path.home() / ".codex" / "bin" / "codex"),
+    ]
+    for candidate in candidates:
+        if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return [candidate]
+    if sys.platform == "win32":
+        for candidate in candidates:
+            if os.path.isfile(candidate + ".exe"):
+                return [candidate + ".exe"]
+    return None
 
 
 def read_codex_config() -> dict:
@@ -67,18 +88,18 @@ def read_codex_config() -> dict:
         return {}
 
 
-def write_agent_instructions(home: str) -> Path:
+def write_agent_instructions(home: str, text: str) -> Path:
     path = Path(home) / "AGENTS.md"
     try:
         existing = path.read_text(encoding="utf-8") if path.exists() else ""
     except OSError:
         existing = ""
-    if existing != _AGENT_INSTRUCTIONS:
-        path.write_text(_AGENT_INSTRUCTIONS, encoding="utf-8")
+    if existing != text:
+        path.write_text(text, encoding="utf-8")
     return path
 
 
-def _flatten_mcp_content(content: Any) -> str:
+def _flatten_mcp_content(content) -> str:
     if content is None:
         return ""
     if isinstance(content, str):
@@ -169,12 +190,12 @@ class _CodexStreamParser:
         item_type = item.get("type")
         item_id = str(item.get("id") or "")
 
-        if item_type == "agent_message":
+        if item_type in ("agent_message", "reasoning"):
             text = str(item.get("text") or "")
             emitted = self._text_emitted.get(item_id, 0)
             delta = text[emitted:] if len(text) >= emitted else text
             self._text_emitted[item_id] = len(text)
-            return [BotEvent(t="delta", text=delta)] if delta else []
+            return [BotEvent(t="delta" if item_type == "agent_message" else "thinking", text=delta)] if delta else []
 
         if item_type == "mcp_tool_call":
             name = str(item.get("tool") or "")
@@ -214,23 +235,24 @@ class _CodexStreamParser:
         return []
 
 
-class CodexCodeProvider(CliProvider):
+class CodexCodeProvider(AgentProvider):
     id = "codex"
     label = "Codex"
-    exe = "codex"
+
+    def __init__(self, *, host: AgentHost, home_dir: str) -> None:
+        self._host = host
+        self._home_dir = home_dir
+        self._probe_cache: Optional[tuple[float, ProviderStatus]] = None
 
     def capabilities(self) -> ProviderCaps:
         return ProviderCaps(stateful=True, tools="mcp", attachments=True)
 
-    def command(self) -> Optional[list[str]]:
-        return resolve_codex_command()
-
     def _resolve_home(self) -> str:
-        home = super()._resolve_home()
-        write_agent_instructions(home)
-        return home
+        os.makedirs(self._home_dir, exist_ok=True)
+        write_agent_instructions(self._home_dir, self._host.codex_instructions)
+        return self._home_dir
 
-    def logged_in(self) -> bool:
+    def _detect_logged_in(self) -> bool:
         try:
             if (Path.home() / ".codex" / "auth.json").stat().st_size > 2:
                 return True
@@ -247,6 +269,30 @@ class CodexCodeProvider(CliProvider):
                 return True
         return False
 
+    async def probe(self) -> ProviderStatus:
+        now = time.monotonic()
+        if self._probe_cache and now - self._probe_cache[0] < PROBE_CACHE_S:
+            return self._probe_cache[1]
+        argv = resolve_codex_command()
+        if not argv:
+            status = ProviderStatus(available=False, detail=coded("cli_not_found", cli="codex"))
+            self._probe_cache = (now, status)
+            return status
+        try:
+            _, out, _ = await run_command([*argv, "--version"], timeout=15, env=base_spawn_env())
+            version = (out or b"").decode("utf-8", "replace").strip()
+        except (OSError, asyncio.TimeoutError) as e:
+            status = ProviderStatus(available=False, detail=coded("version_check_failed", detail=str(e)))
+            self._probe_cache = (now, status)
+            return status
+        status = ProviderStatus(
+            available=True,
+            version=version,
+            logged_in=self._detect_logged_in(),
+        )
+        self._probe_cache = (now, status)
+        return status
+
     async def list_models(self) -> list[str]:
         def read() -> list[str]:
             model = read_codex_config().get("model")
@@ -259,7 +305,7 @@ class CodexCodeProvider(CliProvider):
         if not isinstance(servers, dict):
             return args
         for server_id in servers:
-            if server_id != "comfyreel":
+            if server_id != self._host.name:
                 args += ["-c", f"mcp_servers.{server_id}.enabled=false"]
         return args
 
@@ -281,18 +327,24 @@ class CodexCodeProvider(CliProvider):
         return path
 
     def _build_argv(self, turn: TurnRequest, home: str) -> tuple[list[str], list[str]]:
-        argv = self._argv()
+        argv = resolve_codex_command()
+        if not argv:
+            raise AgentError("cli_not_found", cli="codex")
+
         flags = ["--json", "--skip-git-repo-check"]
         if turn.mcp_endpoint:
             flags += [
-                "-c", 'mcp_servers.comfyreel.url="%s"' % turn.mcp_endpoint,
-                "-c", "mcp_servers.comfyreel.required=true",
-                "-c", f"mcp_servers.comfyreel.tool_timeout_sec={_MCP_TOOL_TIMEOUT_SEC}",
+                "-c", f'mcp_servers.{self._host.name}.url="{turn.mcp_endpoint}"',
+                "-c", f"mcp_servers.{self._host.name}.required=true",
+                "-c", f"mcp_servers.{self._host.name}.tool_timeout_sec={_MCP_TOOL_TIMEOUT_SEC}",
             ]
         flags += self._mcp_lockdown_args()
         flags += ["-c", "features.shell_tool=false"]
         flags += ["-c", 'web_search="disabled"']
         flags += ["-c", 'approvals_reviewer="auto_review"']
+        if self._host.quiet_home:
+            for feature in QUIET_FEATURES:
+                flags += ["-c", f"features.{feature}=false"]
         if turn.model:
             flags += ["-m", turn.model]
 
@@ -326,7 +378,7 @@ class CodexCodeProvider(CliProvider):
             return await run_cli_turn(
                 argv,
                 cwd=home,
-                env=self.spawn_env(),
+                env=base_spawn_env(),
                 emit=emit,
                 handle=handle,
                 parser=_CodexStreamParser(),
@@ -334,5 +386,10 @@ class CodexCodeProvider(CliProvider):
             )
         finally:
             for path in temp_files:
-                with contextlib.suppress(OSError):
+                try:
                     os.remove(path)
+                except OSError:
+                    pass
+
+    async def stop(self, handle: TurnHandle) -> None:
+        await kill_process_tree(handle)

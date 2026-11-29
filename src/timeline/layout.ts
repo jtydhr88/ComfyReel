@@ -6,9 +6,10 @@ export const clampScale = (s: number) => Math.max(SCALE_MIN, Math.min(SCALE_MAX,
 export const matrixOf = (c: Clip): Matrix => c.transform ?? IDENTITY
 export const matrix = (s: number, x: number, y: number): Matrix => [[s, 0, x], [0, s, y]]
 
-export function fitRect(w: number, h: number, ow: number, oh: number): Rect {
+/** Where a w×h picture goes in an ow×oh frame: whole and centred, or (`cover`) filling it and cropped around the centre. */
+export function fitRect(w: number, h: number, ow: number, oh: number, cover = false): Rect {
   if (w <= 0 || h <= 0) return { left: 0, top: 0, width: ow, height: oh }
-  if (w / h <= ow / oh) {
+  if (w / h <= ow / oh !== cover) {
     const width = Math.round((oh * w) / h)
     return { left: Math.round((ow - width) / 2), top: 0, width, height: oh }
   }
@@ -22,16 +23,16 @@ export function maskRect(r: Rect, mask: Clip['maskShape']): Rect {
   return { left: r.left + (r.width - d) / 2, top: r.top + (r.height - d) / 2, width: d, height: d }
 }
 
-export const baseRect = (c: Clip, ow: number, oh: number) => maskRect(fitRect(c.width, c.height, ow, oh), c.maskShape)
+export const baseRect = (c: Clip, ow: number, oh: number, cover = false) => maskRect(fitRect(c.width, c.height, ow, oh, cover), c.maskShape)
 
-export function placedRect(c: Clip, ow: number, oh: number): Rect {
+export function placedRect(c: Clip, ow: number, oh: number, cover = false): Rect {
   const [[s, , x], [, , y]] = matrixOf(c)
-  const b = baseRect(c, ow, oh)
+  const b = baseRect(c, ow, oh, cover)
   return { left: x + b.left * s, top: y + b.top * s, width: b.width * s, height: b.height * s }
 }
 
-export function hits(c: Clip, ow: number, oh: number, x: number, y: number): boolean {
-  const r = placedRect(c, ow, oh)
+export function hits(c: Clip, ow: number, oh: number, x: number, y: number, cover = false): boolean {
+  const r = placedRect(c, ow, oh, cover)
   if (x < r.left || x > r.left + r.width || y < r.top || y > r.top + r.height) return false
   if (c.maskShape !== 'circle') return true
   const k = r.width / 2

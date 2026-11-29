@@ -34,3 +34,25 @@ async def test_model_dir_lists_a_models_subfolder(bot_client, monkeypatch, tmp_p
     assert await (await bot_client.get("/comfyreel/model-dir/Missing")).json() == []
     assert await (await bot_client.get("/comfyreel/model-dir/loose.pth")).json() == []
     assert await (await bot_client.get("/comfyreel/model-dir/..%2Fsecret")).json() == []
+
+
+def _safetensors(path, meta):
+    import json
+    import struct
+    header = json.dumps({"__metadata__": meta} if meta is not None else {"w": {"dtype": "F16", "shape": [1], "data_offsets": [0, 2]}}).encode()
+    path.write_bytes(struct.pack("<Q", len(header)) + header + b"\0\0")
+
+
+async def test_local_loras_carry_their_base_model_fields(bot_client, monkeypatch, tmp_path):
+    files = {"h3.safetensors": {"base_model": "Comfy-Org/MiniMax-H3", "ss_tag_frequency": "{}"}, "bare.safetensors": None, "old.ckpt": None}
+    for name, meta in files.items():
+        _safetensors(tmp_path / name, meta)
+    monkeypatch.setattr(folder_paths, "get_filename_list", lambda folder: list(files) if folder == "loras" else [])
+    monkeypatch.setattr(folder_paths, "get_full_path", lambda folder, name: str(tmp_path / name), raising=False)
+    res = await bot_client.get("/comfyreel/loras")
+    assert res.status == 200
+    assert await res.json() == [
+        {"name": "h3.safetensors", "meta": {"base_model": "Comfy-Org/MiniMax-H3"}},
+        {"name": "bare.safetensors", "meta": None},
+        {"name": "old.ckpt", "meta": None},
+    ]

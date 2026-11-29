@@ -25,7 +25,8 @@ export const stemName = (stem: 'vocals' | 'instrumental' | 'sfx', name: string) 
 
 const SYSTEM = fill(soundName)
 
+/** The description as the short English phrase the separation model was trained on; as written when no agent can translate it. */
 export async function soundQuery(text: string): Promise<string> {
-  const phrase = /^[\x20-\x7e]+$/.test(text) ? text : await ask(text, SYSTEM)
+  const phrase = /^[\x20-\x7e]+$/.test(text) ? text : await ask(text, SYSTEM).catch(() => text)
   return phrase.replace(/["'.]/g, '').trim().toLowerCase()
 }

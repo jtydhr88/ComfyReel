@@ -1,6 +1,6 @@
 import { useRef, useState, type DragEvent } from 'react'
 
-import { sendMessage, stopTurn, useBot } from '../bot'
+import { defaultProvider, sendMessage, stopTurn, useBot } from '../bot'
 import { uploadFile } from '../../platform/comfy/api'
 import { attach, blankSetting, buildRequest, detach, options, setterSummary, useAgentMode, type Attached } from '../modes'
 import { t } from '../../platform/i18n'
@@ -118,7 +118,7 @@ function SettingChip() {
 function AdaptChip({ value }: { value: { direction: number; episodes: number } | null }) {
   const ref = useRef<HTMLSpanElement>(null)
   const [open, setOpen] = useState(false)
-  const draft = value ?? { direction: 0, episodes: 20 }
+  const draft = value ?? { direction: 0, episodes: 8 }
   const set = (patch: Partial<typeof draft>) => useAgentMode.setState({ adapt: { ...draft, ...patch } })
   return (
     <>
@@ -146,11 +146,15 @@ function AdaptChip({ value }: { value: { direction: number; episodes: number } |
 }
 
 export function Composer() {
-  const { draft, chats, chatId } = useBot()
+  const { draft, chats, chatId, stopping, providers, newProvider } = useBot()
   const { mode, setter, attached, preset } = useAgentMode()
   const skill = useSkills((s) => s.picked)
   const busy = !!chats.find((c) => c.id === chatId)?.busy
-  const selected = useReel((s) => s.nodes).filter((n) => n.selected && n.type !== 'group').map(nodeItem)
+  const halting = !!chatId && stopping === chatId
+  const [dismissed, setDismissed] = useState<string[]>([])
+  const selected = useReel((s) => s.nodes).filter((n) => n.selected && n.type !== 'group' && !dismissed.includes(n.id)).map(nodeItem)
+  const providerId = chats.find((c) => c.id === chatId)?.provider ?? (newProvider || defaultProvider())
+  const takesMedia = providers.find((p) => p.id === providerId)?.attachments !== false
   const area = useRef<HTMLTextAreaElement>(null)
   const [mention, setMention] = useState<{ start: number; query: string } | null>(null)
   const [slash, setSlash] = useState<{ start: number; query: string } | null>(null)
@@ -203,7 +207,12 @@ export function Composer() {
   }
   const submit = () => {
     if (!ready) return
-    const { refs, context } = buildRequest(selected)
+    const isMedia = (a: Attached) => a.kind === 'image' || a.kind === 'video'
+    // an agent that cannot take pictures still learns which nodes were selected, as node references
+    const auto = takesMedia ? selected : selected.map((a) => (isMedia(a) ? { ...a, kind: 'node' as const, src: undefined } : a))
+    if (!takesMedia && selected.some(isMedia)) toast(t('director.autoRefDropped', providers.find((p) => p.id === providerId)?.label ?? providerId))
+    const { refs, context } = buildRequest(auto)
+    setDismissed([])
     const tag = mode === 'original' && setter ? `${t('director.setterPrefix')}${setterSummary(setter)}` : ''
     useBot.setState({ draft: '' })
     useAgentMode.setState({ attached: [] })
@@ -222,12 +231,18 @@ export function Composer() {
         <SettingChip />
         {(mode === 'original' || mode === 'adapt') && <ScriptPresetChip value={preset} onChange={(p) => useAgentMode.setState({ preset: p ?? null })} />}
         <SkillChip />
-        {chips.map((a, i) => (
-          <span key={`${a.id}-${a.name}-${i}`} className="cr-chip" title={a.name}>
-            <Thumb a={a} /><span className="cr-chip-name">{a.name}</span>
-            {attached.includes(a) && <span className="cr-chip-x" onClick={() => detach(a)}><IconClose size={10} /></span>}
-          </span>
-        ))}
+        {chips.map((a, i) => {
+          const auto = selected.includes(a)
+          return (
+            <span key={`${a.id}-${a.name}-${i}`} className={`cr-chip${auto ? ' is-auto' : ''}`} title={auto ? t('director.fromSelectionHint', a.name) : a.name}>
+              {auto && <small className="cr-chip-src">{t('director.fromSelection')}</small>}
+              <Thumb a={a} /><span className="cr-chip-name">{a.name}</span>
+              {auto
+                ? <span className="cr-chip-x" title={t('director.fromSelectionRemove')} onClick={() => setDismissed([...dismissed, a.id])}><IconClose size={10} /></span>
+                : attached.includes(a) && <span className="cr-chip-x" onClick={() => detach(a)}><IconClose size={10} /></span>}
+            </span>
+          )
+        })}
       </div>
       <textarea
         ref={area}
@@ -270,7 +285,11 @@ export function Composer() {
         <ContextMeter />
         <VoiceInput onError={setError} />
         {busy && !draft.trim() && !attached.length
-          ? <button className="cr-gen-go is-running" title={t('gen.stop')} onClick={() => void stopTurn()}><IconStop /></button>
+          ? (
+            <button className="cr-gen-go is-running" title={t(halting ? 'agent.stopping' : 'gen.stop')} disabled={halting} onClick={() => void stopTurn()}>
+              {halting ? <span className="cr-spinner cr-spinner-xs" /> : <IconStop />}
+            </button>
+          )
           : <button className="cr-gen-go" disabled={!ready} onClick={submit}><IconArrowUp /></button>}
       </div>
     </div>

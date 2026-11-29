@@ -1,5 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
+import { sizeOf } from '../../canvas/mediaSize'
+import { previewUrl } from '../../canvas/thumbs'
+import { mediaInfo } from '../../platform/mediaInfo'
 import { t } from '../../platform/i18n'
 import { currentOutput, upstream, useReel, type ReelNode } from '../../canvas/store'
 import { KIND_ICONS } from '../../ui/icons'
@@ -29,9 +32,27 @@ export function mentionCandidates(target: ReelNode, nodes: ReelNode[], query: st
 
 export const selectable = (list: Candidate[]) => list.filter((c) => !c.block)
 
+const THUMB_PX = 64
+
+/** Size and length of a node's media, so nodes of the same name can be told apart: "1280×720 · 5.2s". */
+function useFacts(kind: Kind, src: string | null): string {
+  const [facts, setFacts] = useState('')
+  useEffect(() => {
+    if (!src || kind === 'text') return
+    let on = true
+    const shown = (parts: (string | false)[]) => { if (on) setFacts(parts.filter(Boolean).join(' · ')) }
+    if (kind === 'image') void sizeOf(src).then((size) => shown([!!size && `${size[0]}×${size[1]}`]))
+    else void mediaInfo(src).then((m) => shown([kind === 'video' && `${m.width}×${m.height}`, `${Math.round(m.duration * 10) / 10}s`]), () => undefined)
+    return () => { on = false }
+  }, [kind, src])
+  return facts
+}
+
 function Row({ c, active, onPick }: { c: Candidate; active: boolean; onPick: (n: ReelNode) => void }) {
   const Icon = KIND_ICONS[c.kind]
   const src = currentOutput(c.node)
+  const facts = useFacts(c.kind, src)
+  const still = src && (c.kind === 'image' || c.kind === 'video') ? previewUrl(src, THUMB_PX, 1) : null
   return (
     <button
       className={`cr-mention-row${active ? ' is-active' : ''}`}
@@ -40,8 +61,9 @@ function Row({ c, active, onPick }: { c: Candidate; active: boolean; onPick: (n:
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => onPick(c.node)}
     >
-      {c.kind === 'image' && src ? <img className="cr-chip-img" src={src} /> : <Icon size={14} />}
+      {still ? <img className="cr-chip-img" src={still} /> : <Icon size={14} />}
       <span>{c.node.data.name}</span>
+      <small className="cr-mention-facts">{[t(`parity.mention.one.${c.kind}`), facts].filter(Boolean).join(' · ')}</small>
     </button>
   )
 }

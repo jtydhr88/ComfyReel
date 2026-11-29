@@ -16,20 +16,24 @@ def request_user(request: web.Request) -> str:
     try:
         return PromptServer.instance.user_manager.get_request_user_id(request)
     except KeyError as e:
-        raise web.HTTPForbidden(text=str(e))
+        raise web.HTTPForbidden(text=json.dumps({"error": str(e)}), content_type="application/json")
 
 
 def error(message: str, status: int) -> web.Response:
     return web.json_response({"error": message}, status=status)
 
 
+def bad_request(message: str) -> web.HTTPBadRequest:
+    return web.HTTPBadRequest(text=json.dumps({"error": message}), content_type="application/json")
+
+
 async def json_body(request: web.Request) -> dict:
     try:
         body = await request.json()
     except ValueError:
-        raise web.HTTPBadRequest(text=json.dumps({"error": "invalid JSON body"}), content_type="application/json")
+        raise bad_request("invalid JSON body")
     if not isinstance(body, dict):
-        raise web.HTTPBadRequest(text=json.dumps({"error": "body must be an object"}), content_type="application/json")
+        raise bad_request("body must be an object")
     return body
 
 

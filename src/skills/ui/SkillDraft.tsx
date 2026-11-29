@@ -4,13 +4,12 @@ import { t } from '../../platform/i18n'
 import { splitDrafts } from '../skillDraft'
 import { findSkill, loadSkills, metaForm, PRIMARY, saveSkillFolder, skillDesc, skillName, useSkills, type Draft } from '../skills'
 import { IconPencil } from '../../ui/icons'
-import { Markdown } from '../../ui/Markdown'
+import { Markdown, type Plain } from '../../ui/Markdown'
 import { applySkill } from './skillActions'
 import { validate } from './SkillEditor'
 import { IconSkill } from './SkillPicker'
 import { toast } from '../../ui/Toast'
 import '../../styles/skills.css'
-
 
 const body = (draft: Draft) => draft.files.find((f) => f.path === PRIMARY)?.content.trim() ?? ''
 
@@ -94,12 +93,12 @@ function DraftCard({ draft }: { draft: Draft }) {
   )
 }
 
-export function SkillText({ text }: { text: string }) {
-  if (!text.includes('~~~skill')) return <Markdown text={text} />
+export function SkillText({ text, rich }: { text: string; rich?: Plain }) {
+  if (!text.includes('~~~skill')) return <Markdown text={text} rich={rich} />
   return (
     <>
       {splitDrafts(text).map((s, i) => (
-        s.kind === 'text' ? <Markdown key={i} text={s.text} />
+        s.kind === 'text' ? <Markdown key={i} text={s.text} rich={rich} />
           : s.kind === 'draft' ? <DraftCard key={i} draft={s.draft} />
             : <div key={i} className="cr-thinking"><span className="cr-spinner cr-spinner-sm" />{t('skills.drafting')}</div>
       ))}

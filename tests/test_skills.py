@@ -3,13 +3,11 @@ from __future__ import annotations
 import pytest
 from conftest import wait_bot_done
 
-from ComfyReel.api import skills
+from ComfyReel.api import skill_store, skills
 
 
 def _user_skill(base, sid, text, user="default"):
-    folder = base / "user" / user / "comfyreel" / "skills"
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / f"{sid}.md").write_text(text, encoding="utf-8")
+    skill_store.save_skill(user, sid, False, {"SKILL.md": text})
 
 
 async def _chat(client):
@@ -39,23 +37,36 @@ def test_read_skill_resolves_builtin_and_user(fresh_user_dir):
 
 
 def test_read_skill_joins_a_folder_skill_with_its_extra_files(fresh_user_dir):
-    folder = fresh_user_dir / "user" / "default" / "comfyreel" / "skills" / "kit"
-    (folder / "refs").mkdir(parents=True)
-    (folder / "SKILL.md").write_text("---\nname: Kit\n---\nMain steps.", encoding="utf-8")
-    (folder / "refs" / "style.md").write_text("Warm light.\n", encoding="utf-8")
-    (folder / "a.md").write_text("Shot list.", encoding="utf-8")
-    (folder / "notes.txt").write_text("ignored", encoding="utf-8")
+    skill_store.save_skill("default", "kit", True, {
+        "SKILL.md": "---\nname: Kit\n---\nMain steps.", "refs/style.md": "Warm light.\n", "a.md": "Shot list.", "notes.txt": "ignored"})
     assert skills.read_skill("default", "user:kit") == {
         "id": "user:kit", "name": "Kit",
         "body": "Main steps.\n\n--- File: a.md ---\nShot list.\n\n--- File: refs/style.md ---\nWarm light."}
 
 
-def test_folder_skill_wins_over_a_stale_single_file(fresh_user_dir):
-    _user_skill(fresh_user_dir, "kit", "---\nname: Old\n---\nold")
-    folder = fresh_user_dir / "user" / "default" / "comfyreel" / "skills" / "kit"
-    folder.mkdir()
-    (folder / "SKILL.md").write_text("---\nname: New\n---\nnew", encoding="utf-8")
-    assert skills.read_skill("default", "user:kit")["name"] == "New"
+async def test_skills_are_saved_listed_and_deleted_per_user(bot_client):
+    single = {"folder": False, "files": {"SKILL.md": "---\nname: One\n---\nbody"}}
+    kit = {"folder": True, "files": {"SKILL.md": "---\nname: Kit\n---\nsteps", "refs/look.md": "warm"}}
+    assert await (await bot_client.put("/comfyreel/skills/one", json=single)).json() == {"id": "one", **single}
+    await bot_client.put("/comfyreel/skills/kit", json=kit)
+    await bot_client.put("/comfyreel/skills/kit", json={"folder": True, "files": {"SKILL.md": "---\nname: Kit 2\n---\nsteps"}})
+    listed = (await (await bot_client.get("/comfyreel/skills")).json())["skills"]
+    assert [(s["id"], s["folder"], sorted(s["files"])) for s in listed] == [("one", False, ["SKILL.md"]), ("kit", True, ["SKILL.md"])]
+    assert skills.read_skill("default", "user:kit")["name"] == "Kit 2"
+    assert (await (await bot_client.get("/comfyreel/skills", headers={"comfy-user": "alice"})).json())["skills"] == []
+    await bot_client.delete("/comfyreel/skills/one")
+    with pytest.raises(ValueError):
+        skills.read_skill("default", "user:one")
+
+
+@pytest.mark.parametrize("body", [
+    {"files": {}},
+    {"files": {"SKILL.md": 3}},
+    {"folder": True, "files": {"SKILL.md": "x", "../up.md": "x"}},
+    {"folder": False, "files": {"SKILL.md": "x", "b.md": "y"}},
+])
+async def test_bad_skill_bodies_are_rejected(bot_client, body):
+    assert (await bot_client.put("/comfyreel/skills/x", json=body)).status == 400
 
 
 def test_skill_creator_is_a_hidden_builtin_that_asks_for_a_draft_block():

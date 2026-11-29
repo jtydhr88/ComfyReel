@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { deriveOp } from '../../../canvas/derive'
+import { deriveOp, label } from '../../../canvas/derive'
 import { t } from '../../../platform/i18n'
 import { ask } from '../../../platform/llm'
 import { fill } from '../../../platform/prompt'
@@ -40,7 +40,7 @@ export function TextPanel({ node, src }: { node: ReelNode; src: string }) {
     : from.trim() && to.trim() ? [[from.trim(), to.trim()]] : []
   const go = () => {
     close()
-    deriveOp(node, { type: 'replaceText', edits: changes }, t('textEdit.title'))
+    deriveOp(node, { type: 'replaceText', edits: changes }, label('textEdit.title'))
   }
   return (
     <Panel title={t('textEdit.title')} className="cr-tp-video">

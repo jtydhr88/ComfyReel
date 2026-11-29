@@ -1,6 +1,7 @@
 import { MAIN_CAMERA_ID, cloneAngles, newComposition, vec, type Composition, type PoseId, type PropAssetId } from './model'
 import { addCamera, addCharacter, addProp, facingYaw } from './ops'
 import { CAMERA_PRESETS, POSES } from './presets'
+import { seatPlace } from './seating'
 
 export const TEMPLATES = ['blank', 'dialogue2', 'dialogue3', 'chase', 'interview', 'lecture', 'meeting', 'monologue', 'outdoorWalk'] as const
 export type TemplateId = (typeof TEMPLATES)[number]
@@ -30,12 +31,19 @@ export function applyTemplate(current: Composition, id: TemplateId, cameraLabel:
     aspectRatio: current.aspectRatio,
     cameras: [{ ...base.cameras[0], label: current.cameras.find((e) => e.id === MAIN_CAMERA_ID)?.label ?? cameraLabel }],
   }
+  for (const [asset, x, z] of spec.props ?? []) c = addProp(c, asset, vec(x, 0, z))[0]
   for (const [x, z, yaw, pose] of spec.people) {
     const at = vec(x, 0, z)
     const turn = spec.face ? facingYaw(at, vec(spec.face[0], 0, spec.face[1])) : yaw ?? 0
-    c = addCharacter(c, 'mannequin', at, turn, pose ? { pose, jointAngles: cloneAngles(POSES[pose]) } : {})[0]
+    // everyone seated gets a chair under them, facing the way they face
+    let place = { position: at, rotation: vec(0, turn, 0) }
+    if (pose === 'sit') {
+      const [next, chairId] = addProp(c, 'chair', at, { rotation: vec(0, turn, 0) })
+      c = next
+      place = seatPlace(c.props.find((p) => p.id === chairId)!)
+    }
+    c = addCharacter(c, 'mannequin', place.position, place.rotation.y, pose ? { pose, jointAngles: cloneAngles(POSES[pose]) } : {})[0]
   }
-  for (const [asset, x, z] of spec.props ?? []) c = addProp(c, asset, vec(x, 0, z))[0]
   spec.cameras.forEach((name, i) => {
     const preset = CAMERA_PRESETS.find((p) => p.id === name)!
     const pose = { position: { ...preset.position }, lookAt: { ...preset.lookAt }, fov: preset.fov }
@@ -44,3 +52,6 @@ export function applyTemplate(current: Composition, id: TemplateId, cameraLabel:
   })
   return c
 }
+
+/** Whether a scene has anything a template would replace: people, props or more than the main camera. */
+export const hasContent = (c: Composition) => c.characters.length > 0 || c.props.length > 0 || c.cameras.length > 1 || c.emptyObjects.length > 0

@@ -1,5 +1,5 @@
 import { loadImage } from '../platform/media'
-import { compile, medianLuma } from '../tools/image/mockupGl'
+import { medianLuma, quadProgram } from '../tools/image/mockupGl'
 
 export interface Surface { photo: string; depth: string; mask: string }
 export interface Decal { asset: string; x: number; y: number; width: number; rotation: number }
@@ -47,16 +47,7 @@ export class MarkRenderer {
     const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true })
     if (!gl) throw new Error('WebGL2 is not available')
     this.gl = gl
-    const program = gl.createProgram()!
-    gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, VERTEX))
-    gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, FRAGMENT))
-    gl.linkProgram(program)
-    this.program = program
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
-    const at = gl.getAttribLocation(program, 'pos')
-    gl.enableVertexAttribArray(at)
-    gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0)
+    this.program = quadProgram(gl, VERTEX, FRAGMENT)
   }
 
   private texture(img: HTMLImageElement) {

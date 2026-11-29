@@ -3,6 +3,7 @@ import { findTarget } from './findTarget'
 import { videoDims } from '../../platform/media'
 import type { Built } from '../../generation/ops'
 import { seed } from '../../generation/workflows'
+import { resolveCustom } from '../../generation/customWorkflows'
 import { fitArea } from '../../platform/snap'
 import { subjectMask, type SubjectMark } from './subjectVace'
 
@@ -40,6 +41,9 @@ export async function removeGraph(video: string, marks: SubjectMark[], text: str
 }
 
 export async function removeTarget(video: string, target: string): Promise<Built> {
+  const text = `Remove ${target.trim().replace(/[.!]+$/, '')}.`
+  const custom = await resolveCustom('removeObject', { video: annotated(video), prompt: text })
+  if (custom) return custom
   const boxes = await findTarget(video, target)
-  return removeGraph(video, boxes.map((box) => ({ points: [], box, text: '' })), `Remove ${target.trim().replace(/[.!]+$/, '')}.`)
+  return removeGraph(video, boxes.map((box) => ({ points: [], box, text: '' })), text)
 }

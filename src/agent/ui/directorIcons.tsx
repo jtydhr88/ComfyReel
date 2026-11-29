@@ -4,7 +4,6 @@ type P = { size?: number }
 
 export const IconThumbUp = ({ size = 14 }: P) => stroke(size, <path d="M6.5 9l3-5.5a1.8 1.8 0 012.3 2.1L11 8.5h4a1.5 1.5 0 011.5 1.8l-1.2 5a1.5 1.5 0 01-1.5 1.2H6.5zM6.5 9H4v7.5h2.5" />)
 export const IconThumbDown = ({ size = 14 }: P) => stroke(size, <path d="M13.5 11l-3 5.5a1.8 1.8 0 01-2.3-2.1L9 11.5H5a1.5 1.5 0 01-1.5-1.8l1.2-5A1.5 1.5 0 016.2 3.5h7.3zM13.5 11H16V3.5h-2.5" />)
-export const IconSliders = ({ size = 16 }: P) => stroke(size, <path d="M3.5 6h6M13.5 6h3M3.5 14h3M10.5 14h6M11.5 4v4M8.5 12v4" />)
 export const IconDock = ({ size = 16 }: P) => stroke(size, <><rect x="3" y="4" width="14" height="12" rx="2" /><path d="M12 4v12" /></>)
 export const IconFloat = ({ size = 16 }: P) => stroke(size, <><rect x="3" y="4" width="14" height="12" rx="2" /><rect x="10" y="9.5" width="5" height="4.5" rx="1" /></>)
 export const IconNewChat = ({ size = 16 }: P) => stroke(size, <><circle cx="10" cy="10" r="7" /><path d="M10 7v6M7 10h6" /></>)

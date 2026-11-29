@@ -34,7 +34,7 @@ Folders below are relative to `ComfyUI/models/`. Files may also sit in a subfold
 
 ## Video
 
-**MiniMax H3** generates every video with synced audio: text to video, image to video, first and last frame, audio-driven, extend, reshoot, long video (30 to 300 s, stitched from segments with the core ConcatenateVideo node) and the animated title opening.
+**MiniMax H3** generates every video with synced audio: text to video, image to video, first and last frame, keyframes, multi-shot, audio-driven, extend, reshoot, long video (30 to 300 s, stitched from segments with the core ConcatenateVideo node) and the animated title opening.
 
 | File | Folder |
 |---|---|
@@ -48,9 +48,10 @@ Folders below are relative to `ComfyUI/models/`. Files may also sit in a subfold
 | Feature | Files and nodes |
 |---|---|
 | Motion capture (depth or body pose control video) | `minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors` (`model_patches`); [jtydhr88/comfyui_controlnet_aux](https://github.com/jtydhr88/comfyui_controlnet_aux) Depth Anything V2 or DWPose (`yolox_l.onnx`, `dw-ll_ucoco_384_bs5.torchscript.pt`, downloaded on first use); [ComfyUI-VideoHelperSuite](https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite) |
-| Video edit mode, video restyle, modify / replace subject | Wan 2.2 Fun VACE: `wan2.2_fun_vace_high_noise_14B_fp8_scaled.safetensors` and `wan2.2_fun_vace_low_noise_14B_fp8_scaled.safetensors` (`diffusion_models`), `wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors` and `..._low_noise.safetensors` (`loras`), `umt5_xxl_fp8_e4m3fn_scaled.safetensors` (`text_encoders`), `wan_2.1_vae.safetensors` (`vae`), plus SAM 3 above and ComfyUI-VideoHelperSuite |
+| Video edit, modify subject (boxed or brushed area) | the reference mode models above, `minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors` (`model_patches`) and SAM 3 above |
+| Video restyle, replace subject, modify a clicked subject | Wan 2.2 Fun VACE: `wan2.2_fun_vace_high_noise_14B_fp8_scaled.safetensors` and `wan2.2_fun_vace_low_noise_14B_fp8_scaled.safetensors` (`diffusion_models`), `wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors` and `..._low_noise.safetensors` (`loras`), `umt5_xxl_fp8_e4m3fn_scaled.safetensors` (`text_encoders`), `wan_2.1_vae.safetensors` (`vae`), plus SAM 3 above and ComfyUI-VideoHelperSuite |
 | Remove subtitles | LTX 2.3: `ltx-2.3-22b-dev-fp8.safetensors` (`checkpoints`), `gemma_3_12B_it_fp4_mixed.safetensors` (`text_encoders`), `ltx-2.3-spatial-upscaler-x2-1.1.safetensors` (`latent_upscale_models`), `ltx2.3-ic-subtitles-remove-general.safetensors` (`loras`); [jtydhr88/ComfyUI-LTXVideo](https://github.com/jtydhr88/ComfyUI-LTXVideo) and [jtydhr88/ComfyUI-KJNodes](https://github.com/jtydhr88/ComfyUI-KJNodes) |
-| Remove a subject or object (video toolbar and AI Director) | SAM 3 above to track only the named target, the LTX 2.3 checkpoint and text encoder above, `ltx-2.3-22b-distilled-lora-384-1.1.safetensors` and `ltx23-obscura_remova.safetensors` (`loras`); ComfyUI-LTXVideo and ComfyUI-VideoHelperSuite |
+| Remove a subject or object (video toolbar and ComfyReel Agent) | SAM 3 above to track only the named target, the LTX 2.3 checkpoint and text encoder above, `ltx-2.3-22b-distilled-lora-384-1.1.safetensors` and `ltx23-obscura_remova.safetensors` (`loras`); ComfyUI-LTXVideo and ComfyUI-VideoHelperSuite |
 | Smart matting (transparent WEBM by default) | `birefnet.safetensors`, or SAM 3 for text and click targets; ComfyUI-VideoHelperSuite |
 | Trim, crop frame, extract audio, capture frames, smart edit export | core nodes only (export uses the **ComfyReel Timeline Render** node that ships with ComfyReel) |
 
@@ -91,4 +92,4 @@ comfyui_controlnet_aux still installs onnxruntime-gpu next to the onnxruntime th
 
 ## Text, scripts and voice input
 
-Text nodes, scripts, prompt optimization, translation, shot lists, custom audio splits, element names, the character studio's persona parsing and the AI Director use the default agent from [AI Director settings](/guides/agent#settings), not a ComfyUI model. Voice input in the AI Director is transcribed locally by `gemma4_e4b_it_fp8_scaled.safetensors` (`text_encoders`).
+Text nodes, scripts, prompt optimization, translation, shot lists, custom audio splits, element names, the character studio's persona parsing and ComfyReel Agent use the default agent from [ComfyReel Agent settings](/guides/agent#settings), not a ComfyUI model. Voice input in ComfyReel Agent is transcribed locally by `gemma4_e4b_it_fp8_scaled.safetensors` (`text_encoders`).

@@ -1,8 +1,9 @@
 from server import PromptServer
 
 from .. import chat_store
-from . import bot_tools, canvas, director_tools, workspace
+from . import bot_tools, canvas, canvases, cards, director_tools, workspace
 from ._context import BOT_CHAT_ID, PROJECT
+from .validate import validated
 
 
 async def _server_info(_args: dict) -> dict:
@@ -26,3 +27,6 @@ TOOLS.update(canvas.TOOLS)
 TOOLS.update(bot_tools.TOOLS)
 TOOLS.update(workspace.TOOLS)
 TOOLS.update(director_tools.TOOLS)
+TOOLS.update(cards.TOOLS)
+TOOLS.update(canvases.TOOLS)
+TOOLS = {name: validated(name, spec) for name, spec in TOOLS.items()}

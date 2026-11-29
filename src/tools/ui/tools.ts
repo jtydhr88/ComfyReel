@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from 'react'
+import type { Label } from '../../canvas/derive'
 
 import type { ReelNode } from '../../canvas/store'
 import type { Op, ToolOps } from '../ops'
@@ -14,7 +15,7 @@ export interface BarCtx extends ToolProps {
   audio: boolean | null
   running: string[]
   open: (tool: string) => void
-  derive: (op: Op, name: string, start?: boolean) => string
+  derive: (op: Op, name: Label, start?: boolean) => string
   show: (overlay: ReactNode) => void
 }
 

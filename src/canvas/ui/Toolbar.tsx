@@ -1,4 +1,4 @@
-import { useReactFlow, useViewport } from '@xyflow/react'
+import { useReactFlow, useStore } from '@xyflow/react'
 import { useRef, useState } from 'react'
 
 import { useBot } from '../../agent/bot'
@@ -6,7 +6,7 @@ import { revertTidy, tidy, useTidy } from '../commands'
 import { t } from '../../platform/i18n'
 import { MIN_ZOOM } from '../layout'
 import { IconCharacter } from '../../ui/assetIcons'
-import { IconClose, IconHistory, IconKeyboard, IconLinks, IconMagnet, IconMap, IconPanel, IconPlus, IconTidy } from '../../ui/icons'
+import { IconAgent, IconClose, IconHistory, IconKeyboard, IconLinks, IconMagnet, IconMap, IconPanel, IconPlus, IconTidy } from '../../ui/icons'
 import { OutlierNotice } from './OutlierNotice'
 import { Popover } from '../../ui/Popover'
 import { toast } from '../../ui/Toast'
@@ -46,14 +46,18 @@ export function Toolbar({ hand, setHand, onAdd, onCloseMenu, menuOpen }: Props) 
       <span className="cr-tool-sep" />
       <button className={`cr-tool${shortcuts ? ' is-active' : ''}`} data-shortcuts-toggle title={t('toolbar.shortcuts')} onClick={() => setShortcuts(!shortcuts)}><IconKeyboard /></button>
       <HelpButton />
-      {!agentOpen && <button className="cr-director" aria-label={t('director.name')} onClick={() => useBot.setState({ open: true })}><span className="cr-agent-orb" />{t('director.name')}</button>}
+      {!agentOpen && (
+        <button className="cr-director" aria-label={t('director.name')} onClick={() => useBot.setState({ open: true })}>
+          <span className="cr-agent-orb"><IconAgent /></span>{t('director.name')}
+        </button>
+      )}
       <Tooltips />
     </div>
   )
 }
 
 export function CanvasControls() {
-  const { zoom } = useViewport()
+  const zoom = useStore((s) => Math.round(s.transform[2] * 100)) / 100
   const rf = useReactFlow()
   const ui = useUi()
   const ref = useRef<HTMLButtonElement>(null)

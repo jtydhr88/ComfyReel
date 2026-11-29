@@ -1,4 +1,4 @@
-import { Background, BackgroundVariant, MiniMap, ReactFlow, useReactFlow, type FinalConnectionState, type Node, type XYPosition } from '@xyflow/react'
+import { Background, BackgroundVariant, MiniMap, useReactFlow, useStoreApi, type FinalConnectionState, type Node, type XYPosition } from '@xyflow/react'
 import { useCallback, useEffect, useRef, useState, type ComponentType, type DragEvent, type MouseEvent } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -14,46 +14,48 @@ import { canGenerate } from '../../generation/generate'
 import { redo, startHistory, undo } from '../undo'
 import { t } from '../../platform/i18n'
 import { run } from '../../generation/jobs'
-import { trackDrop, useLayerDrop } from '../../tools/image/layerImport'
 import { BASE, MIN_ZOOM } from '../layout'
+import { setHandleMenu } from '../handleMenu'
+import { defaultSettings } from '../../generation/settings'
 import { useLibrary } from '../../library/library'
 import type { Kind } from '../../generation/models'
 import { Director3dNode } from '../../nodes/Director3dNode'
 import { GroupNode } from '../../nodes/GroupNode'
 import { MediaNode } from '../../nodes/MediaNode'
+import { fillWith } from '../fill'
 import { MemoNode } from '../../nodes/MemoNode'
 import { ScriptNode } from '../../nodes/ScriptNode'
 import { StyleNode } from '../../nodes/StyleNode'
 import { TextNode } from '../../nodes/TextNode'
-import { freeSpot } from '../placement'
+import { freeNear, GAP, gridSpots, sizeOfNew } from '../placement'
 import { SUBJECT_MIME } from '../refDrag'
-import { isScreenplay } from '../../script/screenplay'
-import { editData, isEdit, useReel, type ReelNode } from '../store'
+import { editData, isEdit, nodeById, useReel, type ReelNode } from '../store'
 import { applyTemplate, PRESET_MIME, useTemplates } from '../../generation/templates'
 import { useEdit } from '../../timeline/editStore'
 import { Editor } from '../../timeline/Editor'
 import { AddMenu, type AddChoice } from './AddMenu'
 import { AgentPanel } from '../../agent/ui/AgentPanel'
 import { ContextMenu, type ContextTarget } from './ContextMenu'
+import { mergeSelected } from './MenuExtras'
 import { pickFiles, uploadAll, type Picked } from '../../ui/files'
 import { FlowEdge } from './FlowEdge'
 import { admitLink } from '../../generation/refs'
-import { GenPanel } from '../../generation/ui/GenPanel'
 import { GpuNotice } from '../../three/GpuGate'
 import { IconScissors, IconTap, KIND_ICONS } from '../../ui/icons'
 import { insertSubject } from '../../library/ui/LibraryPanels'
-import { GroupToolbar } from './GroupTools'
-import { NodeTools } from './NodeTools'
+import { Flow, SelectionOverlays } from './Flow'
 import { confirmKeyDelete } from './nodeActions'
 import { closeEditor } from '../../opening/store'
 import { OpeningHost } from '../../opening/ui/Editor'
 import { PanoramaHost } from '../../tools/image/ui/PanoramaHost'
-import { SelectionToolbar } from './SelectionToolbar'
+import { InstancesDialog } from './InstancesDialog'
+import { WorkflowsDialog } from '../../generation/ui/WorkflowsDialog'
 import { ShortcutsDialog } from './ShortcutsDialog'
+import { StarterCards } from './StarterCards'
+import { isDocument, placeDocuments } from '../../nodes/textDocs'
 import { SidePanels } from './SidePanels'
 import { Storyboard } from '../../storyboard/ui/Storyboard'
 import { CanvasControls, Toolbar } from './Toolbar'
-import { importToLayers } from '../../tools/image/ui/layerState'
 import { useTool } from '../../tools/mode'
 import { confirmRegenerate } from '../../script/ui/confirm'
 import { attempt, Toast, toast } from '../../ui/Toast'
@@ -79,45 +81,37 @@ const nodeTypes = {
 const edgeTypes = { default: FlowEdge }
 
 const QUICK: AddChoice[] = ['image', 'video', 'audio', 'script', 'edit']
-const TOOLBAR_ROOM = 140
 
 interface Menu { at: { x: number; y: number }; anchor: 'above' | 'point'; flow: XYPosition; from?: { id: string; source: boolean } }
-
-const promptable = (n: ReelNode) => {
-  if (isScreenplay(n) || n.type === 'director3d' || n.type === 'memo' || n.type === 'style' || (n.type === 'audio' && n.data.clips)) return false
-  if (n.type === 'text' || n.type === 'script' || isEdit(n) || n.data.job || !n.data.outputs.length) return true
-  return !!n.data.genKey && !n.data.op
-}
 
 const typing = (e: KeyboardEvent) => {
   const el = e.target as HTMLElement
   return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable
 }
 
+const CONTROLS = 'button, a[href], select, [role="button"], [role="tab"], [role="radio"], [role="slider"], [role="spinbutton"], [role="dialog"]'
+
+const onControl = (e: KeyboardEvent) => !!(e.target as HTMLElement).closest?.(CONTROLS)
+
 export function Canvas() {
-  const { nodes, edges, onNodesChange, onEdgesChange, onConnect, setViewport, addNode, link } = useReel(useShallow((s) => ({
-    nodes: s.nodes,
-    edges: s.edges,
-    onNodesChange: s.onNodesChange,
-    onEdgesChange: s.onEdgesChange,
+  const { onConnect, setViewport, addNode, link } = useReel(useShallow((s) => ({
     onConnect: s.onConnect,
     setViewport: s.setViewport,
     addNode: s.addNode,
     link: s.link,
   })))
+  const empty = useReel((s) => s.nodes.length === 0)
   const [viewport] = useState(() => useReel.getState().viewport)
-  const { minimap, hideEdges, snap, view, setPanel, setShortcuts } = useUi()
+  const { minimap, snap, view, setPanel, setShortcuts } = useUi(useShallow((s) => ({ minimap: s.minimap, snap: s.snap, view: s.view, setPanel: s.setPanel, setShortcuts: s.setShortcuts })))
   const rf = useReactFlow()
+  const flowStore = useStoreApi()
+  const dropped = useRef(false)
   const [menu, setMenu] = useState<Menu | null>(null)
   const [context, setContext] = useState<ContextTarget | null>(null)
   const [hand, setHand] = useState(false)
   const [space, setSpace] = useState(false)
   const pointer = useRef({ x: innerWidth / 2, y: innerHeight / 2 })
   const editing = useEdit((s) => s.nodeId)
-  const selected = nodes.filter((n) => n.selected)
-  const single = selected.length === 1 && selected[0].type !== 'group' && selected[0].id !== editing ? selected[0] : null
-  const focusId = selected.length === 1 ? selected[0].id : null
-  const toolNode = useTool((s) => s.node)
 
   useEffect(() => startHistory(), [])
 
@@ -133,24 +127,9 @@ export function Canvas() {
     return () => { stopBot(); stopPrefs(); stopBus() }
   }, [rf])
 
-  useEffect(() => {
-    if (!focusId) return
-    const timer = setTimeout(() => {
-      const node = rf.getInternalNode(focusId)
-      if (!node?.measured.width || !node.measured.height) return
-      const { x, y, zoom } = rf.getViewport()
-      const { x: nx, y: ny } = node.internals.positionAbsolute
-      const [w, h] = [node.measured.width, node.measured.height]
-      const left = nx * zoom + x
-      const top = ny * zoom + y
-      if (left >= 0 && top >= TOOLBAR_ROOM && left + w * zoom <= innerWidth && top + h * zoom <= innerHeight) return
-      void rf.setCenter(nx + w / 2, ny + h / 2 + 120 / zoom, { zoom, duration: 300 })
-    }, 60)
-    return () => clearTimeout(timer)
-  }, [focusId, rf])
-
   const placeFiles = useCallback((list: Picked[], at: XYPosition) => {
-    list.forEach(({ url, kind, name }, i) => addNode(kind, { x: at.x + i * 40, y: at.y + i * 40 }, { outputs: [url], name }))
+    const spots = gridSpots(at, list.length)
+    list.forEach(({ url, kind, name }, i) => addNode(kind, freeNear(spots[i], ...spots.cell), { outputs: [url], name }))
   }, [addNode])
 
   const flowAtPointer = useCallback(() => rf.screenToFlowPosition(pointer.current), [rf])
@@ -161,13 +140,22 @@ export function Canvas() {
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && flowStore.getState().connection.inProgress) {
+        e.preventDefault()
+        e.stopPropagation()
+        dropped.current = true
+        document.dispatchEvent(new MouseEvent('mouseup', { clientX: pointer.current.x, clientY: pointer.current.y }))
+        return
+      }
       if (typing(e) || useEdit.getState().nodeId) return
       const mod = e.ctrlKey || e.metaKey
       const key = e.key.toLowerCase()
       const handled = () => { e.preventDefault(); e.stopPropagation() }
+      if ((key === ' ' || key === 'tab') && onControl(e)) return
       if (key === ' ' && !e.repeat) { setSpace(true); return handled() }
       if (mod && key === 'z') { handled(); return e.shiftKey ? redo() : undo() }
       if (mod && key === 'y') { handled(); return redo() }
+      if (mod && e.altKey && key === 'g') { handled(); return mergeSelected() }
       if ((mod || e.altKey) && key === 'g') { handled(); return e.shiftKey ? ungroupSelection() : groupSelection() }
       if (mod && key === 'd') { handled(); return duplicate(flowAtPointer()) }
       if (mod && key === 'l') { handled(); const r = connectSelection(); return toast(t(`parity.connect.${r}`), r !== 'connected') }
@@ -209,11 +197,16 @@ export function Canvas() {
       document.removeEventListener('keyup', up)
       document.removeEventListener('paste', paste)
     }
-  }, [rf, openMenuAtPointer, flowAtPointer, placeFiles, setShortcuts])
+  }, [rf, flowStore, openMenuAtPointer, flowAtPointer, placeFiles, setShortcuts])
 
   const create = (choice: AddChoice, m: Menu) => {
     setMenu(null)
-    const at = freeSpot(m.from ? { x: m.flow.x, y: m.flow.y - BASE / 2 } : { x: m.flow.x - BASE / 2, y: m.flow.y - BASE / 2 }, BASE, BASE)
+    const kind = (['upload', 'history', 'library', 'director', 'breakdown'] as AddChoice[]).includes(choice) ? null : choice === 'edit' ? 'video' : choice as Kind
+    const [w, h] = kind ? sizeOfNew({ type: kind, data: { settings: defaultSettings(kind), outputs: [], ...(choice === 'edit' ? editData() : {}) } } as never) : [BASE, BASE]
+    // a node added from a + handle sits on that side of the drop point, then moves to the nearest free spot
+    const x = m.from ? (m.from.source ? m.flow.x : m.flow.x - w) : m.flow.x - w / 2
+    const at = freeNear({ x, y: m.flow.y - h / 2 }, w, h)
+    if (choice === 'history') useUi.setState({ historyFrom: m.from ? { id: m.from.id, source: !!m.from.source, at } : null })
     if (choice === 'history' || choice === 'library') return setPanel(choice)
     if (choice === 'director') return useBot.setState({ open: true })
     if (choice === 'upload') return void pickFiles('image/*,video/*,audio/*', true).then((list) => placeFiles(list, at))
@@ -252,7 +245,19 @@ export function Canvas() {
     setMenu({ at: { x: e.clientX, y: e.clientY }, anchor: 'point', flow: rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }) })
   }
 
+  useEffect(() => setHandleMenu((id, source, at) => {
+    const n = rf.getInternalNode(id)
+    if (!n) return
+    const { x, y } = n.internals.positionAbsolute
+    const [w, h] = [n.measured.width ?? BASE, n.measured.height ?? BASE]
+    setMenu({ at, anchor: 'point', flow: { x: source ? x + w + GAP : x - GAP, y: y + h / 2 }, from: { id, source } })
+  }), [rf])
+
   const onConnectEnd = useCallback((e: globalThis.MouseEvent | TouchEvent, state: FinalConnectionState) => {
+    if (dropped.current) {
+      dropped.current = false
+      return
+    }
     if (state.isValid || !state.fromNode) return
     const p = 'changedTouches' in e ? e.changedTouches[0] : e
     setMenu({
@@ -262,6 +267,10 @@ export function Canvas() {
       from: { id: state.fromNode.id, source: state.fromHandle?.type === 'source' },
     })
   }, [rf])
+
+  const emptyMediaAt = (at: XYPosition) => rf.getIntersectingNodes({ x: at.x, y: at.y, width: 1, height: 1 })
+    .map((n) => nodeById(n.id))
+    .find((n): n is ReelNode => !!n && (n.type === 'image' || n.type === 'video' || n.type === 'audio') && !n.data.outputs.length && !n.data.job && !n.data.op && !isEdit(n))
 
   const onDrop = (e: DragEvent) => {
     e.preventDefault()
@@ -273,25 +282,20 @@ export function Canvas() {
       insertSubject(subject, at)
       return
     }
-    attempt(uploadAll([...e.dataTransfer.files]).then((list) => placeFiles(list, at)))
+    const files = [...e.dataTransfer.files]
+    if (files.some(isDocument)) attempt(placeDocuments(files, at))
+    // one file dropped on an empty picture, video or audio node of its kind fills that node
+    const target = emptyMediaAt(at)
+    attempt(uploadAll(files.filter((f) => !isDocument(f))).then((list) => {
+      if (target && list.length === 1 && list[0].kind === target.type) return fillWith(target.id, list[0])
+      placeFiles(list, at)
+    }))
   }
 
   const onNodeDragStart = (e: globalThis.MouseEvent | TouchEvent, node: Node) => {
     if (!e.altKey) return
     if (!node.selected) useReel.getState().setGraph(useReel.getState().nodes.map((n) => ({ ...n, selected: n.id === node.id })), useReel.getState().edges)
     stamp(e.ctrlKey || e.metaKey)
-  }
-
-  const onNodeDrag = (e: globalThis.MouseEvent | TouchEvent, node: Node, dragged: Node[]) => {
-    const p = 'touches' in e ? e.touches[0] : e
-    trackDrop(node as ReelNode, dragged.length === 1 && !e.altKey && p ? rf.screenToFlowPosition({ x: p.clientX, y: p.clientY }) : null)
-  }
-
-  const onNodeDragStop = (_: unknown, node: Node) => {
-    const { target } = useLayerDrop.getState()
-    if (!target) return
-    useLayerDrop.setState({ target: null })
-    void importToLayers(node.id, target).then((ok) => { if (!ok) toast(t('p5.layers.failed'), true) })
   }
 
   const onNodeContextMenu = (e: MouseEvent, node: Node) => {
@@ -317,21 +321,16 @@ export function Canvas() {
       onDrop={onDrop}
       onMouseMove={(e) => { pointer.current = { x: e.clientX, y: e.clientY } }}
     >
-      <ReactFlow
-        nodes={nodes}
-        edges={hideEdges ? edges.map((e) => ({ ...e, hidden: true })) : edges}
+      <Flow
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
-        onNodesChange={onNodesChange}
-        onBeforeDelete={({ nodes }) => confirmKeyDelete(nodes as ReelNode[])}
-        onEdgesChange={onEdgesChange}
-        onConnect={(c) => { if (admitLink(c.source, c.target)) onConnect(c) }}
+        onBeforeDelete={({ nodes }) => confirmKeyDelete(nodes)}
+        onConnect={(c) => { if (!dropped.current && admitLink(c.source, c.target)) onConnect(c) }}
         onConnectEnd={onConnectEnd}
         onNodeDragStart={onNodeDragStart}
-        onNodeDrag={onNodeDrag}
-        onNodeDragStop={onNodeDragStop}
         onNodeContextMenu={onNodeContextMenu}
         onPaneContextMenu={onPaneContextMenu}
+        onEdgeContextMenu={(e, edge) => { e.preventDefault(); if (!editing) setContext({ at: { x: e.clientX, y: e.clientY }, edge }) }}
         defaultViewport={viewport}
         onMoveEnd={(_, v) => setViewport(v)}
         zoomOnDoubleClick={false}
@@ -368,12 +367,9 @@ export function Canvas() {
             bgColor="transparent"
           />
         )}
-        {single && promptable(single) && toolNode !== single.id && <GenPanel node={single} />}
-        {single && !isEdit(single) && <NodeTools node={single} />}
-        {selected.length === 1 && selected[0].type === 'group' && <GroupToolbar node={selected[0]} />}
-        {selected.length > 1 && !editing && <SelectionToolbar nodes={selected} />}
-      </ReactFlow>
-      {nodes.length === 0 && (
+        <SelectionOverlays editing={editing} />
+      </Flow>
+      {empty && (
         <div className="cr-empty-canvas">
           <div className="cr-empty-hint"><IconTap />{t('canvas.doubleClickHint')}</div>
           <div className="cr-quick">
@@ -382,6 +378,7 @@ export function Canvas() {
               return <button key={k} onClick={() => quickAdd(k)}><span><Icon size={20} /></span>{t(`canvasQuick.${k}`)}</button>
             })}
           </div>
+          <StarterCards />
         </div>
       )}
       {view === 'storyboard' && <Storyboard />}
@@ -390,6 +387,8 @@ export function Canvas() {
       {view === 'canvas' && <Toolbar hand={hand} setHand={setHand} onAdd={(x, y) => centerMenu({ x, y })} onCloseMenu={() => setMenu(null)} menuOpen={menu?.anchor === 'above'} />}
       {view === 'canvas' && <CanvasControls />}
       <ShortcutsDialog />
+      <InstancesDialog />
+      <WorkflowsDialog />
       <Toast />
       <PanoramaHost />
       <ErrorBoundary kind="overlay" onClose={() => useDirector.getState().close()}><Director3dHost /></ErrorBoundary>

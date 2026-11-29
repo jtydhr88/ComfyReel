@@ -24,8 +24,8 @@ export function TextModelPicker({ node }: { node: ReelNode }) {
   const blind = provider && !provider.attachments && gatherInputs(node).images.length > 0
   return (
     <>
-      <button ref={ref} className={`cr-gen-pick${open ? ' is-open' : ''}${blind ? ' cr-gen-pick-warn' : ''}`} title={blind ? t('textModel.noImages') : undefined} onClick={() => setOpen(!open)}>
-        <IconSpark />{label}<IconChevron />
+      <button ref={ref} className={`cr-gen-pick${open ? ' is-open' : ''}${blind ? ' cr-gen-pick-warn' : ''}`} title={blind ? t('textModel.noImages') : label} onClick={() => setOpen(!open)}>
+        <IconSpark /><span className="cr-gen-pick-text">{label}</span><IconChevron />
       </button>
       <Popover anchor={ref.current} open={open} onClose={() => setOpen(false)} className="cr-model-menu cr-agent-pick">
         <h4>{t('director.agent')}</h4>

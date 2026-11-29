@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { sendMessage, useBot } from '../agent/bot'
 import { blankSetting, buildRequest, useAgentMode, type Mode } from '../agent/modes'
 import { usePrefs } from '../agent/prefs'
-import { STT_PROMPT } from '../agent/ui/AgentVoice'
+import { STT_PROMPT } from '../audio/transcribe'
 import { SPLIT_SYSTEM } from '../audio/audioSplit'
 import { soundQuery } from '../audio/sfx'
-import { useReel, type NodePatch } from '../canvas/store'
+import { useReel, type NodeOf, type NodePatch } from '../canvas/store'
 import { parseProfile } from '../charstudio/parse'
 import { stageContext } from '../director3d/AgentComposer'
 import { RULES as CAMERA_RULES } from '../director3d/aiCamera'
@@ -24,7 +24,6 @@ import { askAbout, handoff, quoteToChat, storyboard } from '../script/screenplay
 import { scriptSystem } from '../script/script'
 import { presetBrief, SCRIPT_PRESETS } from '../script/scriptPresets'
 import { SYSTEM as SKILL_SYSTEM } from '../skills/ui/SkillOptimize'
-import { writeSpec } from '../studio3d/specRules'
 import { editRequest } from '../timeline/AiEdit'
 import { AI_MODES } from '../timeline/aiModes'
 import { OCR_PROMPT } from '../tools/image/ui/TextPanel'
@@ -79,7 +78,7 @@ describe('system prompts', () => {
     ['transcribe', STT_PROMPT],
     ['storyboard', scriptSystem()],
     ['storyboard drama', scriptSystem('drama')],
-    ['director style tvc', systemFor('tvc')],
+    ['director style noir', systemFor('noir')],
     ['long video 4 x 60', planSystem(4, 60)],
     ['stage in 3D director', stageContext('d3-1')],
   ])('%s', (_, text) => {
@@ -101,7 +100,7 @@ describe('agent mode context', () => {
 
   it('adds setter, adaptation, preset, nodes and files', () => {
     usePrefs.setState({ autonomy: 'balanced' })
-    useAgentMode.setState({ mode: 'original', setter: { ...blankSetting(), customStyle: 'noir' }, preset: 'drama' })
+    useAgentMode.setState({ mode: 'original', setter: { ...blankSetting(), customLook: 'noir' }, preset: 'drama' })
     const nodes = [{ id: 'n1', name: 'Hero', kind: 'node' as const, type: 'image' }, { id: 'f1', name: 'notes.txt', kind: 'file' as const, text: 'a story' }]
     expect(buildRequest(nodes).context).toMatchSnapshot('original')
     useAgentMode.setState({ mode: 'adapt', adapt: { direction: 1, episodes: 12 } })
@@ -135,14 +134,6 @@ describe('asked prompts', () => {
     expect(lastAsk()).toMatchSnapshot('ask')
   })
 
-  it('3D studio spec', async () => {
-    asked.mockResolvedValue('{}')
-    const spec = await writeSpec({ prompt: 'two friends meet in a park', previous: null, aspect: '16:9', duration: 'auto', images: ['/a.png'] })
-    expect(lastAsk()).toMatchSnapshot('new')
-    await writeSpec({ prompt: 'make it night', previous: spec, aspect: '16:9', duration: 12 })
-    expect(lastAsk()).toMatchSnapshot('edit')
-  })
-
   it('video breakdown request', () => {
     expect(shotRequest([{ start: 0, end: 2.4 }, { start: 2.4, end: 6 }], ['storyboard', 'music'], 'Use the drama preset.')).toMatchSnapshot('two shots')
     expect(shotRequest([{ start: 0, end: 3 }], ['storyboard', 'camera', 'music', 'style'], '')).toMatchSnapshot('one shot')
@@ -155,7 +146,7 @@ describe('agent requests', () => {
       fixed('clip1', 'video', { name: 'Take 1', outputs: [media('take1.mp4')] }),
       fixed('voice1', 'audio', { name: 'Voice', outputs: ['/api/view?filename=voice.flac'] }),
     ])
-    expect(editRequest(edit, { mode, ratio: '9:16', duration: mode === 'talking' ? 0 : 45, resolution: '1080P' })).toMatchSnapshot('request')
+    expect(editRequest(edit, { mode, ratio: '9:16', duration: mode === 'interview' ? 0 : 45, resolution: '1080P' })).toMatchSnapshot('request')
   })
 
   it('screenplay selection, handoff and storyboard', async () => {
@@ -165,9 +156,13 @@ describe('agent requests', () => {
     quoteToChat(play, 'Characters', 'Age 20, red coat.', 'older')
     expect(useAgentMode.getState().attached).toMatchSnapshot('attached')
     expect(useBot.getState().draft).toMatchSnapshot('draft')
-    handoff(play, 'character')
-    expect(sent.mock.lastCall).toMatchSnapshot('handoff')
+    const calls = sent.mock.calls.length
+    await handoff(play, 'character')
+    // a handoff opens a new chat with the request ready in the composer; the user sends it
+    expect(sent.mock.calls.length).toBe(calls)
+    expect({ chat: useBot.getState().chatId, draft: useBot.getState().draft, attached: useAgentMode.getState().attached }).toMatchSnapshot('handoff')
     storyboard(play, 'Episode 1: The Crossing')
-    expect(useReel.getState().nodes.find((n) => n.type === 'script' && n.id !== 'sp1')?.data.prompt).toMatchSnapshot('episode')
+    const episode = useReel.getState().nodes.find((n) => n.type === 'script' && n.id !== 'sp1') as NodeOf<'script'>
+    expect({ prompt: episode.data.prompt, cast: episode.data.cast }).toMatchSnapshot('episode')
   })
 })

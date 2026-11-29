@@ -3,21 +3,20 @@ import { useRef, useState, type RefObject } from 'react'
 
 import { canGenerate, missingInput, notInstalled, writes } from '../generate'
 import { t } from '../../platform/i18n'
-import { run } from '../jobs'
-import { allMaterials, markUsed, materialName, materialOf, useMaterials, type MaterialKind } from '../materials'
-import { SPEECH_MODELS } from '../models'
+import { run, useCancelling } from '../jobs'
+import { allMaterials, markUsed, materialName, materialOf, useMaterials } from '../materials'
+import { likeOf, SPEECH_MODELS, useModelsChecked } from '../models'
 import { stopJob } from '../../nodes/JobStatus'
 import { readsPrompt } from '../../tools/ops'
-import { edgeId, isEdit, isKind, useReel, type NodeOf, type ReelNode } from '../../canvas/store'
-import { nodeStyle, placeStyle, styleNodeOf, swapStyle } from '../styleNode'
+import { isEdit, isKind, useReel, type NodeOf, type ReelNode } from '../../canvas/store'
 import { AiEdit } from '../../timeline/AiEdit'
+import { DirectionRow } from '../../direction/ui/DirectionRow'
 import { AttachmentChips } from './Attachments'
 import { AdvancedSettings, IconSliders } from './AutoLink'
-import { LensPicker } from './LensPicker'
 import { CameraChip } from './CameraPresets'
+import { VideoPlanChip } from './Keyframes'
 import { CharacterChip } from './LibraryChips'
 import { MarkChip } from './Mark'
-import { MaterialLibrary } from './MaterialLibrary'
 import { ModelPicker } from './ModelPicker'
 import { ModePicker } from './ModePicker'
 import { OpCard } from './OpCard'
@@ -26,44 +25,33 @@ import { PromptBox } from './PromptBox'
 import { DirectorStyleButton } from './DirectorStyle'
 import { OptimizeButton } from './Optimize'
 import { CharCount, FillerChip, PauseChip, TranslateButton } from './PromptTools'
+import { PromptLibraryButton } from './PromptLibrary'
 import { PickBanner, RefPicker, RefThumbs } from './RefPicker'
 import { SettingsPicker } from './SettingsPicker'
 import { TextModelPicker } from './TextModelPicker'
 import { VoiceButton } from '../../audio/ui/VoiceDialog'
 import { accepted } from '../refs'
 import { ModelWarning, RefNotice, StyleWarning, UnusedRefs } from './Warnings'
-import { IconArrowUp, IconBrush, IconClose, IconSpark, IconStop } from '../../ui/icons'
+import { IconArrowUp, IconClose, IconSpark, IconStop } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
+import { usePanElementIntoView } from '../../ui/panIntoView'
 import { attempt, toast } from '../../ui/Toast'
 import { ScriptPresetChip } from '../../script/ui/ScriptPresetChip'
 import { confirmRegenerate } from '../../script/ui/confirm'
 import '../../styles/generation.css'
 
-function MaterialPicker({ node }: { node: NodeOf<'image' | 'video'> }) {
+function EffectPicker({ node }: { node: NodeOf<'video'> }) {
   const patch = useReel((s) => s.patch)
-  useReel((s) => s.edges)
   useMaterials((s) => s.custom)
   const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
-  const video = isKind(node, 'video') ? node : null
-  const kind: MaterialKind = video ? 'effect' : 'style'
-  const styled = video ? undefined : styleNodeOf(node.id)
-  const current = video ? materialOf(video.data.settings.effect) : nodeStyle(node)
-  const setStyle = (id?: string) => {
-    if (!id) useReel.getState().onEdgesChange([{ type: 'remove', id: edgeId(styled!.id, node.id) }])
-    else if (styled) swapStyle(styled.id, materialOf(id)!)
-    else placeStyle(materialOf(id)!, node.position, node)
-  }
+  const current = materialOf(node.data.settings.effect)
   const set = (id?: string) => {
-    if (!video) setStyle(id)
-    else {
-      patch(node.id, { settings: { ...video.data.settings, effect: id } })
-      if (id) markUsed(id)
-    }
+    patch(node.id, { settings: { ...node.data.settings, effect: id } })
+    if (id) markUsed(id)
     setOpen(false)
   }
-  const Icon = kind === 'style' ? IconBrush : IconSpark
-  const blocked = !!video?.data.settings.cameras?.length
+  const blocked = !!node.data.settings.cameras?.length
   return (
     <>
       <button
@@ -72,19 +60,21 @@ function MaterialPicker({ node }: { node: NodeOf<'image' | 'video'> }) {
         title={blocked ? t('pchip.cameraBlocksEffect') : undefined}
         onClick={() => (blocked ? toast(t('pchip.cameraSet')) : setOpen(!open))}
       >
-        <Icon size={14} />{current ? materialName(current) : t(kind === 'style' ? 'gen.style' : 'materials.effect')}
+        <IconSpark size={14} />{current ? materialName(current) : t('materials.effect')}
         {current && <span className="cr-chip-x" onClick={(e) => { e.stopPropagation(); set(undefined) }}><IconClose size={10} /></span>}
       </button>
-      {kind === 'style' ? open && <MaterialLibrary kind="style" current={current?.id} onPick={set} onClose={() => setOpen(false)} /> : (
-        <Popover anchor={ref.current} open={open} onClose={() => setOpen(false)} className="cr-styles">
-          {allMaterials().filter((m) => m.kind === kind).map((m) => (
-            <button key={m.id} className={m.id === current?.id ? 'is-active' : ''} title={m.prompt} onClick={() => set(m.id)}>{materialName(m)}</button>
-          ))}
-        </Popover>
-      )}
+      <Popover anchor={ref.current} open={open} onClose={() => setOpen(false)} className="cr-styles cr-effects">
+        {allMaterials().filter((m) => m.kind === 'effect').map((m) => (
+          <button key={m.id} className={m.id === current?.id ? 'is-active' : ''} title={m.prompt} onClick={() => set(m.id)}>
+            {m.preview && <img src={m.preview} alt="" loading="lazy" decoding="async" />}
+            <span>{materialName(m)}</span>
+          </button>
+        ))}
+      </Popover>
     </>
   )
 }
+
 function needText(node: ReelNode): string {
   const need = missingInput(node)
   if (!need) return ''
@@ -94,7 +84,7 @@ function needText(node: ReelNode): string {
 function Chips({ node, area }: { node: ReelNode; area: RefObject<HTMLDivElement | null> }) {
   const { op } = node.data
   const preset = presetOf(op)
-  const speech = node.type === 'audio' && SPEECH_MODELS.includes(node.data.model)
+  const speech = node.type === 'audio' && SPEECH_MODELS.includes(likeOf(node.data.model))
   return (
     <div className="cr-gen-refs">
       {op && !isEdit(node) && (
@@ -106,10 +96,10 @@ function Chips({ node, area }: { node: ReelNode; area: RefObject<HTMLDivElement 
       {speech ? <><PauseChip node={node} area={area} /><FillerChip node={node} area={area} /></> : accepted(node).length > 0 && <RefPicker node={node} />}
       {(node.type === 'image' || node.type === 'video') && !op && <MarkChip node={node} area={area} />}
       {node.type === 'script' && <ScriptPresetChip value={node.data.settings.preset} onChange={(preset) => useReel.getState().patch(node.id, { settings: { ...node.data.settings, preset } })} />}
-      {node.type === 'image' && !op && <MaterialPicker node={node} />}
-      {node.type === 'video' && !op && <MaterialPicker node={node} />}
+      {isKind(node, 'video') && !op && <EffectPicker node={node} />}
       {node.type === 'video' && !op && accepted(node).includes('image') && <CharacterChip node={node} />}
       {node.type === 'video' && !op && <CameraChip node={node} area={area} />}
+      {node.type === 'video' && !op && <VideoPlanChip node={node} />}
       {node.type === 'video' && !op && <AttachmentChips node={node} />}
       <ModelWarning node={node} />
       <UnusedRefs node={node} />
@@ -121,20 +111,29 @@ function Chips({ node, area }: { node: ReelNode; area: RefObject<HTMLDivElement 
 export function GenPanel({ node }: { node: ReelNode }) {
   useReel((s) => s.edges)
   const area = useRef<HTMLDivElement>(null)
+  const [marker, setMarker] = useState<HTMLSpanElement | null>(null)
+  // a node that just got selected (a new one in a free spot often sits low) shows its whole panel above the bottom toolbar
+  usePanElementIntoView(marker?.parentElement, true)
   const [advanced, setAdvanced] = useState(false)
   const running = !!node.data.job
-  const ready = canGenerate(node)
-  const submit = () => (running ? attempt(stopJob(node)) : ready && void confirmRegenerate(node).then((ok) => ok && run(node.id)))
+  const cancelling = useCancelling((st) => !!st[node.id])
+  const checked = useModelsChecked()
+  const ready = canGenerate(node) && checked
+  const submit = () => (running ? attempt(stopJob(node)) : ready && !cancelling && void confirmRegenerate(node).then((ok) => ok && run(node.id)))
   const { op } = node.data
-  const speech = node.type === 'audio' && SPEECH_MODELS.includes(node.data.model)
+  const speech = node.type === 'audio' && SPEECH_MODELS.includes(likeOf(node.data.model))
   const media = node.type === 'image' || node.type === 'video' || node.type === 'audio'
   const fixed = !!op && !isEdit(node) && !readsPrompt(op)
   return (
     <NodeToolbar nodeId={node.id} position={Position.Bottom} offset={20} isVisible className="cr-gen nodrag nowheel">
+      <span ref={setMarker} hidden />
+      {(node.type === 'image' || node.type === 'video') && !op && <DirectionRow node={node} />}
       <Chips node={node} area={area} />
       <RefThumbs node={node} />
       {isEdit(node) ? <AiEdit node={node} /> : fixed ? <OpCard node={node} /> : <PromptBox node={node} area={area} onSubmit={submit} />}
       {!isEdit(node) && <div className="cr-gen-bar">
+        {/* pickers on the left shorten with an ellipsis; when even that does not fit they take a row of their own above the icons and Generate */}
+        <div className="cr-gen-pickers">
         {!op && (writes(node) ? <TextModelPicker node={node} /> : <ModelPicker node={node} />)}
         {!op && node.type === 'video' && <ModePicker node={node} />}
         {!op && media && (
@@ -145,9 +144,10 @@ export function GenPanel({ node }: { node: ReelNode }) {
           </>
         )}
         {node.type === 'image' && op?.type === 'scene' && <SettingsPicker node={node} />}
-        <span className="cr-gen-fill" />
+        </div>
+        <div className="cr-gen-actions">
         {node.type === 'image' && (!op || presetOf(op)) && <PresetPicker node={node} />}
-        {node.type === 'image' && !op && <LensPicker node={node} />}
+        {!fixed && <PromptLibraryButton node={node} area={area} />}
         {!fixed && <TranslateButton node={node} />}
         {node.type === 'video' && !op && <DirectorStyleButton node={node} />}
         {!op && node.type === 'video' && <OptimizeButton node={node} />}
@@ -157,12 +157,13 @@ export function GenPanel({ node }: { node: ReelNode }) {
         {speech && <CharCount node={node} />}
         <button
           className={`cr-gen-go${running ? ' is-running' : ''}`}
-          disabled={!running && !ready}
+          disabled={!running && (!ready || cancelling)}
           onClick={submit}
-          title={running ? t('gen.stop') : notInstalled(node).length ? t('models.notInstalled', notInstalled(node)[0]) : needText(node) || t('gen.generate')}
+          title={running ? t('gen.stop') : cancelling ? t('job.cancelling') : !checked ? t('models.checking') : notInstalled(node).length ? t('models.notInstalled', notInstalled(node)[0]) : needText(node) || t('gen.generate')}
         >
-          {running ? <IconStop /> : <IconArrowUp />}
+          {running ? <IconStop /> : checked ? <IconArrowUp /> : <span className="cr-spinner cr-spinner-xs" />}
         </button>
+        </div>
       </div>}
       {advanced && (node.type === 'image' || node.type === 'video') && !op && <AdvancedSettings node={node} />}
       <PickBanner node={node} />

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-import { sendMessage, useBot } from '../agent/bot'
+import { openChat, sendMessage, useBot } from '../agent/bot'
 import { attach, useAgentMode } from '../agent/modes'
 import { saveBlob } from '../platform/download'
 import { t } from '../platform/i18n'
@@ -9,7 +9,6 @@ import { run } from '../generation/jobs'
 import { defaultSettings } from '../generation/settings'
 import { rightOf } from '../canvas/placement'
 import { kindNode, nodeById, useReel, type NodeOf, type ReelNode } from '../canvas/store'
-import episodeAssets from './prompts/episode-assets.md?raw'
 import handoffPrompt from './prompts/handoff.md?raw'
 import selectionChat from './prompts/selection-chat.md?raw'
 import selectionFile from './prompts/selection-file.md?raw'
@@ -190,21 +189,28 @@ export function storyboard(node: NodeOf<'script'>, name: string) {
   link(node.id, text)
   const id = addNode('script', rightOf(nodeById(text)!), {
     name: `${node.data.name} · ${episode.name}`,
-    prompt: fill(episodeAssets, { story: t('shots.storyPrompt'), assets: JSON.stringify(castOf(list)) }),
+    prompt: t('shots.storyPrompt'),
+    cast: JSON.stringify(castOf(list)),
     settings: { ...defaultSettings('script'), preset: node.data.settings.preset },
   })
   link(text, id)
   void run(id)
 }
 
-export function handoff(node: NodeOf<'script'>, kind: Handoff) {
+/** Starts a new chat for the screenplay with the request in the composer and the screenplay attached, for the user to send. */
+export async function handoff(node: NodeOf<'script'>, kind: Handoff) {
   const sections = parse(node.data.text).filter((s) => s.name).map((s) => `${s.name} (${kindOf(s.name)})`)
-  useBot.setState({ open: true })
   const context = fill(handoffPrompt, { node: node.id, name: node.data.name, sections: sections.join('; ') })
-  sendMessage(t(`screenplay.handoff.${kind}`), [], context).then(
-    () => useAgentMode.setState({ mode: 'omni' }),
-    (e) => useHandoffError.setState({ id: node.id, text: e instanceof Error ? e.message : String(e) }),
-  )
+  try {
+    await openChat(null)
+  } catch (e) {
+    useHandoffError.setState({ id: node.id, text: e instanceof Error ? e.message : String(e) })
+    return
+  }
+  useAgentMode.setState({ mode: 'omni', attached: [] })
+  attach({ id: '', name: node.data.name, kind: 'file', text: context })
+  useBot.setState({ open: true, draft: t(`screenplay.handoff.${kind}`) })
+  setTimeout(() => document.querySelector<HTMLTextAreaElement>('.cr-agent .cr-gen-prompt')?.focus())
 }
 
 export function downloadScreenplay(node: NodeOf<'script'>) {

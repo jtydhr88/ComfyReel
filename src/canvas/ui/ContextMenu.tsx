@@ -1,8 +1,8 @@
-import { useReactFlow, type XYPosition } from '@xyflow/react'
+import { useReactFlow, type Edge, type XYPosition } from '@xyflow/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-import { copyNodes, duplicateNode, groupSelection, pasteAt, selectAll, tidy, ungroupSelection } from '../commands'
+import { copyNodes, duplicate, duplicateNode, groupSelection, pasteAt, selectAll, tidy, ungroupSelection } from '../commands'
 import { download } from '../../platform/download'
 import { canGenerate } from '../../generation/generate'
 import { t } from '../../platform/i18n'
@@ -14,12 +14,16 @@ import { rateNodes, ratingOf } from '../rating'
 import { currentOutput, useReel, type ReelNode } from '../store'
 import { pickFiles } from '../../ui/files'
 import { copyText, deleteFromMenu, expandOutputs, keepFirstOutput } from './nodeActions'
+import { EdgeItems, GroupItems, OrderItems, SelectionItems } from './MenuExtras'
+import { placeInGroup } from '../groupOps'
 import { toast } from '../../ui/Toast'
 import { usePano } from '../../tools/image/ui/PanoramaHost'
 import { confirmRegenerate } from '../../script/ui/confirm'
 import '../../styles/canvas.css'
 
-export type ContextTarget = { at: { x: number; y: number }; node: ReelNode } | { at: { x: number; y: number }; flow: XYPosition }
+type At = { x: number; y: number }
+
+export type ContextTarget = { at: At; node: ReelNode } | { at: At; flow: XYPosition } | { at: At; edge: Edge }
 
 const MARGIN = 12
 
@@ -66,7 +70,8 @@ export function ContextMenu({ target, onClose, onAdd }: Props) {
   )
 
   let body
-  if ('node' in target) {
+  if ('edge' in target) body = <EdgeItems edge={target.edge} item={item} />
+  else if ('node' in target) {
     const picked = useReel.getState().nodes.filter((n) => n.selected)
     const node = target.node
     const src = currentOutput(node)
@@ -74,7 +79,10 @@ export function ContextMenu({ target, onClose, onAdd }: Props) {
     const panorama = Math.abs((node.data.aspect ?? 0) - 2) < 0.02
     const busy = !!node.data.job
     const many = node.data.outputs.length > 1 && (node.type === 'image' || node.type === 'video')
-    const rated = picked.length > 1 && node.selected ? picked : [node]
+    const multi = picked.length > 1 && !!node.selected
+    const rated = multi ? picked : [node]
+    const taskId = node.data.job?.id ?? node.data.failedJob
+    const ordered =!multi && (placeInGroup(node.id)?.count ?? 0) > 1
     body = (
       <>
         {src && node.type !== 'text' && (
@@ -91,22 +99,26 @@ export function ContextMenu({ target, onClose, onAdd }: Props) {
           'Ctrl Enter',
         )}
         {image && item(t('menu.panorama'), () => usePano.setState({ node, src: image }), undefined, panorama ? undefined : t('menu.panoramaHint'), busy || !panorama)}
-        {image && item(t('context.saveSubject'), () => void addSubject({ name: node.data.name, kind: 'character', description: node.data.prompt, image }), undefined, undefined, busy)}
+        {image && item(t('context.saveSubject'), () => void addSubject({ name: node.data.name, kind: 'character', description: node.data.prompt, image }).then(() => toast(t('subj.created'))), undefined, undefined, busy)}
         {item(t('menu.tidy'), tidy, 'Alt Shift F', undefined, busy)}
         {many && item(t(node.type === 'image' ? 'parity.expandImages' : 'parity.expandVideos'), () => expandOutputs(node), undefined, undefined, busy)}
         {many && item(t(node.type === 'image' ? 'parity.deleteOtherImages' : 'parity.deleteOtherVideos'), () => keepFirstOutput(node), undefined, undefined, busy)}
         <div className="cr-menu-sep" />
-        {item(t('menu.copyNode'), () => copyNodes([node]), 'Ctrl C', undefined, busy)}
+        {node.type === 'group' && <><GroupItems node={node} item={item} /><div className="cr-menu-sep" /></>}
+        {ordered && <><OrderItems node={node} item={item} /><div className="cr-menu-sep" /></>}
+        {multi && <><SelectionItems picked={picked} item={item} /><div className="cr-menu-sep" /></>}
+        {item(t('menu.copyNode'), () => copyNodes(rated), 'Ctrl C', undefined, busy)}
         {image && item(t('context.copyImage'), () => void copyImage(image).then(() => toast(t('parity.imageCopied')), () => toast(t('parity.copyFailed'), true)), undefined, undefined, busy)}
         {node.type === 'text' && node.data.text.trim() && item(t('parity.copyText'), () => copyText(node.data.text, 'parity.textCopied'), undefined, undefined, busy)}
-        {item(t('menu.createCopy'), () => duplicateNode(node), 'Ctrl D')}
+        {item(t('menu.createCopy'), () => (multi ? duplicate() : duplicateNode(node)), 'Ctrl D')}
         {item(t('context.paste'), () => pasteAt(rf.screenToFlowPosition(target.at)), 'Ctrl V', undefined, busy)}
         {picked.filter((n) => n.type !== 'group').length > 1 && item(t('context.group'), groupSelection, 'Ctrl G')}
         {picked.some((n) => n.type === 'group') && item(t('context.ungroup'), ungroupSelection, 'Ctrl Shift G')}
-        {src && node.type !== 'text' && item(t('tools.download'), () => download(src))}
-        {item(t('context.delete'), () => void deleteFromMenu(node, (nodes) => rf.deleteElements({ nodes })), 'Delete')}
+        {src && node.type !== 'text' && !multi && item(t('tools.download'), () => download(src))}
+        {item(t('context.delete'), () => void (multi ? rf.deleteElements({ nodes: picked }) : deleteFromMenu(node, (nodes) => rf.deleteElements({ nodes }))), 'Delete')}
         <div className="cr-menu-sep" />
         {item(t('parity.copyJson'), () => copyText(JSON.stringify({ type: node.type, data: node.data }, null, 2), 'parity.jsonCopied'), undefined, undefined, busy)}
+        {taskId && item(t('edgeMenu.copyTask'), () => copyText(taskId, 'edgeMenu.taskCopied'))}
       </>
     )
   } else {

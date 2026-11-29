@@ -14,6 +14,7 @@ interface TimelineState {
   zoom: number
   height: number
   open: boolean
+  collapsed: boolean
   expanded: string[]
   drawing: { targetId: string; tool: 'pencil' | 'pen' } | null
   exporting: number | null
@@ -32,6 +33,7 @@ export const useTimeline = create<TimelineState>((set) => ({
   zoom: 1,
   height: 220,
   open: false,
+  collapsed: false,
   expanded: [],
   drawing: null,
   exporting: null,

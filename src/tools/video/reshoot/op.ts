@@ -2,7 +2,8 @@ import { reshootGraph } from '../videoEdit'
 import type { OpDef } from '../../ops'
 
 declare module '../../ops' {
-  interface ToolOps { reshoot: { type: 'reshoot'; segments: { start: number; end: number; first: string; last: string }[] } }
+  /** `free` shoots each segment anew between its anchored ends instead of keeping the shot it replaces. */
+  interface ToolOps { reshoot: { type: 'reshoot'; segments: { start: number; end: number }[]; free?: boolean } }
 }
 
 export default {

@@ -24,3 +24,5 @@
 .cr-crash.is-overlay { position: fixed; inset: 0; z-index: 1500; }
 .cr-crash.is-card { width: 280px; height: auto; min-height: 160px; padding: var(--space-2xl); border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); }
 .cr-crash-actions { display: flex; gap: var(--space-md); }
+.cr-stale { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 3000; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: var(--radius-xl); background: var(--surface); border: 0.5px solid var(--border); box-shadow: var(--menu-shadow); font-size: 13px; color: var(--fg); }
+.cr-stale button { height: 28px; padding: 0 12px; border-radius: var(--radius-md); background: var(--white); color: var(--gray-14); font-weight: 500; }

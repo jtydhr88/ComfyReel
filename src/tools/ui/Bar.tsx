@@ -1,6 +1,10 @@
 import { NodeToolbar, Position, useStore } from '@xyflow/react'
-import { Fragment, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { create } from 'zustand'
+import { useBelowTopBar } from '../../canvas/ui/belowTopBar'
 
+import { t } from '../../platform/i18n'
+import { usePanIntoView } from '../../ui/panIntoView'
 import { IconChevron } from '../../ui/icons'
 import '../../styles/canvas.css'
 
@@ -16,20 +20,51 @@ function SubItem({ item, close }: { item: Item; close: () => void }) {
   )
 }
 
+const EDGE = 8
+
+/** Shifts a node toolbar sideways so it stays inside the window when its node sits near an edge. */
+function useInView(id: string) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [shift, setShift] = useState(0)
+  const current = useRef(0)
+  useStore((s) => `${s.transform.join()}|${s.width}|${s.nodeLookup.get(id)?.internals.positionAbsolute.x}`)
+  const fit = () => {
+    const el = ref.current
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    const [left, right] = [r.left - current.current, r.right - current.current]
+    const next = left < EDGE ? EDGE - left : right > innerWidth - EDGE ? Math.max(EDGE - left, innerWidth - EDGE - right) : 0
+    if (Math.abs(next - current.current) > 0.5) setShift((current.current = next))
+  }
+  useLayoutEffect(fit)
+  useEffect(() => {
+    // lazy panels fill in after the toolbar rendered: measure again when the content changes size
+    const observer = new ResizeObserver(fit)
+    if (ref.current) observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [])
+  return { ref, style: shift ? { transform: `translateX(${shift}px)` } : undefined }
+}
+
 export function Shell({ id, scaled = false, bottom = false, plain = false, children }: { id: string; scaled?: boolean; bottom?: boolean; plain?: boolean; children: ReactNode }) {
   const zoom = useStore((s) => s.transform[2])
   const k = scaled ? zoom : 1
+  const view = useInView(id)
+  const marker = useBelowTopBar()
+  usePanIntoView(view.ref, bottom && plain)
   return (
     <NodeToolbar nodeId={id} position={bottom ? Position.Bottom : Position.Top} offset={(bottom ? 16 : scaled ? 32 : 40) * k} isVisible className="cr-tb-host nodrag nowheel">
-      {plain ? children : <div className={`cr-tb${scaled ? ' is-compact' : ''}`} style={{ zoom: k }}>{children}</div>}
+      <div ref={view.ref} style={view.style}>
+        {plain ? children : <div className={`cr-tb${scaled ? ' is-compact' : ''}`} style={{ zoom: k }}>{children}</div>}
+      </div>
+      {!bottom && <span ref={marker} hidden />}
     </NodeToolbar>
   )
 }
 
-const New = () => <span className="cr-tb-new">NEW</span>
 
-export function Btn({ icon, label, badge, title, disabled, onClick }: { icon?: ReactNode; label: string; badge?: boolean; title?: string; disabled?: boolean; onClick: () => void }) {
-  return <button className="cr-tb-btn" title={title} disabled={disabled} onClick={onClick}>{icon}<span>{label}</span>{badge && <New />}</button>
+export function Btn({ icon, label, title, disabled, onClick }: { icon?: ReactNode; label: string; title?: string; disabled?: boolean; onClick: () => void }) {
+  return <button className="cr-tb-btn" title={title} disabled={disabled} onClick={onClick}>{icon}<span>{label}</span></button>
 }
 
 export function IconBtn({ icon, title, active, disabled, onClick }: { icon: ReactNode; title: string; active?: boolean; disabled?: boolean; onClick: () => void }) {
@@ -51,24 +86,48 @@ export function Menu({ items, close }: { items: Item[]; close: () => void }) {
   )
 }
 
-export function Split({ icon, label, badge, title, items, onPrimary }: { icon: ReactNode; label?: string; badge?: boolean; title?: string; items: Item[]; onPrimary?: () => void }) {
-  const [open, setOpen] = useState(false)
-  const timer = useRef(0)
-  const enter = () => { clearTimeout(timer.current); setOpen(true) }
-  const leave = () => { timer.current = window.setTimeout(() => setOpen(false), 150) }
+/** The split menu open on the canvas: opening one closes any other. */
+const useOpenSplit = create<{ id: string | null }>(() => ({ id: null }))
+
+export function Split({ icon, label, title, items, onPrimary }: { icon: ReactNode; label?: string; title?: string; items: Item[]; onPrimary?: () => void }) {
+  const id = useId()
+  const open = useOpenSplit((s) => s.id === id)
+  const ref = useRef<HTMLDivElement>(null)
+  const close = () => { if (useOpenSplit.getState().id === id) useOpenSplit.setState({ id: null }) }
+  useEffect(() => {
+    if (!open) return
+    const outside = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) close() }
+    const escape = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    document.addEventListener('pointerdown', outside, true)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside, true)
+      document.removeEventListener('keydown', escape)
+    }
+  })
+  useEffect(() => close, [])
   const primary = onPrimary ?? items[0].act
   return (
-    <div className="cr-tb-split" onPointerEnter={enter} onPointerLeave={leave}>
+    <div ref={ref} className="cr-tb-split">
       <button
-        className={`cr-tb-btn${open ? ' is-open' : ''}`}
+        className="cr-tb-btn cr-tb-split-main"
         title={title ?? items[0].title}
         aria-label={title}
-        aria-haspopup="menu"
-        onClick={() => { setOpen(false); if (onPrimary || !items[0].disabled) primary() }}
+        onClick={() => { close(); if (onPrimary || !items[0].disabled) primary() }}
       >
-        {icon}{label && <span>{label}</span>}{badge && <New />}<IconChevron />
+        {icon}{label && <span>{label}</span>}
       </button>
-      {open && <Menu items={items} close={() => setOpen(false)} />}
+      <button
+        className={`cr-tb-btn cr-tb-split-more${open ? ' is-open' : ''}`}
+        title={t('tb.more')}
+        aria-label={t('tb.more')}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => useOpenSplit.setState({ id: open ? null : id })}
+      >
+        <IconChevron />
+      </button>
+      {open && <Menu items={items} close={close} />}
     </div>
   )
 }

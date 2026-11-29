@@ -18,6 +18,8 @@ export interface Command {
   at?: At
   facing?: string
   pose?: string
+  /** A chair, sofa or bench to sit on: the character takes its place, faces its front and sits. */
+  sit_on?: string
   scale?: number
   rotation_deg?: number
   color?: string
@@ -80,13 +82,13 @@ const VIEWS = set('current', '4', '12')
 const ASPECTS = set('1:1', '3:4', '4:3', '9:16', '16:9', '21:9')
 const RESOLUTIONS = set('720p', '1080p')
 const FIELDS = set(
-  'op', 'ref', 'body', 'from_ref', 'asset', 'at', 'facing', 'pose', 'scale', 'rotation_deg', 'color', 'image_ref', 'members',
+  'op', 'ref', 'body', 'from_ref', 'asset', 'at', 'facing', 'pose', 'sit_on', 'scale', 'rotation_deg', 'color', 'image_ref', 'members',
   'shot_size', 'angle', 'side', 'look_at', 'fov', 'panorama_ref', 'sky_color', 'seconds', 'keyframes', 'walk_cycle', 'path',
   'moves', 'views', 'aspect_ratio', 'resolution', 'continue_from',
 )
-const UPDATE = ['body', 'from_ref', 'asset', 'at', 'facing', 'pose', 'scale', 'rotation_deg', 'color', 'image_ref', 'members', 'shot_size', 'angle', 'side', 'look_at', 'fov']
+const UPDATE = ['body', 'from_ref', 'asset', 'at', 'facing', 'pose', 'sit_on', 'scale', 'rotation_deg', 'color', 'image_ref', 'members', 'shot_size', 'angle', 'side', 'look_at', 'fov']
 const OP_FIELDS: Record<string, Set<string>> = {
-  add_character: set('op', 'ref', 'body', 'from_ref', 'at', 'facing', 'pose', 'scale', 'color'),
+  add_character: set('op', 'ref', 'body', 'from_ref', 'at', 'facing', 'pose', 'sit_on', 'scale', 'color'),
   add_prop: set('op', 'ref', 'asset', 'at', 'rotation_deg', 'scale', 'color', 'image_ref'),
   add_camera: set('op', 'ref', 'shot_size', 'angle', 'side', 'look_at', 'fov'),
   add_empty_object: set('op', 'ref', 'at'),
@@ -234,6 +236,8 @@ function command(raw: unknown, i: number): Command {
     c.from_ref = optStr(raw.from_ref, 'from_ref', i)
     c.facing = pick(raw.facing, 'facing', FACINGS, i)
     c.pose = pick(raw.pose, 'pose', POSE_NAMES, i)
+    c.sit_on = optStr(raw.sit_on, 'sit_on', i)
+    if (c.sit_on && (present(raw.at) || present(raw.facing))) fail(i, 'sit_on places and turns the character itself: leave out at and facing.')
     if (c.body === 'wolf' && c.from_ref) fail(i, 'from_ref cannot be combined with body=wolf.')
   }
   const camera = () => {
@@ -247,7 +251,7 @@ function command(raw: unknown, i: number): Command {
     case 'add_character':
       character()
       c.body ??= 'mannequin'
-      placement(true)
+      placement(!c.sit_on)
       break
     case 'add_prop':
       c.asset = pick(raw.asset, 'asset', ASSETS, i, true)

@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { t } from '../../platform/i18n'
 import { BASE } from '../../canvas/layout'
 import { addMaterial, allMaterials, loadMaterials, markUsed, materialName, removeMaterial, toggleMaterialFavorite, useMaterials, type Material, type MaterialKind } from '../materials'
+import { loadLoras, useLoras } from '../loras'
 import { loraBase, modelOf, modelsFor } from '../models'
 import { freeSpot } from '../../canvas/placement'
 import { useReel, type NodeOf } from '../../canvas/store'
@@ -21,10 +22,6 @@ const FILTERS = ['all', 'prompt', 'lora', 'mine'] as const
 type Filter = typeof FILTERS[number]
 
 const CATEGORY: Record<string, string> = {
-  cinematic: 'photo', realistic: 'photo', noir: 'photo', vintage: 'photo', wuxia: 'photo',
-  anime: 'anime', ghibli: 'anime', cyberpunk: 'anime',
-  ink: 'illustration', watercolor: 'illustration',
-  pixar: '3d', clay: '3d',
   'fx:orbit': 'camera', 'fx:dollyZoom': 'camera', 'fx:crashZoom': 'camera', 'fx:fpvDive': 'camera', 'fx:whipPan': 'camera',
   'fx:craneReveal': 'camera', 'fx:rackFocus': 'camera', 'fx:handheldChase': 'camera', 'fx:throughLens': 'camera',
   'fx:bulletTime': 'speed', 'fx:slowMotion': 'speed', 'fx:timelapse': 'speed', 'fx:speedRamp': 'speed',
@@ -38,7 +35,7 @@ const IconRestore = () => stroke(18, <rect x="4.5" y="4.5" width="11" height="11
 
 const matches = (m: Material, filter: Filter) => filter === 'all' || (filter === 'lora' ? !!m.lora : filter === 'mine' ? !m.builtin : !m.lora)
 
-export function hue(id: string) {
+function hue(id: string) {
   let h = 0
   for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 360
   return h
@@ -56,13 +53,14 @@ export function applyMaterial(m: Material, center: { x: number; y: number }) {
 }
 
 function NewMaterial({ kind, onDone }: { kind: MaterialKind; onDone: () => void }) {
-  const loras = useMaterials((s) => s.loras)
+  const loras = useLoras((s) => s.all) ?? []
+  useEffect(() => { void loadLoras() }, [])
   const [name, setName] = useState('')
   const [prompt, setPrompt] = useState('')
   const [lora, setLora] = useState('')
   const [strength, setStrength] = useState(1)
   const save = () => {
-    addMaterial({ kind, name: name.trim(), prompt: prompt.trim(), ...(lora ? { lora, strength, base: loraBase(lora) } : {}) })
+    addMaterial({ kind, name: name.trim(), prompt: prompt.trim(), ...(lora ? { lora, strength, base: loraBase(loras.find((l) => l.name === lora)?.family ?? null) } : {}) })
     onDone()
   }
   return (
@@ -80,7 +78,7 @@ function NewMaterial({ kind, onDone }: { kind: MaterialKind; onDone: () => void 
             <option value="">{t('materials.noLora')}</option>
             {[...modelsFor('image').map((m) => [m.id, m.label]), ['', t('materials.otherLoras')]].map(([base, label]) => (
               <optgroup key={base} label={label}>
-                {loras.filter((l) => (loraBase(l) ?? '') === base).map((l) => <option key={l} value={l}>{l}</option>)}
+                {loras.filter((l) => (loraBase(l.family) ?? '') === base).map((l) => <option key={l.name} value={l.name}>{l.name}</option>)}
               </optgroup>
             ))}
           </select>
@@ -115,7 +113,7 @@ export function MaterialLibrary({ kind, current, onPick, onClose }: Props) {
   const q = query.trim().toLowerCase()
   const list = pool.filter((m): m is Material => !!m
     && matches(m, filter)
-    && (!category || CATEGORY[m.id] === category)
+    && (!category || (m.group ?? CATEGORY[m.id]) === category)
     && (!q || materialName(m).toLowerCase().includes(q) || m.prompt.toLowerCase().includes(q)))
   const style = kind === 'style'
   return createPortal(
@@ -152,6 +150,7 @@ export function MaterialLibrary({ kind, current, onPick, onClose }: Props) {
             return (
               <div key={m.id} className={`cr-stylelib-card${m.id === current ? ' is-active' : ''}`} title={m.prompt}>
                 <button className="cr-stylelib-preview" style={{ background }} onClick={() => onPick(m.id)}>
+                  {m.preview && <img src={m.preview} alt="" loading="lazy" decoding="async" />}
                   {m.lora && <span className="cr-stylelib-badge">LoRA</span>}
                 </button>
                 <div className="cr-stylelib-meta">

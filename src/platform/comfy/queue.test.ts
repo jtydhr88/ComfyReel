@@ -1,0 +1,81 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+const original = vi.mocked(fetch).getMockImplementation()
+
+afterEach(() => {
+  vi.mocked(fetch).mockImplementation(original!)
+})
+
+function serve(instances: { id: string; enabled: boolean }[], target: string) {
+  const sent: { path: string; body?: Record<string, unknown> }[] = []
+  vi.mocked(fetch).mockImplementation(async (input, init) => {
+    const path = new URL(input instanceof Request ? input.url : input, location.origin).pathname
+    sent.push({ path, body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined })
+    if (path === '/api/comfyreel/instances') return Response.json({ instances })
+    if (path === '/api/comfyreel/settings') return Response.json({ 'generation-target': target })
+    return Response.json({ prompt_id: 'p1' })
+  })
+  return sent
+}
+
+const GRAPH = { 1: { class_type: 'SaveImage', inputs: {} } }
+
+describe('queuePrompt', () => {
+  it('sends to the saved run-on machine from a page that never opened a canvas', async () => {
+    vi.resetModules()
+    const sent = serve([{ id: 'spark', enabled: true }], 'spark')
+    const { queuePrompt } = await import('./queue')
+    expect(await queuePrompt(GRAPH)).toBe('p1')
+    const post = sent.find((s) => s.body?.prompt)
+    expect(post?.path).toBe('/api/comfyreel/remote/prompt')
+    expect(post?.body?.target).toBe('spark')
+  })
+
+  it('sends every job with fresh output names', async () => {
+    vi.resetModules()
+    const sent = serve([], 'auto')
+    const { queuePrompt } = await import('./queue')
+    const graph = { 1: { class_type: 'SaveImage', inputs: { filename_prefix: 'comfyreel/image' } } }
+    await queuePrompt(graph)
+    await queuePrompt(graph)
+    const names = sent.filter((s) => s.body?.prompt).map((s) => (s.body!.prompt as typeof graph)[1].inputs.filename_prefix)
+    expect(names).toHaveLength(2)
+    for (const name of names) expect(name).toMatch(/^comfyreel\/image_[0-9a-f]{12}$/)
+    expect(names[0]).not.toBe(names[1])
+    expect(graph[1].inputs.filename_prefix).toBe('comfyreel/image')
+  })
+
+  it('stays on this machine when no other machine is registered', async () => {
+    vi.resetModules()
+    const sent = serve([], 'auto')
+    const { queuePrompt } = await import('./queue')
+    await queuePrompt(GRAPH)
+    expect(sent.find((s) => s.body?.prompt)?.path).toBe('/api/prompt')
+  })
+
+  it('shows a LAN job as waiting for its machine while the machine does not answer, and stops when the job is no longer wanted', async () => {
+    vi.resetModules()
+    vi.useFakeTimers()
+    vi.mocked(fetch).mockImplementation(async () => new Response('cannot reach Spark1', { status: 502 }))
+    const { useUnreachable, waitForFiles } = await import('./queue')
+    let wanted = true
+    const waiting = waitForFiles('srv:spark1:abc', 's9', () => true, () => wanted)
+    const failed = waiting.then(() => null, (e: Error) => e.message)
+    await vi.advanceTimersByTimeAsync(20000)
+    expect(useUnreachable.getState()['srv:spark1:abc']).toBe('spark1')
+    wanted = false
+    await vi.advanceTimersByTimeAsync(20000)
+    expect(await failed).toBe('cancelled')
+    expect(useUnreachable.getState()['srv:spark1:abc']).toBeUndefined()
+    vi.useRealTimers()
+  })
+
+  it('reads the targets once', async () => {
+    vi.resetModules()
+    const sent = serve([{ id: 'spark', enabled: true }], 'auto')
+    const { queuePrompt } = await import('./queue')
+    await queuePrompt(GRAPH)
+    await queuePrompt(GRAPH)
+    expect(sent.filter((s) => s.path === '/api/comfyreel/settings')).toHaveLength(1)
+  })
+})

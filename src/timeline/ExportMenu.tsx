@@ -6,7 +6,7 @@ import { useReel } from '../canvas/store'
 import { IconChevron } from '../ui/icons'
 import { Popover } from '../ui/Popover'
 import { useEdit } from './editStore'
-import { EXPORT_FORMATS, EXPORT_HEIGHTS, exportAs, outputSize, type ExportFormat } from './export'
+import { EXPORT_FORMATS, EXPORT_HEIGHTS, exportAs, outputSize, shownHeight, type ExportFormat } from './export'
 import { endOf, mainClips, mainTrack, videoEnd, type Timeline } from './model'
 import { exportNle, type NleFormat } from './nleExport'
 
@@ -26,7 +26,8 @@ export function ExportMenu({ nodeId, open, setOpen }: { nodeId: string; open: bo
   const node = useReel((s) => s.nodes.find((n) => n.id === nodeId))
   const cap = Math.min(...outputSize(tl, 99999))
   const heights = EXPORT_HEIGHTS.filter((h, i) => i === 0 || h <= cap)
-  const [height, setHeight] = useState(heights[heights.length - 1])
+  const [picked, setHeight] = useState<number | null>(null)
+  const height = shownHeight(heights, picked)
   const [format, setFormat] = useState<ExportFormat>('mp4')
   const [packing, setPacking] = useState(false)
   const busy = !!node?.data.job

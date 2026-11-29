@@ -110,7 +110,49 @@ export function applyImport(current: Composition, data: SceneImport, mode: Impor
   }))
   c = { ...c, characterGroups: [...c.characterGroups, ...groups], characterSources: [...(mode === 'insert' ? current.characterSources ?? [] : []), ...sources] }
   if (mode === 'insert') c = avoidOverlap(c, current.characters,new Set([...ids, ...propIds, ...cameraIds]))
+  if (mode === 'replace' || data.cameras.length) c = fitCamera(c, sources)
   return { composition: c, ids }
+}
+
+const BODY_HEIGHT = 1.75
+const NEAREST = 0.6
+
+/**
+ * Moves the main camera along its view line so the people come out as tall in frame as they are in the source picture: the AI
+ * reading of a picture tends to put the camera too far away. Each person with a picture box asks for its own distance; the
+ * median of the moves wins, and the camera never ends up closer than NEAREST to anyone.
+ */
+export function fitCamera(c: Composition, sources: NonNullable<Composition['characterSources']>): Composition {
+  const cam = c.cameras.find((x) => x.id === MAIN_CAMERA_ID) ?? c.cameras[0]
+  if (!cam) return c
+  const f = { x: cam.lookAt.x - cam.position.x, y: cam.lookAt.y - cam.position.y, z: cam.lookAt.z - cam.position.z }
+  const len = Math.hypot(f.x, f.y, f.z)
+  if (len < 1e-6) return c
+  const dir = { x: f.x / len, y: f.y / len, z: f.z / len }
+  const half = Math.tan(((cam.fov || 50) * Math.PI) / 360)
+  const depths: number[] = []
+  const moves: number[] = []
+  for (const s of sources) {
+    const ch = c.characters.find((x) => x.id === s.characterId)
+    if (!ch || !s.imageBBox) continue
+    const share = s.imageBBox[3] - s.imageBBox[1]
+    const centre = { x: ch.position.x, y: ch.position.y + (BODY_HEIGHT * Math.abs(ch.scale.y || 1)) / 2, z: ch.position.z }
+    const depth = (centre.x - cam.position.x) * dir.x + (centre.y - cam.position.y) * dir.y + (centre.z - cam.position.z) * dir.z
+    if (!(share > 0.05) || !(depth > 0)) continue
+    const wanted = (BODY_HEIGHT * Math.abs(ch.scale.y || 1)) / (2 * half * share)
+    depths.push(depth)
+    moves.push(depth - wanted)
+  }
+  if (!moves.length) return c
+  const sorted = [...moves].sort((a, b) => a - b)
+  const median = sorted[Math.floor(sorted.length / 2)]
+  const step = Math.min(median, Math.min(...depths) - NEAREST)
+  if (Math.abs(step) < 0.05) return c
+  const along = (p: Vec3, k: number): Vec3 => ({ x: p.x + dir.x * k, y: p.y + dir.y * k, z: p.z + dir.z * k })
+  const position = along(cam.position, step)
+  // the aim point stays ahead of the camera
+  const lookAt = step > len - 0.3 ? along(cam.lookAt, step) : cam.lookAt
+  return { ...c, cameras: c.cameras.map((x) => (x.id === cam.id ? { ...x, position, lookAt } : x)) }
 }
 
 function avoidOverlap(c: Composition, existing: Character[], added: Set<string>): Composition {

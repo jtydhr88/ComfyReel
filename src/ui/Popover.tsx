@@ -14,9 +14,17 @@ interface Props {
   children: ReactNode
 }
 
+const BASE_LAYER = 1000
+
+export function layerAbove(el: Element | null): number | undefined {
+  let top = 0
+  for (let e = el; e; e = e.parentElement) top = Math.max(top, Number(getComputedStyle(e).zIndex) || 0)
+  return top >= BASE_LAYER ? top + 1 : undefined
+}
+
 export function Popover({ anchor, open, onClose, placement = 'top', align = 'start', className = '', children }: Props) {
   const ref = useRef<HTMLDivElement>(null)
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
+  const [pos, setPos] = useState<{ left: number; top: number; zIndex?: number } | null>(null)
 
   useLayoutEffect(() => {
     if (!open || !anchor || !ref.current) return setPos(null)
@@ -30,7 +38,7 @@ export function Popover({ anchor, open, onClose, placement = 'top', align = 'sta
     const fitsBelow = below + p.height <= innerHeight - MARGIN
     const roomier = a.top > innerHeight - a.bottom ? above : below
     const top = placement === 'top' ? (fitsAbove ? above : fitsBelow ? below : roomier) : (fitsBelow ? below : fitsAbove ? above : roomier)
-    setPos({ left, top: Math.max(MARGIN, Math.min(top, innerHeight - p.height - MARGIN)) })
+    setPos({ left, top: Math.max(MARGIN, Math.min(top, innerHeight - p.height - MARGIN)), zIndex: layerAbove(anchor) })
   }, [open, anchor, placement, align])
 
   useEffect(() => {
@@ -39,7 +47,11 @@ export function Popover({ anchor, open, onClose, placement = 'top', align = 'sta
       const target = e.target as Node
       if (!ref.current?.contains(target) && !anchor?.contains(target)) onClose()
     }
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      onClose()
+      anchor?.focus()
+    }
     document.addEventListener('pointerdown', down, true)
     document.addEventListener('keydown', key)
     return () => {
@@ -50,7 +62,7 @@ export function Popover({ anchor, open, onClose, placement = 'top', align = 'sta
 
   if (!open) return null
   return createPortal(
-    <div ref={ref} className={`cr-popover ${className}`} style={pos ? { left: pos.left, top: pos.top } : { visibility: 'hidden', left: 0, top: 0 }} onWheel={(e) => e.stopPropagation()}>
+    <div ref={ref} className={`cr-popover ${className}`} style={pos ?? { visibility: 'hidden', left: 0, top: 0 }} onWheel={(e) => e.stopPropagation()}>
       {children}
     </div>,
     document.body,

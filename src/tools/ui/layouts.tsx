@@ -1,27 +1,28 @@
 import type { ReactNode } from 'react'
 
-import { IconGrid, IconScript } from '../../ui/icons'
+import { IconFilm, IconGrid, IconScript } from '../../ui/icons'
 import { IconCapture, IconInpaint, IconNoSubtitle, IconPortrait, IconReshoot, IconSeparate, IconSplitGrid } from './icons'
 import { IconAudioSplit } from '../video/ui/mediaIcons'
 import type { BarKind } from './tools'
 
-export interface SplitSpec { icon?: ReactNode; label?: string; title?: string; badge?: true; primary?: number; remember?: number }
+export interface SplitSpec { icon?: ReactNode; label?: string; title?: string; primary?: number; remember?: number }
 
 export type Slot = { slot: string; split?: SplitSpec; icons?: true } | 'sep' | 'tall'
 
 export const LAYOUTS: Record<BarKind, Slot[]> = {
   image: [
-    { slot: 'portrait', split: { icon: <IconPortrait />, label: 'tb.portrait', badge: true } },
+    { slot: 'portrait', split: { icon: <IconPortrait />, label: 'tb.portrait' } },
     { slot: 'create' },
     'sep',
     { slot: 'grid', split: { icon: <IconGrid />, label: 'tools.grid' } },
     { slot: 'edit', split: { remember: 0 } },
     { slot: 'more' },
-    { slot: 'split', split: { icon: <IconSplitGrid />, label: 'tools.split' } },
+    { slot: 'split', split: { icon: <IconSplitGrid />, label: 'tools.split', primary: -1 } },
     'tall',
     { slot: 'marks', icons: true },
   ],
   video: [
+    { slot: 'final', split: { icon: <IconFilm />, label: 'final.make', title: 'final.tip' } },
     { slot: 'enhance' },
     { slot: 'reshoot', split: { icon: <IconReshoot />, label: 'tb.video.reshoot' } },
     { slot: 'breakdown', split: { icon: <IconScript size={16} />, label: 'breakdown.title' } },

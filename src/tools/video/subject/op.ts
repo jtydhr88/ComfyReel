@@ -4,9 +4,16 @@ import type { Box } from '../videoOps'
 import type { OpDef } from '../../ops'
 
 declare module '../../ops' {
-  interface ToolOps { subjectEdit: { type: 'subjectEdit'; marks: { points: [number, number][]; box?: Box; mask?: string; text: string; image?: string }[]; remove?: boolean } }
+  interface ToolOps {
+    subjectEdit: {
+      type: 'subjectEdit'
+      marks: { points: [number, number][]; box?: Box; mask?: string; text: string; image?: string }[]
+      remove?: boolean
+    }
+  }
 }
 
+/** Remove the marked subjects (LTX 2.3), or replace each with a picture (Wan VACE). Modifying a subject is the clip edit. */
 export default {
   type: 'subjectEdit',
   output: 'video',

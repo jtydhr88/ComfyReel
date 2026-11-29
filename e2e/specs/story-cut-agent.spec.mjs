@@ -1,0 +1,160 @@
+import { T } from '../lib/env.mjs'
+import { expect, test } from '../lib/fixtures.mjs'
+import { clips, mainOf, openCut, seek, timeline } from '../lib/story-cut.mjs'
+import { llmMark, llmSince, savedWhere, sysText, until } from '../lib/story.mjs'
+
+test('agent timeline tools: edit, read, subtitles and transitions', async ({ reel, page }) => {
+  await reel.start()
+  const v1 = await reel.media('video')
+  const v2 = await reel.media('silent')
+  const a = await reel.media('audio')
+  const id = await reel.add('edit', { name: `cut-${reel.tag}` })
+  expect(await reel.mcp('get_timeline', { id })).toMatchObject({ sources: [], clips: [], duration: 0 })
+  await expect(reel.mcp('get_timeline', { id: v1.id })).rejects.toThrow(/not a smart edit node/)
+  await expect(reel.mcp('edit_timeline', { id, clips: [] })).rejects.toThrow(/at least one video clip/)
+  await expect(reel.mcp('edit_timeline', { id, clips: [{ source: a.id }] })).rejects.toThrow(/is not a video node/)
+
+  const res = await reel.mcp('edit_timeline', {
+    id,
+    clips: [{ source: v1.id, in: 0, out: 2 }, { source: v2.id, in: 0.5, out: 3, speed: 2, volume_db: -4, transition: { type: 'fade', duration: 0.5 } }],
+    overlays: [{ source: v1.id, start: 0.5, in: 1, out: 2, scale: 0.3, x: 100, y: 50, mask: 'circle' }],
+    audio: [{ source: a.id, start: 0, in: 0, out: 3, volume_db: -3 }],
+    subtitles: [{ start: 0, end: 1, text: `你好 ${reel.tag}` }],
+    texts: [{ start: 0, end: 2, text: 'TITLE', y: 10, animation: { type: 'fade' } }],
+  })
+  expect(res).toEqual({ id, clips: 2, overlays: 1, audio_tracks: 1, duration: 3.25 })
+  const got = await reel.mcp('get_timeline', { id })
+  expect(got.sources.map((s) => s.id).sort()).toEqual([v1.id, v2.id, a.id].sort())
+  expect(got.clips[1]).toMatchObject({ source: v2.id, in: 0.5, out: 3, speed: 2, volume_db: -4, transition: { type: 'fade', duration: 0.5 } })
+  expect(got.overlays[0]).toMatchObject({ source: v1.id, start: 0.5, track: 1, scale: 0.3, x: 100, y: 50, mask: 'circle' })
+  expect(got.audio[0]).toMatchObject({ source: a.id, start: 0, in: 0, out: 3, volume_db: -3, track: 0 })
+  expect(got.subtitles[0]).toMatchObject({ start: 0, end: 1, text: `你好 ${reel.tag}` })
+  expect(got.texts[0]).toMatchObject({ text: 'TITLE', animation: { type: 'fade', duration: expect.any(Number) } })
+  expect(got.texts[0].style.y).toBe(10)
+  const { links } = await reel.canvas()
+  for (const s of [v1, v2, a]) expect(links).toContainEqual({ source: s.id, target: id })
+
+  expect(await reel.mcp('add_subtitles', { id, subtitles: [{ start: 1, end: 2, text: 'second line' }] })).toEqual({ id, subtitles: 2 })
+  expect(await reel.mcp('add_subtitles', { id, subtitles: [{ start: 0, end: 3, text: 'only line' }], replace: true })).toEqual({ id, subtitles: 1 })
+  await expect(reel.mcp('add_subtitles', { id, subtitles: [{ start: 0, end: 1, text: ' ' }] })).rejects.toThrow(/at least one/)
+  expect(await reel.mcp('add_transition', { id, clip: 1, type: 'fadeblack', duration: 5 })).toEqual({ id, clip: 1, transition: { type: 'fadeblack', duration: 2 } })
+  await expect(reel.mcp('add_transition', { id, clip: 0, type: 'fade' })).rejects.toThrow(/from 1 to 1/)
+  await expect(reel.mcp('add_transition', { id, clip: 1, type: 'spin' })).rejects.toThrow(/type must be/)
+  const tl = await timeline(reel, id, (t) => mainOf(t)[1].transitionIn?.type === 'fadeblack' && t.subtitles.length === 1)
+  expect(tl.videoTrackCount).toBe(2)
+
+  await reel.mcp('focus', { ids: [id] })
+  await reel.node(id).locator('.cr-edit-open').click()
+  await expect(page.locator('.cr-tl-row.is-video')).toHaveCount(2)
+  await expect(page.locator('.cr-tl-text.is-subtitle')).toHaveText('only line')
+  await expect(page.locator('.cr-tl-cut')).toHaveClass(/has-transition/)
+  await page.locator('.cr-tl-row.is-video').first().locator('.cr-tl-clip').click({ position: { x: 10, y: 20 } })
+  await expect(page.locator('.cr-tl-side').getByRole('spinbutton', { name: `${T('edit.scale')} %` })).toHaveValue('30')
+  await seek(page, 1)
+  await page.locator('.cr-tl-row.is-video').first().locator('.cr-tl-clip').click({ position: { x: 10, y: 20 } })
+  const box = page.locator('.cr-tl-tbox.is-circle')
+  await expect(box).toBeVisible()
+  const b = await box.boundingBox()
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+  await page.mouse.down()
+  for (let i = 1; i <= 5; i++) await page.mouse.move(b.x + b.width / 2 + i * 12, b.y + b.height / 2)
+  await page.mouse.up()
+  const moved = await timeline(reel, id, (t) => t.clips.find((c) => c.zIndex === 0)?.transform?.[0][2] > 100)
+  expect(moved.clips.find((c) => c.zIndex === 0).transform[0][0]).toBe(0.3)
+  expect(await reel.mcp('add_transition', { id, clip: 1, type: 'none' })).toMatchObject({ transition: null })
+  await expect(page.locator('.cr-tl-cut')).not.toHaveClass(/has-transition/)
+  await page.locator('.cr-tl-top .cr-tl-exit').click()
+})
+
+test('export to canvas renders the cut on the local instance', async ({ reel, page }) => {
+  await reel.start()
+  const { id } = await openCut(reel)
+  await reel.mcp('add_subtitles', { id, subtitles: [{ start: 0.5, end: 3, text: 'hello world again', style: { highlight: true } }] })
+  await expect(page.locator('.cr-tl-text.is-subtitle')).toHaveCount(1)
+  await page.locator('.cr-tl-export').click()
+  const menu = page.locator('.cr-tl-export-menu')
+  await menu.getByRole('button', { name: T('edit.exportCanvas'), exact: true }).click()
+  await expect(menu.locator('.cr-opt-row').first().locator('button')).toHaveText(['480P'])
+  await menu.getByRole('button', { name: 'WEBM', exact: true }).click()
+  await menu.getByRole('button', { name: 'MP4', exact: true }).click()
+  await menu.getByRole('button', { name: '480P', exact: true }).click()
+  await expect(menu.getByRole('button', { name: '480P', exact: true })).toHaveClass(/is-active/)
+  const before = (await reel.canvas()).nodes
+  await menu.locator('.is-primary').click()
+  await until(reel, id, (n) => n.data.settings.resolution === '480P')
+  const [made] = await savedWhere(reel, (n) => n.type === 'video' && !before.some((x) => x.id === n.id) && n.data.outputs?.length > 0)
+  const result = await reel.info(made.id)
+  expect(result).toMatchObject({ type: 'video', name: T('edit.resultName', `cut-${reel.tag}`) })
+  expect(result.output).toContain('comfyreel')
+  expect((await reel.canvas()).links).toContainEqual({ source: id, target: result.id })
+})
+
+test('export settings preselect a resolution the sources allow', async ({ reel, page }) => {
+  await reel.start()
+  await openCut(reel)
+  await page.locator('.cr-tl-export').click()
+  const menu = page.locator('.cr-tl-export-menu')
+  await menu.getByRole('button', { name: T('edit.exportCanvas'), exact: true }).click()
+  await expect(menu.locator('.cr-opt-row').first().locator('button.is-active')).toHaveText('480P', { timeout: 3000 })
+})
+
+async function nleZip(page, label) {
+  const download = page.waitForEvent('download')
+  await page.locator('.cr-tl-export').click()
+  await page.locator('.cr-tl-export-menu').getByRole('button', { name: label, exact: true }).click()
+  const file = await download
+  return { name: file.suggestedFilename(), body: Buffer.concat(await (await file.createReadStream()).toArray()).toString('latin1') }
+}
+
+test('export a Premiere XML zip and a Jianying draft zip', async ({ reel, page }) => {
+  await page.addInitScript(() => { delete window.showSaveFilePicker })
+  await reel.start()
+  const { id } = await openCut(reel)
+  await reel.mcp('add_subtitles', { id, subtitles: [{ start: 0, end: 2, text: `nle line ${reel.tag}`, animation: { type: 'fade' } }] })
+  await expect(page.locator('.cr-tl-text.is-subtitle')).toHaveCount(1)
+  const pr = await nleZip(page, T('nle.exportPremiere'))
+  expect(pr.name).toMatch(/-premiere\.zip$/)
+  expect(pr.body).toContain('<xmeml')
+  expect(pr.body).toContain('asset_manifest.json')
+  await expect(page.locator('.cr-tl-toast')).toHaveText(T('nle.premiereExported'))
+  const jy = await nleZip(page, T('nle.exportJianying'))
+  expect(jy.name).toMatch(/-jianying\.zip$/)
+  expect(jy.body).toContain('draft_content.json')
+  expect(jy.body).toContain('draft_meta_info.json')
+  expect(Buffer.from(jy.body, 'latin1').toString('utf8')).toContain(`nle line ${reel.tag}`)
+  await expect(page.locator('.cr-tl-toast')).toHaveText(T('nle.jianyingExported'))
+})
+
+test('AI edit panel sends the request to the director and unlocks when done', async ({ reel, page }) => {
+  await reel.start()
+  const empty = await reel.add('edit', { name: `empty-${reel.tag}`, x: 0, y: 900 })
+  await reel.mcp('focus', { ids: [empty] })
+  await reel.node(empty).locator('.cr-edit-try').getByRole('button', { name: T('aiEdit.mode.musicCut') }).click()
+  const filled = await until(reel, empty, (n) => n.data.aiEdit?.mode === 'musicCut')
+  expect(filled.data.prompt).toBe(T('aiEdit.preset.musicCut'))
+  await reel.select(empty)
+  await expect(page.locator('.cr-ai-edit-note')).toHaveText(T('aiEdit.missing', T('aiEdit.slot.video'), 3))
+  await expect(page.locator('.cr-ai-edit .cr-gen-go')).toBeDisabled()
+
+  const src = await reel.media('video')
+  const id = await reel.add('edit', { name: `ai-${reel.tag}`, inputs: [src.id] })
+  await reel.select(id)
+  const panel = page.locator('.cr-ai-edit')
+  await panel.locator('textarea').fill(`make a 10 second teaser ${reel.tag}`)
+  await panel.locator('.cr-gen-pick').first().click()
+  await page.locator('.cr-ai-modes').getByRole('button', { name: new RegExp(T('aiEdit.mode.interview')) }).click()
+  await panel.locator('.cr-gen-pick').nth(1).click()
+  await page.locator('.cr-settings').getByRole('button', { name: '9:16', exact: true }).click()
+  await page.locator('.cr-settings').getByRole('button', { name: '1080P', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await until(reel, id, (n) => n.data.aiEdit?.ratio === '9:16' && n.data.aiEdit.resolution === '1080P' && n.data.aiEdit.mode === 'interview')
+  const since = await llmMark()
+  await panel.locator('.cr-gen-go').click()
+  const [req] = await llmSince(since, (e) => sysText(e).includes(`make a 10 second teaser ${reel.tag}`))
+  expect(sysText(req)).toContain(`[Smart edit request for edit node ${id} "ai-${reel.tag}". Inputs: video: ${src.id}`)
+  expect(sysText(req)).toContain('Aspect ratio 9:16, resolution 1080P')
+  await until(reel, id, (n) => !n.data.agentEditing, 'agent edit settles')
+  expect((await reel.info(id)).settings.resolution).toBe('1080P')
+  await expect(reel.node(id).locator('.cr-edit-open')).toBeVisible()
+  await expect(clips(page)).toHaveCount(0)
+})

@@ -3,7 +3,7 @@ title: "The canvas"
 description: "Nodes, links, groups, the storyboard view, history and shortcuts."
 ---
 
-A ComfyReel project is an infinite node canvas. Each node holds one piece of the film: a text, an image, a video, an audio clip, a script, a smart edit, a style or a 3D Director scene. **Links are references**: whatever flows into a node is used when it generates.
+A ComfyReel project is an infinite node canvas. Each node holds one piece of the film: a text, an image, a video, an audio clip, a script, a smart edit, a look or a 3D Director scene. **Links are references**: whatever flows into a node is used when it generates.
 
 <Frame>
   <img src="/images/canvas.webp" alt="Script, characters, shots, clips, smart edit and final cuts linked on the canvas" />
@@ -15,27 +15,29 @@ A ComfyReel project is an infinite node canvas. Each node holds one piece of the
   <img src="/images/add-menu.webp" alt="The Add node menu" />
 </Frame>
 
-Add a node from the **+** button in the bottom toolbar, by pressing **Tab**, by double-clicking the canvas, from the quick buttons on an empty canvas, or by dragging a link from a node's handle into empty space (the new node is linked to it). The **Search** button at the top of the menu filters it by name.
+Add a node from the **+** button in the bottom toolbar, by pressing **Tab**, by double-clicking the canvas, from the quick buttons on an empty canvas, or by dragging a link from a node's handle into empty space (the new node is linked to it); **Esc** drops a link you are dragging. The **Search** button at the top of the menu filters it by name.
+
+An empty canvas also offers six starter setups, each a small linked group ready to fill in: **Words to picture**, **Picture to clip**, **Story to shots**, **Music for a picture**, **Clips to a cut** and **Start from a document** (it asks for a file right away).
 
 | Node | What it does |
 |---|---|
-| **Text** | Write it yourself, or let the default agent write it. On an empty text node, **Text to video** and **Text to music** add a linked video or ACE-Step audio node with a starter prompt, and **Prompt from image** uploads an image and describes it; each pair is put in a group. |
+| **Text** | Write it yourself, or let the default agent write it. On an empty text node, **Text to video** and **Text to music** add a linked video or ACE-Step audio node with a starter prompt, and **Prompt from image** describes the images already linked to the node, or uploads one when none is linked; each new pair is put in a group. Text that flows into an image, video or audio prompt arrives as plain text, without Markdown marks. **Import file** reads a Word (.docx), PDF, Markdown or plain text file on your computer into the node (up to 20,000 characters); dropping such a file on the canvas makes a text node. **Rewrite** polishes, shortens, expands, splits into shots or translates the text, or follows your own instruction; the earlier text stays in the node's versions. |
 | **Image** / **Video** / **Audio** | Generate with the [generation panel](/guides/generate), or upload, drop or paste a file. |
 | **Smart edit** | A timeline over the connected clips. See [Smart edit](/guides/timeline). |
 | **Director** | A 3D scene for blocking and camera moves. See [3D Director](/guides/director-3d). |
-| **AI Director** | Opens the agent chat. See [AI Director](/guides/agent). |
+| **ComfyReel Agent** | Opens the agent chat. See [ComfyReel Agent](/guides/agent). |
 | **Shot breakdown** | Upload a video and break it into shots. See [Video tools](/guides/video-tools#shot-breakdown). |
 | **Script** | Turns an outline, a story or a reference video into a shot list. See [Script and storyboard](/guides/script-storyboard). |
-| **Reference Node** | A note for the team; its links are illustration only and never feed generation. |
-| Style | **Materials** › **Style library** places a style node (**Material-Style-…**). Link it into image or script nodes to apply that style; **Change style** swaps it. |
+| **Reference Node** | A resizable note. Linked into a generator, its text is added to the prompt like a text node's. |
+| Look | Holds film direction picks (style, palette, composition, camera, rhythm). **Put on canvas** in a film direction picker or **Materials** › **Style library** places one. Link it into image, video or script nodes to give them all the same look; the buttons on the node edit it. See [Film direction](/guides/direction). |
 
 **Add resources** brings in files with **Upload**, **From generation history** and **From subject library**. Subjects can also be dragged from the subject library in the **Assets** panel straight onto the canvas.
 
 ## Links as references
 
-- Connected **text** is added to the prompt.
-- Connected **images** are references. For an image edit the first one is the base image. A video node uses them according to its mode: **All-round reference** by default, **Image to video** for a first frame, **First / last frame** for two.
-- Connected **videos** feed video tools and the smart edit; connected **audio** is the voice to clone or the sound that drives an audio-driven video.
+- Connected **text** and **reference nodes** are added to the prompt.
+- Connected **images** are references. For an image edit the first one is the base image. A video node uses them according to its mode: **All-round reference** by default, **Image to video** for a first frame, **First / last frame** for two, **Keyframes** for 2 to 8 pictures in the order set in its editor. A picture linked into a **3D Director** node is its panorama background. A picture linked into a music or sound-effect node is described by ComfyReel Agent's model and the description joins the prompt (a voice node switches to ACE-Step for it).
+- Connected **videos** feed video tools and the smart edit. A text node reads a linked clip through four frames sampled across it; a script node turns it into a shot list. Connected **audio** is the voice to clone or the sound that drives an audio-driven video.
 - When an input changes after a result was made, the node shows **Inputs updated** with **Regenerate with updates**.
 
 ## Selection and groups
@@ -44,12 +46,19 @@ Add a node from the **+** button in the bottom toolbar, by pressing **Tab**, by 
 - **Copy** (Ctrl+C) and **Paste** (Ctrl+V) keep the links between the copied nodes and drop the copy centred on the pointer. **Duplicate with links** (Ctrl+D) places the copy at the pointer, together with its incoming links. Alt-drag copies a node, Ctrl+Alt-drag copies it with its links. Undo and redo work across all edits.
 - **Connect** (Ctrl+L) links exactly two selected nodes in the order you clicked them, or the other way round if only that direction is allowed.
 - **Group** (Ctrl+G) puts two or more top-level nodes in a named frame that can run all its generation nodes (**Run group**), **Stop**, **Batch download**, **Arrange** them as a grid, row or column, and be added to **My presets** for reuse (**Open toolbox** under **Materials**). **Ungroup** is Ctrl+Shift+G.
-- Storyboard groups lay image cells out in a grid, stitch them into one sheet, show shot numbers and regenerate all or only unfinished cells. Video groups show per-clip status.
+- **Merge groups** (Ctrl+Alt+G, or the button when two or more groups are selected) moves every member into the first group, in reading order.
+- **Join clips** on a group with two or more videos makes a smart edit with the clips in reading order and renders it into one video next to the group.
+- Storyboard groups lay image cells out in a grid, stitch them into one sheet, show shot numbers and regenerate all or only unfinished cells. Drag a cell onto another slot, or use **Move earlier in group** / **Move later in group** from its menu, to reorder. Video groups show per-clip status.
+- With several nodes selected, the toolbar above them adds **New** (a text, image, video or audio node with the selection linked as references), **Save to asset library** (pictures and clips go to the subject library, uncategorised) and **Download all**.
 - **Snap to grid** snaps nodes to a 12 px grid.
 
 ## Context menu
 
-Right-click a node for **Rating** (applies to every selected node), **Generate**, **Panorama preview** (2:1 images), **Save as subject**, **Tidy layout**, **Expand all images** / **Expand all videos** (each extra result becomes its own node with the same links) and **Delete other images** / **Delete other videos**, then **Copy node**, **Copy image**, **Copy text**, **Create copy** (placed below the node with its incoming links), **Paste**, **Group**, **Download**, **Delete** and **Copy to clipboard** (the node as JSON). While a node is generating only **Create copy** and **Delete** stay available.
+Right-click a node for **Rating** (applies to every selected node), **Generate**, **View panorama** (2:1 images), **Save as subject**, **Tidy layout**, **Expand all images** / **Expand all videos** (each extra result becomes its own node with the same links) and **Delete other images** / **Delete other videos**, then **Copy node**, **Copy image**, **Copy text**, **Create copy** (placed below the node with its incoming links), **Paste**, **Group**, **Download**, **Delete**, **Copy to clipboard** (the node as JSON) and **Copy job ID** (a running or failed node). While a node is generating only **Create copy** and **Delete** stay available.
+
+With several nodes selected, **Copy node**, **Create copy** and **Delete** act on the whole selection, and the menu adds the selection items above (new node from selection, save to asset library, download all, merge groups). A group's menu adds **Join clips in order**; a node inside a storyboard or group adds **Move earlier in group** and **Move later in group**.
+
+Right-click a link for **Delete link**, **Select upstream node**, **Select downstream node** and **Select both ends**.
 
 Deleting a script node, or a node with generated content, from the menu asks for confirmation; deleting a script node with the keyboard asks too. Either way, Ctrl+Z brings it back.
 
@@ -57,9 +66,9 @@ Right-click the canvas for **Upload**, **Add node**, **Undo**, **Redo**, **Paste
 
 ## Canvas controls
 
-The bottom-left bar opens **Assets**, the **Minimap**, **Hide links**, **Snap to grid** and the zoom menu (**Fit canvas** is Ctrl+0, 100% is Ctrl+1). **Tidy up canvas** (Alt+Shift+F) rearranges the nodes and asks whether to **Keep** or **Revert** the result.
+The bottom-left bar opens **Assets**, the **Minimap**, **Hide links**, **Snap to grid** and the zoom menu (**Fit canvas** is Ctrl+0, 100% is Ctrl+1). **Tidy up canvas** (Alt+Shift+F) rearranges the nodes and asks whether to **Keep** or **Revert** the result. Zoomed out below 20 % on a large canvas, nodes show as flat tiles coloured by kind so panning stays smooth; the selected node keeps its full view, and zooming back in past 24 % brings every node back.
 
-The bottom toolbar holds **Add node**, **Move** / **Hand tool**, **Materials** (**Style library**, **Effects library**, **Open toolbox**), **Character studio**, **Generation history**, **Keyboard shortcuts** and **Tutorial**, next to the **AI Director** button.
+The bottom toolbar holds **Add node**, **Move** / **Hand tool**, **Materials** (**Style library**, **Effects library**, **Open toolbox**), **Character studio**, **Generation history**, **Keyboard shortcuts** and **Tutorial**, next to the **ComfyReel Agent** button.
 
 ## Storyboard view
 
@@ -71,7 +80,7 @@ Switch between **Workflow** (the node canvas) and **Storyboard** at the top left
 
 - Script assets are key elements automatically; **More** › **Set as key element** tags any other card with one of the four categories (pick it again to clear it). Tagged cards show only among the key elements.
 - Open a card for its details: **Add to chat**, **Show on canvas**, **Duplicate**, **Delete**, and its prompt with generate.
-- Drag a card onto the prompt of an open card to add it as a reference, or into the AI Director's input box.
+- Drag a card onto the prompt of an open card to add it as a reference, or into ComfyReel Agent's input box.
 - **Edit** sends the clips, in this order, into a smart edit.
 
 ## History and safety

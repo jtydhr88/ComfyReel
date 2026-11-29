@@ -1,0 +1,63 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+const original = vi.mocked(fetch).getMockImplementation()
+
+afterEach(() => {
+  vi.mocked(fetch).mockImplementation(original!)
+})
+
+/** A page whose one run-on machine is a LAN instance that answers or not. */
+function serve(up: () => boolean) {
+  vi.mocked(fetch).mockImplementation(async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input, location.origin)
+    if (url.pathname === '/api/comfyreel/instances') return Response.json({ instances: [{ id: 'spark', label: 'Spark1', host: 'x', port: 1, enabled: true }] })
+    if (url.pathname === '/api/comfyreel/settings') return Response.json({ 'generation-target': 'spark' })
+    if (url.pathname === '/api/comfyreel/instances/status') return Response.json({ statuses: [{ id: 'spark', online: up() }] })
+    if (url.pathname.startsWith('/api/comfyreel/remote/object_info/spark/')) {
+      if (!up()) return new Response('cannot reach', { status: 502 })
+      const name = decodeURIComponent(url.pathname.split('/').pop()!)
+      return Response.json({ [name]: { input: { required: {}, optional: {} } } })
+    }
+    return original!(input, init)
+  })
+}
+
+describe('model check', () => {
+  it('shows a machine it cannot reach as unreachable, not as missing nodes, and checks again once the machine answers', async () => {
+    vi.resetModules()
+    let up = false
+    serve(() => up)
+    const { loadInstances } = await import('../platform/comfy/instances')
+    const { loadModels, missingIn, recheckModels, unreachableNames, useModelCheck } = await import('./models')
+    await loadInstances()
+    await loadModels()
+    expect(missingIn('i2v-minimax-h3.api.json')).toEqual([])
+    expect(unreachableNames()).toEqual(['Spark1'])
+    up = true
+    recheckModels()
+    await vi.waitFor(() => expect(useModelCheck.getState().unreachable).toEqual([]))
+    expect(unreachableNames()).toEqual([])
+  })
+
+  it('lists LoRAs of a machine it cannot reach as unreachable and lists them again once it answers', async () => {
+    vi.resetModules()
+    let up = false
+    serve(() => up)
+    vi.mocked(fetch).mockImplementation(((inner) => async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : input, location.origin)
+      if (url.pathname === '/api/comfyreel/remote/loras/spark') return up ? Response.json([{ name: 'a.safetensors', meta: null }]) : new Response('cannot reach', { status: 502 })
+      return inner!(input, init)
+    })(vi.mocked(fetch).getMockImplementation()))
+    const { loadInstances } = await import('../platform/comfy/instances')
+    const { loadLoras, reloadLoras, useLoras } = await import('./loras')
+    await loadInstances()
+    await loadLoras()
+    expect(useLoras.getState()).toMatchObject({ all: [], unreachable: ['spark'] })
+    up = true
+    await reloadLoras()
+    expect(useLoras.getState()).toMatchObject({ all: [{ name: 'a.safetensors' }], unreachable: [] })
+    up = false
+    await reloadLoras()
+    expect(useLoras.getState()).toMatchObject({ all: [{ name: 'a.safetensors' }], unreachable: ['spark'] })
+  })
+})

@@ -11,6 +11,7 @@ const ICONS: Record<string, string> = {
   video: '<rect x="3" y="3.5" width="14" height="13" rx="2.5"/><path d="M8.5 7.5v5l4-2.5z"/>',
   audio: '<path d="M4 8v4M7 5.5v9M10 3.5v13M13 6.5v7M16 8.5v3"/>',
   text: '<rect x="3" y="3.5" width="14" height="13" rx="2.5"/><path d="M6.5 8h7M6.5 11.5h4.5"/>',
+  mark: '<path d="M10 17s5.5-5 5.5-9a5.5 5.5 0 00-11 0c0 4 5.5 9 5.5 9z"/><circle cx="10" cy="8" r="1.8"/>',
 }
 
 const SVG_ATTRS = 'width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"'
@@ -20,7 +21,7 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 function pattern(ctx: PromptContext): RegExp {
   const names = ctx.mentions.map((m) => m.name).sort((a, b) => b.length - a.length).map(escape)
   const fillers = Object.keys(FILLERS).map(escape).join('|')
-  return new RegExp(`\\{\\{CameraPreset\\s+(\\d+)\\}\\}|<#([\\d.]+)#>|\\((${fillers})\\)${names.length ? `|@(${names.join('|')})` : ''}`, 'g')
+  return new RegExp(`\\{\\{CameraPreset\\s+(\\d+)\\}\\}|<#([\\d.]+)#>|\\((${fillers})\\)|\\[(?:Mark |标记)(\\d+)\\]${names.length ? `|@(${names.join('|')})` : ''}`, 'g')
 }
 
 function icon(kind: string, thumb?: string): HTMLElement {
@@ -60,7 +61,8 @@ function build(m: RegExpExecArray, ctx: PromptContext): HTMLElement {
   }
   if (m[2]) return chip(m[0], 'code', m[0])
   if (m[3]) return chip(m[0], 'code', `(${t(`filler.${m[3]}`)})`)
-  const mention = ctx.mentions.find((x) => x.name === m[4])!
+  if (m[4]) return chip(m[0], 'mark', t('mark.label', Number(m[4])), icon('mark'))
+  const mention = ctx.mentions.find((x) => x.name === m[5])!
   return chip(m[0], 'mention', mention.name, icon(mention.kind, mention.thumb))
 }
 

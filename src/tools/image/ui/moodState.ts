@@ -8,14 +8,14 @@ import { toast } from '../../../ui/Toast'
 import { useTool } from '../../mode'
 
 export const EMOTIONS = [
-  'restrainedGrief', 'silentTears', 'memoryTouched', 'mourningSuppressed', 'hiddenHeartache',
-  'gentleSmile', 'affectionateGaze', 'indulgentEyes', 'helplessSmile', 'pleasantJoy',
-  'frostyBrows', 'restrainedAnger', 'coldIndifference', 'pentUpFrustration', 'intenseAnger',
-  'suddenAstonishment', 'disbelief', 'shakenFear', 'startledRetreat', 'stunnedShock',
-  'calmComposure', 'distantColdness', 'hesitantWords', 'alertScrutiny', 'tiredBlankness',
+  'elated', 'eager', 'astonished', 'frightened', 'furious',
+  'delighted', 'playful', 'intent', 'anxious', 'smouldering',
+  'happy', 'proud', 'composed', 'suspicious', 'disgusted',
+  'content', 'tender', 'pensive', 'sorrowful', 'sullen',
+  'serene', 'wistful', 'weary', 'lonely', 'tearful',
 ]
 const SAMPLES = import.meta.glob<string>('../../../assets/mood/*.webp', { eager: true, query: '?url', import: 'default' })
-export const sampleOf = (key: string) => SAMPLES[`../../assets/mood/${key}.webp`]
+export const sampleOf = (key: string): string | undefined => SAMPLES[`../../../assets/mood/${key}.webp`]
 export const COLS = Math.floor(Math.sqrt(EMOTIONS.length))
 export const ROWS = Math.ceil(EMOTIONS.length / COLS)
 export const CENTER = { row: Math.floor(ROWS / 2), col: Math.floor(COLS / 2) }

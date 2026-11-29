@@ -1,7 +1,11 @@
 import { finishImage } from '../../../generation/finish'
-import { editGraph, t2iGraph } from '../../../generation/workflows'
+import { opaqueEdit } from '../../../generation/ops'
+import { editBase, t2iBase } from '../../../generation/base'
 import { imageSize } from '../../../generation/size'
-import { scenePrompt, SCENES } from '../../../generation/scenes'
+import { CUTOUT_PROMPT_ID, scenePrompt, SCENES } from '../../../generation/scenes'
+import { toolPrompt } from '../../../generation/toolPrompts'
+import { CUTOUT_BACKDROP_PROMPT } from '../prompts'
+import { isCutout } from './cutout'
 import type { Need } from '../../../generation/generate'
 import type { OpDef } from '../../ops'
 
@@ -35,8 +39,16 @@ export default {
     const image = inputs.images[0]
     const { settings } = node.data
     const size = imageSize({ ...settings, size: undefined })
-    const built = image ? await editGraph(image, scenePrompt(op.scene, true, extra), [], size) : await t2iGraph(scenePrompt(op.scene, false, extra), size)
-    return finishImage(built, { ...settings, background: undefined })
+    // completing a picture keeps its own aspect and size
+    const completion = op.scene === 'scene_completion'
+    const prompt = completion && image && await isCutout(image)
+      ? toolPrompt(CUTOUT_PROMPT_ID, CUTOUT_BACKDROP_PROMPT).replace('{p}', extra ? `Additional request: ${extra}` : '').trim()
+      : scenePrompt(op.scene, !!image, extra)
+    const built = image
+      ? await editBase({ image, prompt, size: completion ? undefined : size, tool: 'scene' })
+      : await t2iBase({ prompt: scenePrompt(op.scene, false, extra), size, tool: 'sceneText' })
+    if (completion && built.image) opaqueEdit(built.graph, built.inner, built.image, built.result)
+    return finishImage(built, { ...settings, ...(completion ? { resolution: undefined } : {}), background: undefined })
   },
   agent: { name: 'scene', params: (p) => ({ type: 'scene', scene: String(p.scene) }) },
 } satisfies OpDef<'scene', 'image'>

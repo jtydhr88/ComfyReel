@@ -24,7 +24,9 @@ DIST = Path(__file__).resolve().parent.parent / "dist"
 CERT_DAYS = 825
 
 SESSIONS: dict[str, dict] = {}
-PHONE = {"port": None, "runner": None}
+PHONE = {"port": None, "runner": None, "busy": []}
+# the phone page tries the port after ComfyUI's, then the next few, until one is free
+PHONE_TRIES = 10
 PHONE_LOCK = asyncio.Lock()
 
 
@@ -81,12 +83,17 @@ async def phone_port(ips: list[str]) -> int | None:
             app.router.add_static("/comfyreel/assets", DIST / "assets")
             runner = web.AppRunner(app, access_log=None)
             await runner.setup()
-            try:
-                await web.TCPSite(runner, "0.0.0.0", args.port + 1, ssl_context=context).start()
-            except OSError:
-                await runner.cleanup()
-                return None
-            PHONE.update(port=args.port + 1, runner=runner)
+            busy = []
+            for port in range(args.port + 1, args.port + 1 + PHONE_TRIES):
+                try:
+                    await web.TCPSite(runner, "0.0.0.0", port, ssl_context=context).start()
+                except OSError:
+                    busy.append(port)
+                    continue
+                PHONE.update(port=port, runner=runner, busy=busy)
+                return port
+            await runner.cleanup()
+            PHONE["busy"] = busy
         return PHONE["port"]
 
 
@@ -94,7 +101,8 @@ async def phone_port(ips: list[str]) -> int | None:
 async def vcam_info(request: web.Request) -> web.Response:
     ips = lan_ips()
     return web.json_response({"ips": ips, "port": args.port, "lan": listens_on_lan(ips),
-                              "tls": bool(args.tls_keyfile and args.tls_certfile), "phone_port": await phone_port(ips)})
+                              "tls": bool(args.tls_keyfile and args.tls_certfile), "phone_port": await phone_port(ips),
+                              "phone_busy": PHONE["busy"]})
 
 
 async def _send(ws: web.WebSocketResponse | None, message: dict) -> None:

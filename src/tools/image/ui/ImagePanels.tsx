@@ -67,12 +67,18 @@ export function AnglePanel({ src, onApply }: { src: string; onApply: (op: Op) =>
           <ToolSlider label={t('tb.angles.v')} min={-90} max={90} step={15} value={Math.round(a.v)} onChange={(v) => set({ v })} shown={`${Math.round(a.v)}°`} />
           <ToolSlider label={t('tb.angles.zoom')} min={0} max={10} step={5} value={a.zoom} onChange={(zoom) => set({ zoom })} shown={t(`tb.angles.shot.${shot}`)} />
           <label className="cr-tp-toggle">
+            <input type="checkbox" checked={a.wide} onChange={(e) => set({ wide: e.target.checked })} />{t('tb.angles.wide')}
+          </label>
+          <label className="cr-tp-toggle">
             <input type="checkbox" checked={usePrompt} onChange={(e) => setUsePrompt(e.target.checked)} />{t('tb.angles.prompt')}
           </label>
           {usePrompt && <textarea className="cr-side-search cr-tp-input" rows={3} value={prompt} placeholder={t('tb.angles.promptHint')} onChange={(e) => setPrompt(e.target.value)} />}
           <div className="cr-tp-foot">
             <button className="cr-tp-reset" onClick={() => { setA(START); setPreset('custom'); setUsePrompt(false); setPrompt('') }}>{t('tb.reset')}</button>
-            <Go onClick={() => onApply({ type: 'angles', h: a.h, zoom: a.zoom, v: clamp(Math.round(a.v), -30, 60), ...(usePrompt && prompt.trim() ? { prompt: prompt.trim() } : {}) })} />
+            <Go onClick={() => onApply({
+              type: 'angles', h: a.h, zoom: a.zoom, v: clamp(Math.round(a.v), -30, 60),
+              ...(a.wide ? { wide: true } : {}), ...(usePrompt && prompt.trim() ? { prompt: prompt.trim() } : {}),
+            })} />
           </div>
         </div>
       </div>

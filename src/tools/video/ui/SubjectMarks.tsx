@@ -2,13 +2,16 @@ import { useRef, useState, type PointerEvent } from 'react'
 import { create } from 'zustand'
 
 import { t } from '../../../platform/i18n'
+import { shortId } from '../../../platform/id'
 import type { Box } from '../videoOps'
 import '../../../styles/video-tools.css'
 
 export type Pt = [number, number]
 export type SubjectTool = 'point' | 'box' | 'brush' | 'eraser'
 export interface Stroke { pts: Pt[]; width: number; erase?: boolean }
-export interface SubjectMark { points: Pt[]; box?: Box; strokes: Stroke[]; text: string; image: string }
+/** The area a mark selects on the first frame, shown before the edit runs: `scope` is the box of the object clicked, `noun` the part named in its instruction. */
+export interface MarkPreview { state: 'busy' | 'ready' | 'failed'; overlay?: string; scope?: Box; noun?: string; look?: string; nounFrom?: string; whole?: 'noAgent' | 'notFound' }
+export interface SubjectMark { id: string; points: Pt[]; box?: Box; strokes: Stroke[]; text: string; image: string; preview?: MarkPreview }
 
 interface SubjectState {
   marks: SubjectMark[]
@@ -16,17 +19,25 @@ interface SubjectState {
   tool: SubjectTool
   size: number
   notice: string
+  /** The instruction a new mark starts with (handed over from a video node's prompt). */
+  seed: string
   set: (part: Partial<Omit<SubjectState, 'set'>>) => void
 }
 
 export const MAX_MARKS = 5
 const MIN_BOX = 0.02
 
-export const useSubject = create<SubjectState>((set) => ({ marks: [], active: -1, tool: 'point', size: 0.03, notice: '', set }))
+export const useSubject = create<SubjectState>((set) => ({ marks: [], active: -1, tool: 'point', size: 0.03, notice: '', seed: '', set }))
 
-export const resetSubject = () => useSubject.setState({ marks: [], active: -1, notice: '' })
+export const resetSubject = () => useSubject.setState({ marks: [], active: -1, notice: '', seed: '' })
 
-const blankMark = (part: Partial<SubjectMark>): SubjectMark => ({ points: [], strokes: [], text: '', image: '', ...part })
+const blankMark = (part: Partial<SubjectMark>): SubjectMark => ({ id: shortId(), points: [], strokes: [], text: useSubject.getState().seed, image: '', ...part })
+
+/** Changes the mark with this id, wherever it is in the list now. */
+export function patchMark(id: string, fn: (m: SubjectMark) => SubjectMark) {
+  const { marks, set } = useSubject.getState()
+  if (marks.some((m) => m.id === id)) set({ marks: marks.map((m) => (m.id === id ? fn(m) : m)) })
+}
 
 function anchorOf(m: SubjectMark): Pt {
   if (m.box) return [m.box[0], m.box[1]]
@@ -98,6 +109,8 @@ export function SubjectLayer() {
   const pct = (v: number) => `${v * 100}%`
   return (
     <div ref={root} className={`cr-mark cr-sm nodrag nopan nowheel is-${tool}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      {marks.map((m, i) => m.preview?.overlay && <img key={`o${m.id}`} className={`cr-sm-overlay${i === active ? ' is-active' : ''}`} src={m.preview.overlay} alt="" draggable={false} />)}
+      {marks.map((m) => m.preview?.state === 'busy' && m.points[0] && <span key={`w${m.id}`} className="cr-sm-busy" style={{ left: pct(m.points[0][0]), top: pct(m.points[0][1]) }} />)}
       <svg viewBox="0 0 1 1" preserveAspectRatio="none">
         <defs>
           {marks.map((m, i) => m.strokes.length > 0 && (

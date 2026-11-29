@@ -18,7 +18,8 @@ export interface OpDef<K extends keyof ToolOps = keyof ToolOps, O extends MediaK
   readsPrompt?: true
   missing?: (op: ToolOps[K], inputs: Inputs, typed: boolean) => Need | null
   build: (op: ToolOps[K], inputs: Inputs, extra: string, node: NodeOf<O>) => Built | Promise<Built>
-  agent?: { name: string; params: (p: Args) => ToolOps[K]; label?: (op: ToolOps[K]) => string | undefined }
+  /** `links` names canvas nodes linked into the result before it runs, such as the edited frame a video edit carries through the clip. */
+  agent?: { name: string; params: (p: Args) => ToolOps[K]; label?: (op: ToolOps[K]) => string | undefined; links?: (p: Args) => string[] }
 }
 
 const defs = Object.values(import.meta.glob<OpDef>('./*/*/op.ts', { eager: true, import: 'default' }))
@@ -52,9 +53,9 @@ export async function opGraph(op: Op, inputs: Inputs, extra: string, node: ReelN
   return def.build(op, inputs, extra, node as NodeOf<MediaKind>)
 }
 
-export function agentOp(tool: string, params: Args): [Op, MediaKind, string | undefined] {
+export function agentOp(tool: string, params: Args): [Op, MediaKind, string | undefined, string[]] {
   const def = AGENT_TOOLS[tool]
   if (!def) throw new Error(`unknown tool ${tool}`)
   const op = def.agent!.params(params)
-  return [op, def.output, def.agent!.label?.(op)]
+  return [op, def.output, def.agent!.label?.(op), def.agent!.links?.(params) ?? []]
 }

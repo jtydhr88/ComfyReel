@@ -15,7 +15,7 @@ export default {
     const image = inputs.images[0]
     const { mv9, ...nodes } = moveNodes(image, op)
     if (!op.mask) return { graph: { ...nodes, mv9, s: { class_type: 'SaveImage', inputs: { filename_prefix: 'comfyreel/move', images: ['mv9', 0] } } }, result: 's' }
-    const built = await inpaintGraph(image, { mask: op.mask, refs: op.refs }, extra)
+    const built = await inpaintGraph(image, { mask: op.mask, refs: op.refs }, extra, 'element')
     Object.assign(built.graph, nodes, { 11: mv9 })
     return built
   },

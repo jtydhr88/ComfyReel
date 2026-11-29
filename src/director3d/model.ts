@@ -56,7 +56,7 @@ export interface Character {
 
 export type PropAssetId = 'mesh_cube' | 'mesh_sphere' | 'mesh_cylinder' | 'mesh_torus' | 'mesh_cone' | 'mesh_pyramid' | 'chair' | 'sofa' | 'square_table'
   | 'round_table' | 'wall_2m' | 'wall_3m' | 'column' | 'staircase' | 'tree_small' | 'tree_large' | 'rock' | 'bush' | 'car' | 'bicycle' | 'streetlamp'
-  | 'bench' | 'trash_bin' | 'arrow' | 'area_marker' | 'image_board' | 'model'
+  | 'bench' | 'trash_bin' | 'arrow' | 'area_marker' | 'image_board' | 'model' | 'light_point' | 'light_spot'
 
 export interface Prop {
   id: string
@@ -67,6 +67,8 @@ export interface Prop {
   scale: Vec3
   uniformScale: number
   color?: string
+  intensity?: number
+  spotAngle?: number
   imageUrl?: string
   modelUrl?: string
   modelName?: string
@@ -122,7 +124,10 @@ export interface SpaceSettings {
   sourcePanorama?: string
 }
 
+export interface Lighting { key: number; keyColor: string; keyAzimuth: number; keyElevation: number; fill: number; ambient: number }
+
 export interface Environment {
+  lighting?: Lighting
   panoramaUrl: string
   skyColor: string
   groundVisible: boolean

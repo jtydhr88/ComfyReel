@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { sendMessage, useBot, type BotChat, type BotMessage } from '../agent/bot'
 import { api } from '../platform/comfy/api'
@@ -6,16 +6,29 @@ import { t } from '../platform/i18n'
 import { fill } from '../platform/prompt'
 import { isEdit, nodeById, useReel, type EditNode, type ReelNode } from '../canvas/store'
 import { IconArrowUp } from '../ui/icons'
+import { PromptBox } from '../generation/ui/PromptBox'
 import { onComfyEvent } from '../platform/comfy/ws'
 import { agentBusy, inputsBySlot, modeOf, paramsOf, slotIssue, type AiEditParams, type AiMode } from './aiModes'
 import { AiModePicker, AiParamsPicker } from './AiPickers'
 import { useEdit } from './editStore'
+import type { Timeline } from './model'
 import smartEdit from './prompts/smart-edit.md?raw'
 import defaultSteps from './prompts/smart-edit-default.md?raw'
 import skillSteps from './prompts/smart-edit-skill.md?raw'
-import talkingSteps from './prompts/smart-edit-talking.md?raw'
+import cutdownSteps from './prompts/smart-edit-cutdown.md?raw'
+import interviewSteps from './prompts/smart-edit-interview.md?raw'
+import trailerSteps from './prompts/smart-edit-trailer.md?raw'
 
-const STEPS: Partial<Record<AiMode, string>> = { default: fill(defaultSteps), talking: fill(talkingSteps) }
+const STEPS: Partial<Record<AiMode, string>> = { free: fill(defaultSteps), trailer: fill(trailerSteps), cutdown: fill(cutdownSteps), interview: fill(interviewSteps) }
+
+/** Sets the cut's aspect or fit, on the open editor when it shows this cut, else on the saved timeline. */
+function shapeCut(nodeId: string, shape: Partial<Pick<Timeline, 'ratio' | 'fit'>>) {
+  const edit = useEdit.getState()
+  if (edit.nodeId === nodeId) return edit.commit({ ...edit.tl, ...shape })
+  const node = nodeById(nodeId)
+  const tl = isEdit(node) ? node.data.timeline : undefined
+  if (tl) useReel.getState().patch(nodeId, { timeline: { ...tl, ...shape } })
+}
 
 export function editRequest(node: ReelNode, p: AiEditParams) {
   const inputs = inputsBySlot(node, p.mode).filter((x) => x.nodes.length).map(({ slot, nodes }) => `${slot.key}: ${nodes.map((n) => `${n.id} "${n.data.name}"`).join(', ')}`)
@@ -63,9 +76,16 @@ export function AiEdit({ node }: { node: EditNode }) {
   const params = paramsOf(node)
   const busy = agentBusy(node)
   const issue = slotIssue(node, params.mode)
-  const set = (part: Partial<AiEditParams>) => patch(node.id, { aiEdit: { ...params, ...part } })
+  const set = (part: Partial<AiEditParams>) => {
+    patch(node.id, { aiEdit: { ...params, ...part } })
+    // the aspect and the fit shape the cut itself: its picture, preview and every export
+    if (part.ratio !== undefined || part.fit !== undefined) shapeCut(node.id, { ...(part.ratio !== undefined ? { ratio: part.ratio } : {}), ...(part.fit !== undefined ? { fit: part.fit } : {}) })
+  }
+  const area = useRef<HTMLDivElement>(null)
   const text = node.data.prompt.trim()
+  const ready = !busy && !issue && !!text
   const send = async () => {
+    if (!ready) return
     const startedAt = Date.now()
     setError('')
     if (useEdit.getState().nodeId === node.id) useEdit.getState().close()
@@ -82,13 +102,13 @@ export function AiEdit({ node }: { node: EditNode }) {
   const note = busy ? t('aiEdit.busy') : error || issue
   return (
     <div className="cr-ai-edit">
-      <textarea className="cr-gen-prompt" value={node.data.prompt} disabled={busy} placeholder={t('aiEdit.placeholder')} onChange={(e) => patch(node.id, { prompt: e.target.value })} />
+      <PromptBox node={node} area={area} hint={t('aiEdit.placeholder')} disabled={busy} onSubmit={() => void send()} />
       {note && <div className={`cr-ai-edit-note${error ? ' is-error' : ''}`}>{note}</div>}
       <div className="cr-ai-edit-bar">
         <AiModePicker value={params.mode} disabled={busy} onPick={(mode) => set({ mode })} />
-        <AiParamsPicker params={params} disabled={busy} onChange={set} />
+        <AiParamsPicker node={node} params={params} disabled={busy} onChange={set} />
         <span className="cr-gen-fill" />
-        <button className="cr-gen-go" title={text ? t('aiEdit.send') : t('aiEdit.needPrompt')} disabled={busy || !!issue || !text} onClick={() => void send()}><IconArrowUp /></button>
+        <button className="cr-gen-go" title={text ? t('aiEdit.send') : t('aiEdit.needPrompt')} disabled={!ready} onClick={() => void send()}><IconArrowUp /></button>
       </div>
     </div>
   )

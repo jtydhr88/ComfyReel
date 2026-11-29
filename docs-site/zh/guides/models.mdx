@@ -34,7 +34,7 @@ description: "ComfyReel 每个功能需要哪些模型和自定义节点包，�
 
 ## 视频
 
-**MiniMax H3** 负责所有带同步音频的视频生成：文生视频、图生视频、首尾帧、音频驱动、智能续写、片段重拍、超长视频（30 到 300 秒，由核心节点 ConcatenateVideo 把各段拼起来）和创意片头的动效。
+**MiniMax H3** 负责所有带同步音频的视频生成：文生视频、图生视频、首尾帧、多帧关键帧、多镜头、音频驱动、智能续写、片段重拍、超长视频（30 到 300 秒，由核心节点 ConcatenateVideo 把各段拼起来）和创意片头的动效。
 
 | 文件 | 文件夹 |
 |---|---|
@@ -48,9 +48,10 @@ description: "ComfyReel 每个功能需要哪些模型和自定义节点包，�
 | 功能 | 文件与节点 |
 |---|---|
 | 深度动作捕捉（深度图或人体骨骼控制视频） | `minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors`（`model_patches`）；[jtydhr88/comfyui_controlnet_aux](https://github.com/jtydhr88/comfyui_controlnet_aux) 的 Depth Anything V2 或 DWPose（`yolox_l.onnx`、`dw-ll_ucoco_384_bs5.torchscript.pt`，首次使用时下载）；[ComfyUI-VideoHelperSuite](https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite) |
-| 视频编辑模式、视频转绘、主体修改 / 替换 | Wan 2.2 Fun VACE：`wan2.2_fun_vace_high_noise_14B_fp8_scaled.safetensors` 和 `wan2.2_fun_vace_low_noise_14B_fp8_scaled.safetensors`（`diffusion_models`）、`wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors` 和 `..._low_noise.safetensors`（`loras`）、`umt5_xxl_fp8_e4m3fn_scaled.safetensors`（`text_encoders`）、`wan_2.1_vae.safetensors`（`vae`），另需上面的 SAM 3 和 ComfyUI-VideoHelperSuite |
+| 视频编辑、主体修改（框选或画笔区域） | 上面的参考类模式模型、`minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors`（`model_patches`）和上面的 SAM 3 |
+| 视频转绘、主体替换、点选的主体修改 | Wan 2.2 Fun VACE：`wan2.2_fun_vace_high_noise_14B_fp8_scaled.safetensors` 和 `wan2.2_fun_vace_low_noise_14B_fp8_scaled.safetensors`（`diffusion_models`）、`wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors` 和 `..._low_noise.safetensors`（`loras`）、`umt5_xxl_fp8_e4m3fn_scaled.safetensors`（`text_encoders`）、`wan_2.1_vae.safetensors`（`vae`），另需上面的 SAM 3 和 ComfyUI-VideoHelperSuite |
 | 智能去字幕 | LTX 2.3：`ltx-2.3-22b-dev-fp8.safetensors`（`checkpoints`）、`gemma_3_12B_it_fp4_mixed.safetensors`（`text_encoders`）、`ltx-2.3-spatial-upscaler-x2-1.1.safetensors`（`latent_upscale_models`）、`ltx2.3-ic-subtitles-remove-general.safetensors`（`loras`）；[jtydhr88/ComfyUI-LTXVideo](https://github.com/jtydhr88/ComfyUI-LTXVideo) 和 [jtydhr88/ComfyUI-KJNodes](https://github.com/jtydhr88/ComfyUI-KJNodes) |
-| 主体消除（视频工具栏和 AI 导演） | 上面的 SAM 3（只跟踪指定目标）、LTX 2.3 模型和文本编码器，加 `ltx-2.3-22b-distilled-lora-384-1.1.safetensors` 和 `ltx23-obscura_remova.safetensors`（`loras`）；ComfyUI-LTXVideo 和 ComfyUI-VideoHelperSuite |
+| 主体消除（视频工具栏和 ComfyReel Agent） | 上面的 SAM 3（只跟踪指定目标）、LTX 2.3 模型和文本编码器，加 `ltx-2.3-22b-distilled-lora-384-1.1.safetensors` 和 `ltx23-obscura_remova.safetensors`（`loras`）；ComfyUI-LTXVideo 和 ComfyUI-VideoHelperSuite |
 | 智能抠像（默认输出透明背景 WEBM） | `birefnet.safetensors`，按文字或点选时用 SAM 3；ComfyUI-VideoHelperSuite |
 | 片段截取、画面裁切、音视频分离、截帧、智能剪辑导出 | 只用核心节点（导出使用 ComfyReel 自带的 **ComfyReel Timeline Render** 节点） |
 
@@ -91,4 +92,4 @@ comfyui_controlnet_aux 仍会装 onnxruntime-gpu，和 Kokoro、CosyVoice 3 需�
 
 ## 文本、剧本与语音输入
 
-文本节点、剧本、提示词优化、翻译、镜头表、自定义切分、元素命名、角色造型室的人设解析和 AI 导演都使用 [AI 导演全局设置](/zh/guides/agent)里的 Agent，不需要 ComfyUI 模型。AI 导演的语音输入由本地的 `gemma4_e4b_it_fp8_scaled.safetensors`（`text_encoders`）转写。
+文本节点、剧本、提示词优化、翻译、镜头表、自定义切分、元素命名、角色造型室的人设解析和 ComfyReel Agent 都使用 [ComfyReel Agent 全局设置](/zh/guides/agent)里的 Agent，不需要 ComfyUI 模型。ComfyReel Agent 的语音输入由本地的 `gemma4_e4b_it_fp8_scaled.safetensors`（`text_encoders`）转写。

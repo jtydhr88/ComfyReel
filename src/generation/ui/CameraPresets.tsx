@@ -6,6 +6,7 @@ import {
   CAMERA_ANGLES,
   CAMERA_MAX,
   cameraName,
+  cameraPreview,
   camerasDeferred,
   CUSTOM,
   insertCamera,
@@ -111,7 +112,8 @@ export function CameraChip({ node, area }: { node: NodeOf<'video'>; area: RefObj
             <div className="cr-cam-list">
               {tab === 'custom' && <button className="cr-cam-add" onClick={() => setCreating(true)}>+ {t('cam.new')}</button>}
               {shown.map((k) => (
-                <div key={k} className={`cr-cam-item${panel.replace !== null && cameras[panel.replace - 1] === k ? ' is-active' : ''}`}>
+                <div key={k} className={`cr-cam-item${panel.replace !== null && cameras[panel.replace - 1] === k ? ' is-active' : ''}${cameraPreview(k) ? ' has-preview' : ''}`}>
+                  {cameraPreview(k) && <img src={cameraPreview(k)} alt="" loading="lazy" decoding="async" onClick={() => set(k)} />}
                   <button className="cr-cam-pick" onClick={() => set(k)}>{cameraName(k)}</button>
                   <button
                     title={t(favorites.includes(k) ? 'cam.unfavorite' : 'cam.favorite')}

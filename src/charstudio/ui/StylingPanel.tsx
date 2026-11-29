@@ -45,7 +45,7 @@ function Swatches({ colors, value, custom: open, onChange, label }: { colors: [s
 }
 
 function Grid({ kind, category, gender, value, onPick }: { kind: StyleKind; category: string; gender?: Gender; value?: string; onPick: (id?: string) => void }) {
-  const items = CATALOG.filter((i) => i.kind === kind && i.category === category && (!gender || i.gender === gender))
+  const items = CATALOG.filter((i) => i.kind === kind && i.category === category && (!gender || i.gender === gender || i.gender === 'any'))
   if (!items.length) return <div className="cr-side-empty">{t('cs.noItems')}</div>
   return (
     <div className="cr-cs-grid">
@@ -63,7 +63,7 @@ export function StylingPanel({ subject }: { subject: Subject }) {
   const busy = useSession((s) => s.busy)
   const [tab, setTab] = useState<typeof TABS[number]>('look')
   const gender = genderOf(subject)
-  const [cats, setCats] = useState<Record<StyleKind, string>>({ hair: 'modern', makeup: 'modern', outfit: 'modern' })
+  const [cats, setCats] = useState<Record<StyleKind, string>>({ hair: CATEGORIES.hair[0], makeup: CATEGORIES.makeup[0], outfit: CATEGORIES.outfit[0] })
   const [sel, setSel] = useState<Styling>({})
   const [text, setText] = useState('')
   const [skill, setSkill] = useState<typeof SKILLS[number]>('persona')

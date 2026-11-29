@@ -29,3 +29,15 @@ async def test_complete_reports_agent_errors(bot_client, fake_provider):
     assert resp.status == 502
     assert (await resp.json())["error"] == "Fake: boom"
     fake_provider.result.error = ""
+
+
+async def test_a_completion_with_a_job_id_is_kept_for_the_page_to_collect(bot_client, fake_provider):
+    write_settings(**{"bot-provider": "fake-test"})
+    fake_provider.script = [BotEvent(t="delta", text="SCRIPT")]
+    assert (await (await bot_client.get("/comfyreel/bot/complete/agent-x1")).json()) == {"status": "unknown"}
+    await bot_client.post("/comfyreel/bot/complete", json={"text": "hi", "job": "agent-x1"})
+    assert (await (await bot_client.get("/comfyreel/bot/complete/agent-x1")).json()) == {"status": "done", "text": "SCRIPT"}
+    fake_provider.result.error = "boom"
+    await bot_client.post("/comfyreel/bot/complete", json={"text": "hi", "job": "agent-x2"})
+    assert (await (await bot_client.get("/comfyreel/bot/complete/agent-x2")).json()) == {"status": "error", "error": "Fake: boom"}
+    fake_provider.result.error = ""

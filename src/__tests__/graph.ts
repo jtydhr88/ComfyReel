@@ -5,6 +5,7 @@ import type { PromptGraph } from '../platform/comfy/api'
 import { modelsFor, type Kind } from '../generation/models'
 import { defaultSettings } from '../generation/settings'
 import type { Built } from '../generation/ops'
+import { chainDef } from '../generation/chains'
 import { useReel, type NodeOf, type NodePatch, type ReelNode } from '../canvas/store'
 
 export const media = (name: string, w = 1280, h = 720, d = 5) => `/api/view?filename=${name}&subfolder=comfyreel&type=output&w=${w}&h=${h}&d=${d}`
@@ -27,7 +28,18 @@ export function expectWired({ graph, result }: Built) {
   }
 }
 
-export const classes = (graph: PromptGraph) => Object.values(graph).map((n) => n.class_type)
+export async function expectBuilt(built: Built, node: ReelNode) {
+  if (!built.chain) return expectWired(built)
+  const def = chainDef(built.chain.kind)
+  expect(def, `chain ${built.chain.kind}`).toBeDefined()
+  const done: string[][] = []
+  for (let i = 0; i < built.chain.steps; i++) {
+    expectWired(await def!.step(node, built.chain, i, done))
+    done.push([media(`step${i}.mp4`)])
+  }
+}
+
+export const classes =(graph: PromptGraph) => Object.values(graph).map((n) => n.class_type)
 
 export function named(graph: PromptGraph, name: string) {
   const nodes = Object.values(graph).filter((n) => n._meta?.title === `@${name}`)

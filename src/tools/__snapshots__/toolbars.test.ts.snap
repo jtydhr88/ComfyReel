@@ -14,60 +14,13 @@ exports[`toolbars > audio > plain 1`] = `
   "button tools.saveVoice",
   "|",
   "button  [tools.download]",
-]
-`;
-
-exports[`toolbars > image > layered 1`] = `
-[
-  "split tb.portraitNEW",
-  "  pt.portrait",
-  "  pt.mood",
-  "button tools.panorama",
-  "button tools.angles",
-  "button tools.relight",
-  "|",
-  "split tools.grid",
-  "  scene.multi_camera_grid_9",
-  "  scene.story_beat_grid_4",
-  "  scene.character_face_turnaround_3view",
-  "  scene.character_setting_sheet",
-  "  scene.scene_setting_sheet",
-  "  scene.product_setting_sheet",
-  "  scene.continuous_storyboard_grid_25",
-  "  scene.cinematic_lighting_correction",
-  "  scene.character_turnaround_3view",
-  "  scene.frame_prediction_plus_3s",
-  "  scene.frame_prediction_minus_5s",
-  "split tools.upscale",
-  "  tools.upscale",
-  "  tools.outpaint",
-  "  mask.inpaint",
-  "  mask.erase",
-  "  tools.cutout",
-  "  tools.crop",
-  "  scene.scene_completion",
-  "---",
-  "  textEdit.button",
-  "  mockup.title [mockup.tip]",
-  "button tools.element",
-  "button layers.edit",
-  "split tools.split",
-  "  tb.split.n",
-  "  tb.split.n",
-  "  tb.split.n",
-  "  tb.split.n",
-  "  tb.split.custom",
-  "|",
-  "button  [tb.annot.title]",
-  "button  [tb.rotate.title]",
-  "button  [tools.download]",
-  "button  [tools.fullscreen]",
+  "button  [tbc.title]",
 ]
 `;
 
 exports[`toolbars > image > oversize 1`] = `
 [
-  "split tb.portraitNEW",
+  "split tb.portrait",
   "  pt.portrait",
   "  pt.mood",
   "button tools.panorama",
@@ -99,7 +52,8 @@ exports[`toolbars > image > oversize 1`] = `
   "  mockup.title [mockup.tip]",
   "button tools.element",
   "button tools.layers",
-  "split tools.split",
+  "split tools.split [tb.split.autoTip]",
+  "  tb.split.auto [tb.split.autoTip]",
   "  tb.split.n",
   "  tb.split.n",
   "  tb.split.n",
@@ -110,12 +64,13 @@ exports[`toolbars > image > oversize 1`] = `
   "button  [tb.rotate.title]",
   "button  [tools.download]",
   "button  [tools.fullscreen]",
+  "button  [tbc.title]",
 ]
 `;
 
 exports[`toolbars > image > panorama 1`] = `
 [
-  "split tb.portraitNEW",
+  "split tb.portrait",
   "  pt.portrait",
   "  pt.mood",
   "button pano.open",
@@ -147,7 +102,8 @@ exports[`toolbars > image > panorama 1`] = `
   "  mockup.title [mockup.tip]",
   "button tools.element",
   "button tools.layers",
-  "split tools.split",
+  "split tools.split [tb.split.autoTip]",
+  "  tb.split.auto [tb.split.autoTip]",
   "  tb.split.n",
   "  tb.split.n",
   "  tb.split.n",
@@ -158,12 +114,13 @@ exports[`toolbars > image > panorama 1`] = `
   "button  [tb.rotate.title]",
   "button  [tools.download]",
   "button  [tools.fullscreen]",
+  "button  [tbc.title]",
 ]
 `;
 
 exports[`toolbars > image > plain 1`] = `
 [
-  "split tb.portraitNEW",
+  "split tb.portrait",
   "  pt.portrait",
   "  pt.mood",
   "button tools.panorama",
@@ -195,7 +152,8 @@ exports[`toolbars > image > plain 1`] = `
   "  mockup.title [mockup.tip]",
   "button tools.element",
   "button tools.layers",
-  "split tools.split",
+  "split tools.split [tb.split.autoTip]",
+  "  tb.split.auto [tb.split.autoTip]",
   "  tb.split.n",
   "  tb.split.n",
   "  tb.split.n",
@@ -206,6 +164,7 @@ exports[`toolbars > image > plain 1`] = `
   "button  [tb.rotate.title]",
   "button  [tools.download]",
   "button  [tools.fullscreen]",
+  "button  [tbc.title]",
 ]
 `;
 
@@ -241,6 +200,7 @@ op.introDesc]",
   "  tb.frame.last",
   "button  [tools.download]",
   "button  [tools.fullscreen]",
+  "button  [tbc.title]",
 ]
 `;
 
@@ -278,6 +238,7 @@ op.introDesc]",
   "  tb.frame.last",
   "button  [tools.download]",
   "button  [tools.fullscreen]",
+  "button  [tbc.title]",
 ]
 `;
 
@@ -315,5 +276,6 @@ op.introDesc]",
   "  tb.frame.last",
   "button  [tools.download]",
   "button  [tools.fullscreen]",
+  "button  [tbc.title]",
 ]
 `;

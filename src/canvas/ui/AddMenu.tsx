@@ -16,12 +16,6 @@ const SUB_W = 180
 
 const IconBreakdown = () => stroke(20, <><rect x="2.5" y="4" width="15" height="12" rx="2" /><path d="M2.5 7.5h15M2.5 12.5h15M6.5 4v3.5M10 4v3.5M13.5 4v3.5M6.5 12.5V16M10 12.5V16M13.5 12.5V16" /></>)
 
-const BADGES: Partial<Record<AddChoice, ReactNode>> = {
-  edit: <span className="cr-add-badge">Beta</span>,
-  director: <span className="cr-add-badge is-new">NEW</span>,
-  director3d: <span className="cr-add-badge is-new">NEW</span>,
-}
-
 interface Props {
   at: { x: number; y: number }
   anchor?: 'above' | 'point'
@@ -62,7 +56,7 @@ export function AddMenu({ at, anchor = 'point', onPick, onClose }: Props) {
     if (q && !label.toLowerCase().includes(q)) return null
     return (
       <button key={choice} className="cr-menu-item" onMouseEnter={() => setSub(null)} onClick={() => onPick(choice)}>
-        <span className="cr-add-icon"><Icon size={20} /></span><span>{label}</span>{BADGES[choice]}
+        <span className="cr-add-icon"><Icon size={20} /></span><span>{label}</span>
       </button>
     )
   }

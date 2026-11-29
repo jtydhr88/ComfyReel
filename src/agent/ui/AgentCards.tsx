@@ -6,6 +6,7 @@ import { api } from '../../platform/comfy/api'
 import { t } from '../../platform/i18n'
 import { useReel } from '../../canvas/store'
 import { IconFile } from './AgentIcons'
+import { PlanTable } from './AgentPlanTable'
 import { IconCheck, IconChevron, IconClose, IconSearch } from '../../ui/icons'
 import '../../styles/agent.css'
 
@@ -14,7 +15,8 @@ export type StepState = 'run' | 'done' | 'fail'
 export function stepLabel(use: BotBlock, state: StepState) {
   const key = `agent.tool.${toolName(use.name)}.${state}`
   const label = t(key, Array.isArray(use.input?.agents) ? use.input!.agents.length : 0)
-  return label === key ? t(`pask.tool.${state}`, toolLabel(use.name)) : label
+  const tool = toolName(use.name) === 'apply_tool' && use.input?.tool ? String(use.input.tool) : ''
+  return label === key ? t(`pask.tool.${state}`, toolLabel(tool || use.name)) : label
 }
 
 interface SubAgent { name: string; status: string; reply: string; error?: string }
@@ -96,7 +98,7 @@ export function SearchCard({ use, result }: { use: BotBlock; result?: BotBlock }
   )
 }
 
-interface PlanStep { title: string; detail?: string; status?: string }
+interface PlanStep { title: string; detail?: string; status?: string; nodes?: string[] }
 
 function StepMark({ status }: { status?: string }) {
   if (status === 'done') return <span className="cr-plan-mark is-done"><IconCheck size={12} /></span>
@@ -130,6 +132,7 @@ export function PlanCard({ use, waiting }: { use: BotBlock; waiting: boolean }) 
           ))}
         </ol>
       )}
+      {open && <PlanTable steps={steps} />}
     </div>
   )
 }
@@ -143,11 +146,15 @@ export function PlanBar() {
   const done = steps.filter((s) => s.status === 'done' || s.status === 'skipped').length
   if (!steps.length || done === steps.length) return null
   const running = steps.find((s) => s.status === 'running')
+  const last = messages.filter((m) => m.role === 'assistant').at(-1)
+  // after the turn: stopped by the user, or ended (its steps may never have been ticked off); waiting only while an ask is open
+  const asking = !!last?.blocks.some((b) => b.type === 'ask' && b.status === 'pending')
+  const idle = asking ? t('agent.plan.waiting') : last?.status === 'stopped' || last?.status === 'aborted' ? t('bot.stopped') : t('agent.plan.ended')
   return (
     <div className="cr-plan cr-plan-bar">
       <button className="cr-plan-head" onClick={() => setOpen(!open)}>
         <StepMark status={running && busy ? 'running' : ''} />
-        <b>{busy ? running?.title ?? String(use!.input?.title || t('agent.plan.title')) : t('agent.plan.waiting')}</b>
+        <b>{busy && !asking ? running?.title ?? String(use!.input?.title || t('agent.plan.title')) : busy ? t('agent.plan.waiting') : idle}</b>
         <small>{done}/{steps.length}</small>
         <span className={`cr-plan-chevron${open ? ' is-open' : ''}`}><IconChevron /></span>
       </button>

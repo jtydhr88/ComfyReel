@@ -1,5 +1,4 @@
-import { deriveOp } from '../canvas/derive'
-import { t } from '../platform/i18n'
+import { deriveOp, label } from '../canvas/derive'
 import { uuid } from '../platform/id'
 import { nodeById, useReel, type ReelNode } from '../canvas/store'
 import { useEdit } from './editStore'
@@ -25,7 +24,7 @@ function settled(id: string): Promise<ReelNode | undefined> {
 export async function separateVocals(editId: string, clip: Clip, stem: Stem, sound = '') {
   const source = nodeById(clip.sourceNodeId)
   if (!source) return
-  const id = deriveOp(source, stem === 'sfx' ? { type: 'separate', stem, sound } : { type: 'separate', stem }, t(`edit.stemName.${stem}`, source.data.name), 'audio')
+  const id = deriveOp(source, stem === 'sfx' ? { type: 'separate', stem, sound } : { type: 'separate', stem }, label(`edit.stemName.${stem}`, source.data.name), 'audio')
   const done = await settled(id)
   const { nodeId, tl, commit } = useEdit.getState()
   const target = tl.clips.find((c) => c.id === clip.id)

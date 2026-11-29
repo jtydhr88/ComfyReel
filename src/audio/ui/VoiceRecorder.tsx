@@ -55,8 +55,6 @@ function Meter({ analyser }: { analyser: AnalyserNode }) {
   return <canvas ref={ref} className="cr-vrec-wave" width={148} height={14} aria-label={t('vrec.waveform')} />
 }
 
-
-
 export function VoiceRecorder({ sample, onSample, denoise, onDenoise }: { sample: Sample | null; onSample: (s: Sample | null) => void; denoise: boolean; onDenoise: (on: boolean) => void }) {
   const [prompt, setPrompt] = useState(() => Math.floor(Math.random() * PROMPTS))
   const [saving, setSaving] = useState(false)
@@ -88,7 +86,7 @@ export function VoiceRecorder({ sample, onSample, denoise, onDenoise }: { sample
     audio.current!.pause()
     setPlaying(false)
     const error = await mic.start()
-    if (error) toast(t(error === 'unsupported' ? 'vrec.unsupported' : 'vrec.denied'), true)
+    if (error) toast(t(`vrec.${error}`), true)
   }
   const play = () => {
     const el = audio.current!

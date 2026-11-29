@@ -63,7 +63,7 @@ export function Item({ node, onOpen }: { node: ReelNode; onOpen: (id: string) =>
               src={src}
               muted
               preload="metadata"
-              onMouseEnter={(e) => void e.currentTarget.play()}
+              onMouseEnter={(e) => void e.currentTarget.play().catch(() => {})}
               onMouseLeave={(e) => e.currentTarget.pause()}
               onLoadedMetadata={(e) => setMeta({ w: e.currentTarget.videoWidth, h: e.currentTarget.videoHeight, duration: e.currentTarget.duration })}
             />

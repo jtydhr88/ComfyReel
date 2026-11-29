@@ -5,19 +5,10 @@ export const FONT = '"Source Han Sans CN", "Noto Sans SC", "PingFang SC", "Micro
 export const fontOf = (s: TextStyle) => (s.fontFamily ? `"${s.fontFamily}", ${FONT}` : FONT)
 
 export const DEFAULT_STYLE: TextStyle = {
-  fontSize: 56, fontWeight: 600, color: '#FFFFFF', strokeColor: '#FFFFFF', strokeWidth: 0, background: '#000000', backgroundOpacity: 0, x: 50, y: 88, width: 86, scale: 100, presetId: 'default',
+  fontSize: 56, fontWeight: 600, color: '#FFFFFF', strokeColor: '#FFFFFF', strokeWidth: 0, background: '#000000', backgroundOpacity: 0, x: 50, y: 88, width: 86, scale: 100, presetId: 'plain',
   letterSpacing: 0, lineHeight: 1.4, radius: 0, blur: 0, highlight: false, highlightColor: '#FFFFFF', highlightBackground: '#000000',
 }
 export const TEXT_STYLE: TextStyle = { fontSize: 96, fontWeight: 700, color: '#FFFFFF', strokeColor: '#000000', strokeWidth: 0, background: '#000000', backgroundOpacity: 0, x: 50, y: 50, width: 80 }
-
-export const PRESETS: { id: string; color: string; stroke: string; width: number }[] = [
-  { id: 'default', color: '#FFFFFF', stroke: '#000000', width: 0 },
-  { id: 'whiteBlack', color: '#FFFFFF', stroke: '#000000', width: 4 },
-  { id: 'blackWhite', color: '#000000', stroke: '#FFFFFF', width: 4 },
-  { id: 'yellowBlack', color: '#FFDC00', stroke: '#000000', width: 4 },
-  { id: 'whitePink', color: '#FFFFFF', stroke: '#FF827B', width: 4 },
-  { id: 'pinkBlack', color: '#FF827B', stroke: '#000000', width: 4 },
-]
 
 const blocked = (others: TextItem[], at: number, len: number) => others.find((o) => at < o.endTime - 1e-6 && at + len > o.startTime + 1e-6)
 

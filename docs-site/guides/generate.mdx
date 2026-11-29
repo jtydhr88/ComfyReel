@@ -25,7 +25,8 @@ Switching the model resets the settings to the new model's defaults.
 - **@ mentions**: type `@` to pick a node by name. The list offers every image, video, audio and text node on the canvas, with or without a result: **Referenced** nodes first (12, then **More**), then the rest grouped as **Images**, **Videos**, **Audio** and **Text**. Nodes that would exceed the model's reference limit or that the model cannot use are shown disabled (**Reference limit reached**, **The current model can't use this as a reference**). ↑/↓ move the highlight, Enter picks it, Esc closes. Picking an unlinked node links it, and mentions map to the model's reference slots, so `@少女 stands on @老火车站台` uses those two images.
 - Mentions, camera presets, pauses and fillers show as badges inside the prompt; paste is plain text.
 - **Reference** picks references from the canvas, the subject library or the generation history. Thumbnails above the prompt show what is linked and in what order.
-- **Mark** (image and video): click spots on a connected reference image to point at them; the prompt gets `[Mark 1]`, `[Mark 2]`… tokens.
+- **Mark** (image and video): click spots on a connected reference image to point at them; the prompt gets **Mark 1**, **Mark 2**… chips; deleting a chip removes its dot.
+- **Prompt library** (the book button) inserts ready phrasing at the cursor: **Built-in** holds looks, camera moves, music beds and writing prompts for the node's kind, plus a **Quality and consistency** group of fixes (correct hands, real skin, legible text, change only one thing, the same character, two people kept apart, exact product, one light direction, true perspective, believable motion, a clean frame, instrumental only), **Mine** holds your own. **Save the current prompt to Mine** stores what is in the box, with an optional name; your prompts can be edited or deleted and are saved with your ComfyReel data, so every project sees them. Recently used prompts sit at the top.
 - **Translate prompt** translates Chinese to English and anything else to Chinese with the default agent. Mentions, pauses and fillers are kept as they are. An empty prompt only shows a hint.
 - The expand button opens a larger editor.
 
@@ -35,7 +36,7 @@ Switching the model resets the settings to the new model's defaults.
 |---|---|
 | Model | **Qwen Image 2.1** (precise generation and editing, accurate text) or **Z-Image Turbo** (fast 8-step images) |
 | **Quality** | Low, Standard, High, Ultra, Extreme (step presets, Qwen Image 2.1 only) |
-| **Resolution** | 1K, 2K, 4K |
+| **Resolution** | 1K, 2K, 4K; new nodes start at the **Default image resolution** of the logo menu (2K until you change it) |
 | **Background** | Auto, Keep, Transparent |
 | **Aspect ratio** | 13 ratios from 21:9 to 9:21 |
 | **Count** | 1, 2 or 4 |
@@ -44,20 +45,20 @@ Switching the model resets the settings to the new model's defaults.
   <img src="/images/image-settings.webp" alt="Image settings: quality, resolution, background, aspect ratio and count" />
 </Frame>
 
-- **Presets** applies a ready-made task (storyboards, character sheet, nine camera angles, turnarounds, 720° panorama…) to the node. A preset sets the ratio to 16:9 (the panorama 2:1) and the resolution to 4K (the face turnaround and the panorama 2K); its settings show the resolution and the locked ratio.
-- **Style** opens the style library. Picking a style places a style node (**Material-Style-{name}**) linked to the image; one style per node. A style node can also feed a script node, which passes it to its shot images. Click the style node to change the style.
-- **Director Studio** adds narrative, visual style and cinematography settings (camera body, lens, focal length, aperture) and saved film looks to the prompt.
-- **Advanced settings** sets the seed, steps and a custom size.
+- **Presets** applies a ready-made task (storyboards, character sheet, nine camera angles, turnarounds, 720° panorama…) to the node. A preset sets the ratio to 16:9 (the panorama 2:1) and keeps the node's resolution; the panorama and the 25-frame storyboard need at least 2K and raise a lower one to 2K. Its settings show the resolution and the locked ratio.
+- **Film direction**, the row at the top of the panel, sets the style, palette, composition and camera; video nodes add the editing rhythm. See [Film direction](/guides/direction).
+- **Advanced settings** sets the seed, steps and a custom size; on video nodes it sets the seed. Both carry the LoRA list.
+- **LoRA**, in the advanced settings of image and video nodes, stacks several LoRAs, each with its own strength. The list reads each file's metadata and shows the LoRAs made for the node's model first, then those for another version of the same model under **Same family, other version** (Qwen-Image or 2509 / 2511 / 2512 LoRAs on Qwen Image 2.1), then the rest under **Other or unknown model**. On MiniMax H3 video nodes the LoRAs load on the H3 model in text, image, first / last frame, reference and lip-sync videos, and **Extend** and **Reshoot** use the LoRAs of the video they continue. Star a LoRA to keep it under **Favorites**. A LoRA bound to a style stays on and runs before the node's own LoRAs.
 
 <Frame>
-  <img src="/images/director-studio.webp" alt="Director Studio with camera, lens, focal length and aperture dials" />
+  <img src="/images/film-direction.webp" alt="Film direction row with style, palette, composition and camera picks" />
 </Frame>
 
 With connected images, Qwen Image 2.1 edits instead of generating: describe the change, for example "turn the background into a snowy night".
 
 ## Video
 
-Video nodes generate with **MiniMax H3**, 5 to 15 seconds with synced audio. The prompt takes up to 2000 characters. **Video mode** sets how connected nodes are used, and is picked automatically from what is linked: nothing linked gives **Text to video**, images (with or without videos) **All-round reference**, videos alone **Video reference** or **Video edit**.
+Video nodes generate with **MiniMax H3**, 5 to 15 seconds with synced audio. The prompt takes up to 2000 characters. **Video mode** sets how connected nodes are used, and is picked automatically from what is linked: nothing linked gives **Text to video**, images (with or without videos) **All-round reference**, videos alone **Video reference**. **Edit video** at the end of the mode menu opens the connected clip with **Modify subject**: mark the area to change (click, box or brush), write what it becomes, and the edit applies inside that area.
 
 | Mode | Inputs |
 |---|---|
@@ -66,21 +67,23 @@ Video nodes generate with **MiniMax H3**, 5 to 15 seconds with synced audio. The
 | Image to video | one image as the first frame |
 | First / last frame | one or two images |
 | Image reference / Video reference | 1 to 9 images, or 1 to 3 videos |
-| Video edit | one video (plus up to 4 images) and an instruction; motion and framing are kept |
-| Audio-driven | one image and one audio clip: a talking or singing shot |
+| Audio-driven | one image and one audio clip: a talking or singing shot as long as the audio (up to 5 minutes) |
+| Keyframes | 2 to 8 images the clip passes through in order, 2 to 60 seconds, see below |
 | Long video | a 30 to 300 second video, see below |
 
 Audio clips alone use audio reference automatically. A mode whose inputs do not fit is disabled with the reason; a **!** marks inputs the current mode ignores.
 
-Settings: **Aspect ratio** (only **Adaptive**, which follows the first frame, in **Image to video** and **First / last frame**; six fixed ratios for text to video), **Speed** (**Turbo** or **Standard**), **Duration** and **Count**.
+Settings: **Aspect ratio** (only **Adaptive**, which follows the first frame, in **Image to video**, **First / last frame** and **Keyframes**; six fixed ratios for text to video), **Speed** (**Turbo** or **Standard**), **Resolution** (480P, 720P or 1080P; new video nodes start at the **Default video resolution** of the logo menu, 720P until you change it), **Duration** and **Count**.
+
+**Count** (1 to 4) makes that many separate takes of the same prompt in one run, each with its own seed. They are queued together, so with several ComfyUI machines under **Auto** they run side by side (see [ComfyUI instances](/guides/comfyui-instances)). Each finished take is added to the node as its own result, so you page through them and keep the best. With a fixed seed in **Advanced settings** the takes use that seed, the next one, and so on, so a run can be repeated exactly.
 
 The chips above the prompt add:
 
-- **Camera**: **Presets** (camera movements and angles), **My presets** and **Favorites**. Picking one inserts a camera badge at the cursor; up to 6 per prompt. Click a badge to replace it, delete it to remove it. Camera presets are not supported in **First / last frame** and **Video edit** (the badges turn grey).
+- **Camera**: **Presets** (camera movements and angles), **My presets** and **Favorites**. Picking one inserts a camera badge at the cursor; up to 6 per prompt. Click a badge to replace it, delete it to remove it. Camera presets are not supported in **First / last frame** and **Keyframes** (the badges turn grey).
 - **Effect** from the effects library. An effect and camera presets exclude each other.
 - **Characters** from the subject library, and a **Document** or **Link** attachment.
 
-**Director-level prompt** rewrites the prompt in one of six directing styles; the prompt may be empty. The result opens with a before/after **Compare**, can be edited, and **Fill the input** replaces the prompt; **Regenerate** picks another style. If the node is not selected when it finishes, a toast offers **View**.
+**Director-level prompt** rewrites the prompt in one of eight directing styles (observational, low-key noir, long take, kinetic action, contemplative, product hero, intimate two-hander, storybook animation); the prompt may be empty. The result opens with a before/after **Compare**, can be edited, and **Fill the input** replaces the prompt; **Regenerate** picks another style. If the node is not selected when it finishes, a toast offers **View**.
 
 **Optimize prompt** (video only) rewrites the prompt with the default agent and keeps mentions. The first run only marks the button with a dot; click it again to open the result, then copy it, **Regenerate** or **Fill into the input** (which replaces the prompt).
 
@@ -88,9 +91,44 @@ The chips above the prompt add:
   <img src="/images/effects-library.webp" alt="The effects library: camera moves, speed and visual effects" />
 </Frame>
 
+### Multi-shot
+
+**Multi-shot** cuts one video into a sequence of shots, such as a wide shot, a close-up and a reaction, in a single generation. It works in **Text to video**, **Image to video** and the reference modes.
+
+1. Write the whole scene in the node prompt: place, people, look and light.
+2. Click the **Multi-shot** chip. It starts with two shots that share the current duration.
+3. For each shot, write what it shows and set its length (from 1 second, in half seconds). The list shows each shot's time range and the total against the model's longest video (15 seconds for MiniMax H3). **Add shot** adds up to 6 shots; the arrows or Alt+↑/↓ reorder them.
+
+The video length follows the shots' total. The model receives the scene prompt followed by a numbered shot list with each time range, for example `Shot 2 (3–6 s): close-up of her hands opening a tin box`, written in Chinese when the shots are in Chinese. **Turn off multi-shot** goes back to a single shot.
+
+<Frame>
+  <img src="/images/video-multishot.webp" alt="The multi-shot editor: three shots with their time ranges and lengths" />
+</Frame>
+
+Tips: give each shot one clear framing and action, and keep shots at 2 seconds or longer. MiniMax H3 follows the shots in order and cuts slightly after the stated times (in our tests 0.4 to 0.8 seconds later), so leave a little room in the last shot.
+
+### Keyframes
+
+**Keyframes** makes one clip that passes through several pictures in order: link 2 to 8 image nodes (or pick them with **Reference**) and choose **Keyframes** in the video mode menu. The **Keyframes** chip opens the editor:
+
+- A timeline shows a pin for every keyframe. Drag a pin, or focus it and use ←/→ (Shift for 1 second steps), to set when the clip reaches that picture. Each row also has the time as a number. The first keyframe opens the clip at 0 seconds; times left empty spread evenly, and **Spread evenly** resets them.
+- Each keyframe can carry a prompt for what happens between it and the next one. The node prompt applies to the whole clip.
+- The arrows change the order of the pictures; the times stay where they are.
+- **Length** (2 to 60 seconds) is the clip length. When the last keyframe is earlier than the end, the clip carries on from it for the rest of the time.
+
+The clip is made in stretches: the first goes from the first picture to the second, each next one continues from the last second of the stretch before it and ends on its keyframe, and the stretches are joined with matching overlaps, so motion runs through every keyframe without a jump. Keyframes land on the nearest frame the model can reach, within about a third of a second; the editor shows the exact time when it differs. The aspect ratio follows the first keyframe, and the run continues after a page reload.
+
+<Frame>
+  <img src="/images/video-keyframes.webp" alt="The keyframes editor: a timeline with three picture pins and a prompt per keyframe" />
+</Frame>
+
+Tips: keyframes made from one picture (for example with image editing) keep people and places consistent; neighbouring keyframes 2 to 5 seconds apart give the model room to move between them.
+
 ### Long video
 
-**Long video** makes one continuous video of 30 to 300 seconds (**Resolution** 480P, 720P or 1080P, count 1). The default agent splits the idea into shots of up to 15 seconds; each shot gets a keyframe image and a clip, which run in a hidden group and are stitched into the result on the same node. The run continues after a page reload. **View process** shows the keyframes and clips on the canvas; if a clip fails, **View finished clips** shows what was made.
+**Long video** makes one continuous video of 30 to 300 seconds (count 1). The default agent splits the idea into parts of up to 15 seconds and marks where the shot really cuts. Each shot gets one keyframe image; a part that carries on the same shot opens on the last second of the part before it, so people, place, light and motion continue without a jump. All keyframes are made before the first clip. **Film continuous shots in one pass** in the settings films the parts of each shot together in one take of up to 30 seconds instead: about 10% faster, but a few spots in the shot ghost for about 8 frames. The parts run in a hidden group and are joined into the result on the same node, exactly as long as planned. The run continues after a page reload. **View process** shows the keyframes and clips on the canvas; if a clip fails, **View finished clips** shows what was made.
+
+A soundtrack longer than 15 seconds (audio-driven mode, or an audio named as the soundtrack in reference mode, such as a song to sing) makes a video as long as the soundtrack, up to 5 minutes. It is made in takes of up to 14 seconds cut at quiet moments of the audio; each take follows its part of the soundtrack and opens on the last second of the take before it, the connected pictures keep the face and look in every take, and the whole soundtrack goes on the joined video once, so the lips stay on the sound to the end.
 
 ## Audio
 
@@ -106,7 +144,7 @@ Speech settings: **Speaking rate** 0.5× to 2×, **Pitch** (with the pitch node 
 
 ## Text and script
 
-Text and script nodes are written by the default agent. The model chip picks the agent model; see [AI Director](/guides/agent).
+Text and script nodes are written by the default agent. The model chip picks the agent model; see [ComfyReel Agent](/guides/agent).
 
 ## Results
 

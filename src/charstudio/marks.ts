@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 
-import { readUserJson, uploadFile, writeUserJson } from '../platform/comfy/api'
+import { uploadFile } from '../platform/comfy/api'
+import { readPref, writePref } from '../platform/comfy/userStore'
 import { shortId } from '../platform/id'
 import { canvasBlob, loadImage } from '../platform/media'
 import { findSurface } from '../tools/image/mockup'
@@ -13,7 +14,7 @@ export const MARK_WIDTH = 0.05
 export const SCALE_MIN = 0.05
 export const SCALE_MAX = 8
 const START = { x: 50, y: 14, scale: 2.2, rotation: 0 }
-const UPLOADS = 'comfyreel/mark-uploads.json'
+const UPLOADS = 'mark-uploads'
 const UPLOADS_MAX = 32
 
 const svg = (w: number, h: number, body: string) => {
@@ -73,13 +74,13 @@ export const removeMark = (id: string) => useStudioMarks.setState(({ items }) =>
 })
 
 export async function loadUploads() {
-  useStudioMarks.setState({ uploads: await readUserJson<string[]>(UPLOADS, []) })
+  useStudioMarks.setState({ uploads: await readPref<string[]>(UPLOADS, []) })
 }
 
 export async function rememberUpload(url: string) {
   const uploads = [url, ...useStudioMarks.getState().uploads.filter((u) => u !== url)].slice(0, UPLOADS_MAX)
   useStudioMarks.setState({ uploads })
-  await writeUserJson(UPLOADS, uploads)
+  await writePref(UPLOADS, uploads)
 }
 
 export function prepareSurface(photo: string) {

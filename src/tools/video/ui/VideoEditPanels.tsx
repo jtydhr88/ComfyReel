@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { deriveOp } from '../../../canvas/derive'
+import { deriveOp, label } from '../../../canvas/derive'
 import { t } from '../../../platform/i18n'
 import { videoDims } from '../../../platform/media'
 import type { ReelNode } from '../../../canvas/store'
@@ -28,7 +28,7 @@ export function MotionPanel({ node, src }: { node: ReelNode; src: string }) {
   const [kind, setKind] = useState<'depth' | 'pose'>('depth')
   const [size, setSize] = useState<480 | 720>(savedSize)
   const [length, setLength] = useState(0)
-  useEffect(() => { void videoDims(src).then(([, , d]) => setLength(d)) }, [src])
+  useEffect(() => { if (src) videoDims(src).then(([, , d]) => setLength(d), () => setLength(0)) }, [src])
   const long = length > HD_MAX_SECONDS
   const pick = (v: 480 | 720) => {
     setSize(v)
@@ -36,7 +36,7 @@ export function MotionPanel({ node, src }: { node: ReelNode; src: string }) {
   }
   const go = () => {
     close()
-    deriveOp(node, { type: 'motion', kind, size: long ? 480 : size }, t('vt.motion.name', node.data.name), 'video')
+    deriveOp(node, { type: 'motion', kind, size: long ? 480 : size }, `${t(`vt.motion.${kind}`)}-${node.data.name}`, 'video')
   }
   return (
     <Panel title={t('vt.motion')} className="cr-tp-small">
@@ -69,7 +69,7 @@ export function RegionBar({ node, smart = false }: { node: ReelNode; smart?: boo
   const ready = smart || boxes.length > 0
   const go = () => {
     close()
-    deriveOp(node, smart ? { type: 'removeSubtitles' } : { type: 'removeSubtitles', boxes }, t('pav.subtitleName', node.data.name), 'video')
+    deriveOp(node, smart ? { type: 'removeSubtitles' } : { type: 'removeSubtitles', boxes }, label('pav.subtitleName', node.data.name), 'video')
   }
   return (
     <div className="cr-tb">

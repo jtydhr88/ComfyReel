@@ -1,6 +1,6 @@
 ---
 title: "Characters and assets"
-description: "Character studio, subject library, materials and style nodes, the assets panel and generation history."
+description: "Character studio, subject library, materials and look nodes, the assets panel and generation history."
 ---
 
 ## Character studio
@@ -19,7 +19,7 @@ description: "Character studio, subject library, materials and style nodes, the 
 - **Import an existing character**: upload a reference photo, optionally add a description, tick **I confirm I have the legal right to use this material and this person's likeness** and **Import and create**.
 - **Start from an existing character**: copy one of your characters and edit the copy on its own.
 
-Creating runs without touching the canvas: the default agent reads the description (and the image, which needs an agent that accepts images) into a name, gender, age, region, era, build, hair color and a full-body prompt; Qwen Image 2.1 then draws a 3:4 2K full-body image, and its background is removed. The new character opens in the studio.
+Creating runs without touching the canvas: the default agent reads the description (and the image, which needs an agent that accepts images) into a name, gender, age, region, era, build, hair color and a full-body prompt; Qwen Image 2.1 then draws a 3:4 full-body image at the default resolution, and its background is removed. The new character opens in the studio.
 
 <Frame>
   <img src="/images/character-studio.webp" alt="Edit character: Face retouch on the Brows & eyes tab with the Catchlight choices" />
@@ -34,7 +34,7 @@ Creating runs without touching the canvas: the default agent reads the descripti
 | **Face retouch** | Skin, **Brows & eyes**, nose, lips and face sliders; **Catchlight** styles with per-eye opacity, size, rotation, position and flip; **Makeup** materials with a **Color** and **Makeup intensity**; **Smart adjust** applies a preset retouch in one click. |
 | **Face & body features** | **Basics** (gender, age, region and more), **Features** (face shape and features with sliders) and **Marks**: place moles, scars, freckles or your own uploaded images on the character, move, scale and rotate them, and see them follow the face's depth in a live preview before you apply them. |
 | **Body shaping** | **Fine shaping** sliders for body shape, height and posture. |
-| **Outfit & styling** | Hairstyles, hair and lip colors, makeup and outfits from a catalog. |
+| **Outfit & styling** | Hairstyles, hair and lip colors, makeup and outfits from a catalog of about 170 looks: hair by length, up-dos, Chinese historical, vintage, fantasy and kids; makeup from natural and evening to decades, opera, character and creature looks; outfits for everyday, work, sport, occasions, Chinese history, the 20th century and fantasy or sci-fi. |
 | **Voice & tone** | **Voice library**, **My voices**, **AI generate** (design a voice from a description) or **Voice clone**, then speed, pitch, stability and (for clones) emotion and intensity with a preview. The voice is used for this character's voice-overs. |
 
 The left column lists **Character states**: variants of the same character, each with its own image, sheets and voice. Hold the compare button to see the original. **Generate other age versions** creates a new character at the chosen age from the full body.
@@ -53,13 +53,13 @@ The left column lists **Character states**: variants of the same character, each
   <img src="/images/subject-library.webp" alt="The subject library on the home page" />
 </Frame>
 
-The **Subject library** holds characters, scenes and props shared by all canvases. **Create Subject** from 2 to 4 angle images (**Smart Complete** fills in missing views with AI) or a 3 to 8 second reference video. A name (up to 20 characters) and a description (up to 100, **Smart Generate** writes one from the images) are required. Pick a **Tag** (**No tag**, **Characters**, **Scenes**, **Props**, **Effect** or **Other**); a **Voice** can be bound only to person subjects. Place subjects on any canvas, link them as references, or @ mention them in the AI Director.
+The **Subject library** holds characters, scenes and props shared by all canvases. **Create Subject** from 2 to 4 angle images (**Smart Complete** fills in the left, right and back views with AI; the slider button next to it picks other views, such as front and three-quarter, and lets you edit each view's prompt, which is kept for next time) or a 3 to 8 second reference video. A name (up to 20 characters) and a description (up to 100, **Smart Generate** writes one from the images) are required. Pick a **Tag** (**No tag**, **Characters**, **Scenes**, **Props**, **Effect** or **Other**); a **Voice** can be bound only to person subjects. Place subjects on any canvas, link them as references, or @ mention them in ComfyReel Agent.
 
 ## Materials
 
 **Materials** in the bottom toolbar opens the **Style library** (built-in prompt styles plus your own, each with an optional local LoRA) and the **Effect library** (camera moves, speed and visual effects for video), with **Favorites** and **Recently used**.
 
-Picking a style places a **style node** (**Material-Style-** plus the style name). Connect it to image or script nodes, one style per node: image nodes use its prompt and LoRA, and a script passes it on to every shot image of a batch. **Change style** on the node swaps it for all connected nodes. Picking a style in an image node's generation panel creates and links the node for you. Picking an effect sets it on the selected video node, or on a new one.
+Picking a style here places a **look** node holding that style. Connect it to image, video or script nodes: they use its prompt, image nodes also its LoRA, and a script passes it on to every shot image and shot video of a batch. The buttons on the node change it for all connected nodes. In a generation panel the style is one of the [film direction](/guides/direction) pickers. Picking an effect sets it on the selected video node, or on a new one.
 
 ## Assets panel
 
@@ -70,7 +70,7 @@ Picking a style places a **style node** (**Material-Style-** plus the style name
 **Assets** at the bottom left opens a side panel:
 
 - **Canvas** lists every node with search, favorites, a type filter and a rating filter; click to jump to a node.
-- **Assets** organizes the subject library in folders (Characters, Scenes, Props and your own), with tags, batch move and delete. Rows can be dragged onto the canvas or into the AI Director chat.
+- **Assets** organizes the subject library in folders (Characters, Scenes, Props and your own), with tags, batch move and delete. Rows can be dragged onto the canvas or into ComfyReel Agent chat.
 
 ## Generation history
 

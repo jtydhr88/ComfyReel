@@ -1,3 +1,5 @@
+import { create } from 'zustand'
+
 import { announce, loadProject, projectChannel, SaveConflict, saveProject } from './projects'
 import { persisted, useReel, type Project } from './store'
 
@@ -13,6 +15,9 @@ let view = ''
 let failing = false
 let retry = 0
 let report: (saved: boolean) => void = () => {}
+
+/** True from a failed save until the next save goes through. */
+export const useUnsaved = create<boolean>(() => false)
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const graph = ({ name, nodes, edges }: Project) => JSON.stringify({ name, nodes, edges })
@@ -94,11 +99,13 @@ export async function flush() {
   } catch {
     if (!failing) report(false)
     failing = true
+    useUnsaved.setState(true, true)
     retry = window.setTimeout(() => void flush(), RETRY_MS)
     return
   }
   if (failing) report(true)
   failing = false
+  useUnsaved.setState(false, true)
 }
 
 export function startSync(projectId: string, loaded: Project | null, onSaved: (saved: boolean) => void) {
@@ -114,7 +121,7 @@ export function startSync(projectId: string, loaded: Project | null, onSaved: (s
     timer = window.setTimeout(save, SAVE_MS)
   })
   const channel = projectChannel(id)
-  channel.onmessage = (e: MessageEvent<{ rev: number }>) => { if (e.data.rev > rev) void pull() }
+  channel.onmessage = (e: MessageEvent<{ rev: number }>) => { if (e.data.rev > rev) pull().catch(() => {}) }
   const hidden = () => { if (document.hidden) save() }
   const leave = (e: BeforeUnloadEvent) => {
     save()

@@ -23,7 +23,7 @@ async def test_info_reports_lan_reachability(bot_client, monkeypatch):
     monkeypatch.setattr(vcam, "lan_ips", lambda: ["192.168.0.86"])
     monkeypatch.setattr(vcam, "phone_port", _no_phone_port)
     body = await (await bot_client.get("/comfyreel/vcam/info")).json()
-    assert body == {"ips": ["192.168.0.86"], "port": 8188, "lan": False, "tls": False, "phone_port": None}
+    assert body == {"ips": ["192.168.0.86"], "port": 8188, "lan": False, "tls": False, "phone_port": None, "phone_busy": []}
     monkeypatch.setattr(vcam.args, "listen", "0.0.0.0,::")
     assert (await (await bot_client.get("/comfyreel/vcam/info")).json())["lan"] is True
     monkeypatch.setattr(vcam.args, "listen", "192.168.0.86")

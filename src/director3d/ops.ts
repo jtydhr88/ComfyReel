@@ -1,6 +1,6 @@
 import { t } from '../platform/i18n'
 import {
-  CHARACTER_COLORS, DEFAULT_JOINT_ANGLES, MAIN_CAMERA_ID, cloneAngles, newCamera, newId, vec,
+  CHARACTER_COLORS, DEFAULT_JOINT_ANGLES, MAIN_CAMERA_ID, cloneAngles, newCamera, newComposition, newId, vec,
   type BodyType, type Camera, type Character, type Composition, type EmptyObject, type EntityRef, type Group, type Prop, type PropAssetId, type Vec3,
 } from './model'
 import { DEFAULT_PROP_COLOR, bodyPreset } from './presets'
@@ -10,13 +10,22 @@ const letters = (i: number): string => (i < 26 ? String.fromCharCode(65 + i) : l
 function uniqueLabel(used: string[], make: (i: number) => string, from = 0): string {
   const taken = new Set(used)
   let i = from
-  while (taken.has(make(i))) i++
+  // at most one more try than there are names: a name maker that ignores its number cannot loop forever
+  while (taken.has(make(i)) && i <= from + used.length) i++
   return make(i)
 }
 
 const characterLabel = (c: Composition) => uniqueLabel(c.characters.map((e) => e.label), (i) => t('d3.characterLabel', letters(i)), c.characters.length)
-const propLabel = (c: Composition) => uniqueLabel(c.props.map((e) => e.label), (i) => t('d3.propLabel', i + 1), c.props.length)
-const cameraLabel = (c: Composition) => uniqueLabel(c.cameras.map((e) => e.label), (i) => t('d3.cameraLabel', i + 1), c.cameras.length)
+/** A prop is named after what it is (沙发, 圆桌, 聚光灯), with a number only once that name is taken. */
+function propLabel(c: Composition, assetId: PropAssetId): string {
+  const base = t(`d3.prop.${assetId}`)
+  const used = new Set(c.props.map((e) => e.label))
+  if (!used.has(base)) return base
+  for (let n = 2; n <= used.size + 1; n++) if (!used.has(t('d3.propNumbered', base, n))) return t('d3.propNumbered', base, n)
+  return t('d3.propNumbered', base, used.size + 2)
+}
+/** A new camera takes the lowest free number, so a renamed or template camera does not make the numbering skip. */
+const cameraLabel = (c: Composition) => uniqueLabel(c.cameras.map((e) => e.label), (i) => t('d3.cameraLabel', i + 1))
 const emptyLabel = (c: Composition) => uniqueLabel(c.emptyObjects.map((e) => e.label), (i) => t('d3.emptyLabel', i + 1), c.emptyObjects.length)
 const groupLabel = (c: Composition, characters: boolean) =>
   uniqueLabel(c.characterGroups.map((e) => e.label), (i) => t(characters ? 'd3.characterGroupLabel' : 'd3.groupLabel', i + 1), c.characterGroups.length)
@@ -37,6 +46,36 @@ function newCharacter(c: Composition, body: BodyType, at: Vec3 = vec(), yaw = 0,
   }
 }
 
+/** What a desk opened for the first time holds: the main camera and one person at the origin in front of it. */
+export const starterComposition = (cameraLabel: string): Composition => addCharacter(newComposition(cameraLabel), 'mannequin')[0]
+
+const ROOM = 0.9
+const STEP = 1
+const PROP_ROOM = 1.2
+
+/** The nearest spot to `at` on the floor that stands clear of every person in the scene: beside them along x first, then in front or behind. */
+export function besideOthers(c: Composition, at: Vec3): Vec3 {
+  const free = (x: number, z: number) => c.characters.every((o) => Math.hypot(o.position.x - x, o.position.z - z) >= ROOM)
+  for (let ring = 0; ring <= 8; ring++) {
+    const tries = ring === 0 ? [[0, 0]] : [[ring, 0], [-ring, 0], [0, ring], [0, -ring], [ring, ring], [-ring, ring], [ring, -ring], [-ring, -ring]]
+    for (const [dx, dz] of tries) if (free(at.x + dx * STEP, at.z + dz * STEP)) return { x: at.x + dx * STEP, y: at.y, z: at.z + dz * STEP }
+  }
+  return at
+}
+
+/** The nearest floor spot to `at` clear of every person and standing prop; a light is kept clear of the other lights only, as it hangs above. */
+export function clearOfAll(c: Composition, at: Vec3, light = false): Vec3 {
+  const lit = (p: Prop) => p.assetId === 'light_point' || p.assetId === 'light_spot'
+  const props = c.props.filter((p) => p.visible !== false && lit(p) === light)
+  const free = (x: number, z: number) => (light || c.characters.every((o) => Math.hypot(o.position.x - x, o.position.z - z) >= ROOM))
+    && props.every((p) => Math.hypot(p.position.x - x, p.position.z - z) >= PROP_ROOM * Math.max(1, p.uniformScale ?? 1))
+  for (let ring = 0; ring <= 8; ring++) {
+    const tries = ring === 0 ? [[0, 0]] : [[ring, 0], [-ring, 0], [0, ring], [0, -ring], [ring, ring], [-ring, ring], [ring, -ring], [-ring, -ring]]
+    for (const [dx, dz] of tries) if (free(at.x + dx * STEP, at.z + dz * STEP)) return { x: at.x + dx * STEP, y: at.y, z: at.z + dz * STEP }
+  }
+  return at
+}
+
 export function addCharacter(c: Composition, body: BodyType, at?: Vec3, yaw?: number, patch?: Partial<Character>): [Composition, string] {
   const character = newCharacter(c, body, at, yaw, patch)
   return [{ ...c, characters: [...c.characters, character] }, character.id]
@@ -55,7 +94,7 @@ function addCharacters(c: Composition, list: Partial<Character>[]): [Composition
 
 export function addProp(c: Composition, assetId: PropAssetId, at: Vec3 = vec(), patch: Partial<Prop> = {}): [Composition, string] {
   const prop: Prop = {
-    id: newId(), label: propLabel(c), assetId, position: { ...at }, rotation: vec(), scale: vec(1, 1, 1), uniformScale: 1,
+    id: newId(), label: propLabel(c, assetId), assetId, position: { ...at }, rotation: vec(), scale: vec(1, 1, 1), uniformScale: 1,
     color: DEFAULT_PROP_COLOR, visible: true, locked: false, ...patch,
   }
   return [{ ...c, props: [...c.props, prop] }, prop.id]

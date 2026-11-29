@@ -1,29 +1,16 @@
 import { useState } from 'react'
 
 import { useBot } from '../bot'
-import { annotated, uploadFile } from '../../platform/comfy/api'
-import { queuePrompt, waitForText } from '../../platform/comfy/queue'
+import { transcribeAudio } from '../../audio/transcribe'
+import { uploadFile } from '../../platform/comfy/api'
 import { t } from '../../platform/i18n'
-import { fill } from '../../platform/prompt'
-import transcribePrompt from '../prompts/transcribe.md?raw'
 import { IconCheck, IconClose, IconMic } from '../../ui/icons'
 import { useMic } from '../../ui/useMic'
 import '../../styles/agent.css'
 
-const STT_MODEL = 'gemma4_e4b_it_fp8_scaled.safetensors'
-export const STT_PROMPT = fill(transcribePrompt)
 const MIN_MS = 800
 
-async function transcribe(blob: Blob, name: string): Promise<string> {
-  const src = await uploadFile(blob, name)
-  const id = await queuePrompt({
-    s1: { class_type: 'LoadAudio', inputs: { audio: annotated(src) } },
-    s2: { class_type: 'CLIPLoader', inputs: { clip_name: STT_MODEL, type: 'stable_diffusion' } },
-    s3: { class_type: 'TextGenerate', inputs: { clip: ['s2', 0], prompt: STT_PROMPT, max_length: 1024, sampling_mode: 'off', audio: ['s1', 0] } },
-    s4: { class_type: 'PreviewAny', inputs: { source: ['s3', 0] } },
-  })
-  return (await waitForText(id, 's4')).trim()
-}
+const transcribe = async (blob: Blob, name: string) => transcribeAudio(await uploadFile(blob, name))
 
 const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`
 

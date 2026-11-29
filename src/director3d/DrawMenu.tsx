@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { t } from '../platform/i18n'
 import { IconCircle } from '../ui/icons'
@@ -27,14 +28,16 @@ export function DrawMenu({ targetId, composition, commit }: { targetId: string; 
       <button className="d3t-draw" onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setAt({ x: r.left - 60, y: r.top }) }}>
         <IconPath /> {t('d3t.drawPath')}
       </button>
-      {at && (
+      {/* on the page itself: inside the timeline dock the menu was cut off at the dock's top edge */}
+      {at && createPortal(
         <div className="d3t-menu-mask" onPointerDown={() => setAt(null)} onClick={(e) => e.stopPropagation()}>
           <div className="d3t-menu is-up" style={{ left: at.x, top: at.y }} onPointerDown={(e) => e.stopPropagation()}>
             {TOOLS.map(([tool, icon]) => (
               <button key={tool} onClick={() => pick(tool)}>{icon()}{t(`d3t.draw.${tool}`)}</button>
             ))}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   )

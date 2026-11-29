@@ -29,8 +29,8 @@ export function ScreenplayTools({ node }: { node: NodeOf<'script'> }) {
   const images = IMAGES.filter((k) => list.some((s) => s.name && kindOf(s.name) === k)).map((k): [string, string] => [k, t(`screenplay.image.${k}`)])
   return (
     <>
-      {agent && <Menu title={t('screenplay.images')} items={images} onPick={(k) => handoff(node, k as typeof IMAGES[number])} />}
-      {agent && <button className="cr-nt-btn" onClick={() => handoff(node, 'omni')}>{t('screenplay.omni')}</button>}
+      {agent && <Menu title={t('screenplay.images')} items={images} onPick={(k) => void handoff(node, k as typeof IMAGES[number])} />}
+      {agent && <button className="cr-nt-btn" onClick={() => void handoff(node, 'omni')}>{t('screenplay.omni')}</button>}
       <Menu title={t('screenplay.storyboard')} items={episodes} onPick={(name) => storyboard(node, name)} />
       <span className="cr-nt-sep" />
       <button className="cr-nt-btn" onClick={() => useEditing.setState({ id: node.id })}>{t('screenplay.openEditor')}</button>

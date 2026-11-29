@@ -8,18 +8,21 @@ import { nodeById, useReel, type ReelNode } from '../../canvas/store'
 import { stroke } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 import { toast } from '../../ui/Toast'
+import { agentFix } from '../../ui/agentSettings'
 import directorStyle from '../prompts/director-style.md?raw'
 import { selectOnly } from './pick'
 import '../../styles/d3import.css'
 import '../../styles/generation.css'
 
 export const ROLES = [
-  { key: 'animation', color: '#f59e0b' },
-  { key: 'tvc', color: '#ef4444' },
-  { key: 'mv', color: '#a855f7' },
-  { key: 'documentary', color: '#22c55e' },
-  { key: 'commerce', color: '#0ea5e9' },
-  { key: 'suspense', color: '#64748b' },
+  { key: 'observational', color: '#84a98c' },
+  { key: 'noir', color: '#475569' },
+  { key: 'oneTake', color: '#0ea5e9' },
+  { key: 'kinetic', color: '#ef4444' },
+  { key: 'contemplative', color: '#a3a380' },
+  { key: 'productHero', color: '#f59e0b' },
+  { key: 'intimate', color: '#d97786' },
+  { key: 'storybook', color: '#a855f7' },
 ]
 
 const IconDirection = ({ size = 16 }: { size?: number }) => stroke(size, <><path d="M3.5 8.5h13v8h-13z" /><path d="M3.5 8.5l1.2-4.6 12.3 1.2-.5 3.4M8 4.3l1.8 3.9M12.5 4.7l1.8 3.8" /></>)
@@ -61,9 +64,9 @@ export function DirectorStyleButton({ node }: { node: ReelNode }) {
       const selected = !!nodeById(id)?.selected
       setTask(id, { busy: false, result: { before: prompt, after }, opened: selected })
       if (!selected) toast(t('parity.ds.done'), false, { label: t('pchip.view'), run: () => openResult(id) })
-    } catch {
+    } catch (e) {
       setTask(id, { busy: false })
-      toast(t('parity.ds.failed'), true)
+      toast(t('parity.ds.failed'), true, agentFix(e))
     }
   }
   const close = () => {

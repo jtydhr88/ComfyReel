@@ -60,9 +60,9 @@ describe('insertCamera', () => {
 })
 
 describe('camerasDeferred', () => {
-  it('defers cameras for frames and video edit modes', () => {
+  it('defers cameras for frames and keyframes modes', () => {
     expect(camerasDeferred('frames')).toBe(true)
-    expect(camerasDeferred('videoEdit')).toBe(true)
+    expect(camerasDeferred('keyframes')).toBe(true)
     expect(camerasDeferred('text')).toBe(false)
   })
 })

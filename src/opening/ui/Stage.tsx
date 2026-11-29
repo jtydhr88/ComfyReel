@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { t } from '../../platform/i18n'
 import { cancelVersion, downloadOpening, retry, sendToCanvas } from '../jobs'
 import { currentTab, isReady, setTab, stageVersion, useOpening, type OpeningVersion } from '../store'
-import { useReel } from '../../canvas/store'
+import { Elapsed, useJobStatus } from '../../nodes/JobStatus'
 import { ask } from '../../ui/ask'
 import { IconDownload } from '../../ui/icons'
 import { toast } from '../../ui/Toast'
@@ -26,15 +26,18 @@ function Guide() {
 }
 
 function Pending({ v }: { v: OpeningVersion }) {
-  const progress = useReel((s) => (v.job ? s.progress[v.job] ?? 0 : 0))
+  const { label, queued, progress, since } = useJobStatus(v.job ?? '', v.created)
   const cancel = async () => {
     if (await ask({ title: t('op.cancelTitle'), message: t('op.cancelMessage'), confirm: t('op.cancelConfirm'), danger: true })) await cancelVersion(v)
   }
   return (
-    <div className="cr-op-pending">
-      <span className="cr-op-pending-fill" style={{ width: `${Math.round(progress * 100)}%` }} />
-      <span className="cr-op-pending-text">{t(v.kind === 'video' ? 'op.generatingMotionExitHint' : 'op.designingExitHint')}</span>
-      <button onClick={() => void cancel()}>{t('ask.cancel')}</button>
+    <div className="cr-op-pending-box">
+      <div className="cr-op-pending">
+        <span className="cr-op-pending-fill" style={{ width: `${Math.round((progress ?? 0) * 100)}%` }} />
+        <span className="cr-op-pending-text">{label}{!queued && <> · <Elapsed since={since} /></>}</span>
+        <button onClick={() => void cancel()}>{t('ask.cancel')}</button>
+      </div>
+      <small>{t(v.kind === 'video' ? 'op.generatingMotionExitHint' : 'op.designingExitHint')}</small>
     </div>
   )
 }

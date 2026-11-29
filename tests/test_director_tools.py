@@ -52,8 +52,10 @@ async def test_a_confirmed_plan_waits_for_the_user(bot_client):
 
 
 async def test_a_plan_needs_steps(bot_client):
-    data = await (await bot_client.post("/comfyreel/mcp", json=_rpc("plan", {"title": "x", "steps": []}))).json()
-    assert data["result"]["isError"] is True
+    chat = _turn()
+    data = await (await bot_client.post(f"/comfyreel/mcp?bot_chat={chat['id']}", json=_rpc("plan", {"title": "x", "steps": []}))).json()
+    assert data["result"]["isError"] is True and "steps" in data["result"]["content"][0]["text"]
+    ACTIVE_TURNS.clear()
 
 
 async def test_subagents_run_in_parallel_sessions_on_the_same_canvas(bot_client, fake_provider):
@@ -89,10 +91,12 @@ async def test_stopping_the_turn_stops_its_subagents(bot_client, fake_provider):
 
 
 async def test_handoff_offers_a_mode_and_rejects_unknown_ones(bot_client):
-    ok = await (await bot_client.post("/comfyreel/mcp", json=_rpc("handoff", {"mode": "original", "request": "write a 3-episode drama"}))).json()
+    url = f"/comfyreel/mcp?bot_chat={_turn()['id']}"
+    ok = await (await bot_client.post(url, json=_rpc("handoff", {"mode": "original", "request": "write a 3-episode drama"}))).json()
     assert '"offered"' in ok["result"]["content"][0]["text"]
-    bad = await (await bot_client.post("/comfyreel/mcp", json=_rpc("handoff", {"mode": "music", "request": "x"}))).json()
+    bad = await (await bot_client.post(url, json=_rpc("handoff", {"mode": "music", "request": "x"}))).json()
     assert bad["result"]["isError"] is True
+    ACTIVE_TURNS.clear()
 
 
 async def test_a_handed_off_request_shows_its_source_chat(bot_client, fake_provider):

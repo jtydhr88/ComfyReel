@@ -2,7 +2,7 @@ import { extendGraph } from '../videoEdit'
 import type { OpDef } from '../../ops'
 
 declare module '../../ops' {
-  interface ToolOps { extend: { type: 'extend'; frame: string; seconds: number; join: boolean; until?: number } }
+  interface ToolOps { extend: { type: 'extend'; seconds: number; join: boolean; until?: number } }
 }
 
 export default {

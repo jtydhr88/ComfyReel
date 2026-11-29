@@ -4,7 +4,7 @@ import { useReel, withData, type ReelNode } from './store'
 
 const LIMIT = 100
 const SETTLE_MS = 400
-const LIVE = ['job', 'outputs', 'current', 'error', 'failedJob', 'genKey'] as const
+const LIVE = ['job', 'outputs', 'current', 'error', 'errorDetail', 'retryOn', 'failedJob', 'genKey'] as const
 
 interface Snapshot { nodes: ReelNode[]; edges: Edge[]; running: Set<string>; key: string }
 

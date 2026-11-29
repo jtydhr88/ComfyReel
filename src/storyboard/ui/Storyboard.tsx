@@ -9,7 +9,7 @@ import { currentOutput, isEdit, upstream, useReel, type ReelNode } from '../../c
 import { useEdit } from '../../timeline/editStore'
 import { AudioList } from './BoardAudio'
 import { Item } from './BoardItem'
-import { IconChevron, IconChevronRight, IconExpand, IconScissors, KIND_ICONS } from '../../ui/icons'
+import { IconAgent, IconChevron, IconChevronRight, IconExpand, IconScissors, KIND_ICONS } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 import { StoryboardDetail } from './StoryboardDetail'
 import { useUi } from '../../canvas/ui/uiState'
@@ -163,7 +163,7 @@ export function Storyboard() {
           {wide !== 'image' && <div className={`cr-sb-col${wide ? ' is-wide' : ''}`}>{videoPanel}</div>}
         </>}
       <button className={`cr-director cr-sb-director${agentOpen ? ' is-active' : ''}`} onClick={() => useBot.setState({ open: !agentOpen })}>
-        <span className="cr-agent-orb" />{t('director.name')}
+        <span className="cr-agent-orb"><IconAgent /></span>{t('director.name')}
       </button>
     </div>
   )

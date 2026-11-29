@@ -1,6 +1,12 @@
-from ..mcp_commands import submit_command
-from ._context import CLIENT, PROJECT
-from .bot_tools import maybe_ask_run_approval
+import asyncio
+import time
+
+from .. import chat_store
+from ..bot_turns import broadcast
+from ..mcp_commands import PageGone, owner, submit_command
+from ._context import BOT_CHAT_ID, CLIENT, PROJECT
+from .bot_tools import bot_turn_state, maybe_ask_run_approval
+from .review import review_generation
 
 WAIT_MAX_S = 170
 
@@ -12,15 +18,31 @@ _SETTINGS = {
     "type": "object",
     "description": "keys depend on the node kind; unknown keys are rejected. "
                    "image: ratio (e.g. 16:9), quality (low, standard, high, ultra, max), resolution (1K, 2K, 4K), count (1-4), "
-                   "background (auto, keep, transparent), seed, steps, size ([width, height]), lens. "
-                   "video: ratio, quality (fast, standard), resolution, count, duration (seconds), "
-                   "camera (camera move id), cameras, effect, attachment, "
-                   "mode (frames uses connected images as first/last frame, "
+                   "background (auto, keep, transparent), seed, steps, size ([width, height]), direction, "
+                   "loras ([{name, strength}], LoRA files from the LoRA list of the machine, strength 0-2, chained in order). "
+                   "video: ratio, quality (fast, standard), resolution (480p, 720p, 1080p), duration (seconds), seed, "
+                   "count (1-4 videos per run, each its own take with its own seed, spread over the ComfyUI machines; "
+                   "a fixed seed gives seed, seed+1, ...), "
+                   "camera (camera move id), cameras, effect, attachment, direction, "
+                   "mode (frames uses connected images as first/last frame, the upper or left one first; swapFrames true starts from the other, "
                    "reference uses up to 9 connected images plus videos and audio as references, "
-                   "cited in the prompt as <Picture 1>, <Video 1>, <Audio 1>). "
+                   "cited in the prompt as <Picture 1>, <Video 1>, <Audio 1>; "
+                   "keyframes makes one clip that passes through 2-8 linked images in order), "
+                   "shots (multi-shot: 2-6 shots [{prompt, duration seconds >= 1}] cut in order inside one video; "
+                   "the node prompt describes the whole scene, the total is the video length and must fit the model's "
+                   "longest duration (15 s for minimax-h3); works in text, image and reference modes; null turns it off), "
+                   "keyframes (with mode keyframes: [{node: linked image node id, at: seconds, prompt: what happens "
+                   "from this keyframe to the next}] in playing order; the first is at 0, a missing at is spread evenly, "
+                   "neighbours 1-14 s apart; duration (2-60 s) is the clip length and the clip continues after the last "
+                   "keyframe when it is earlier than duration; linked images left out of the list follow at the end), "
+                   "loras (as for image; chained after the H3 model in text, image, first/last frame, reference and "
+                   "lip-sync modes, and used by extend, reshoot and subject modify on its clips). "
                    "audio: duration (seconds), voice (speech voice id), voiceRef, speed, emotion, intensity, pitch, volume, "
                    "stability, modify, soundEffect, lyrics. "
-                   "script: ratio, preset. group and director3d: ratio. style: style (material id)",
+                   "script: ratio, preset. group and director3d: ratio. "
+                   "direction (image and video) and the settings of a look node: style, lighting, styling, palette, "
+                   "composition, rhythm (video only), camera {body, lens, focal, aperture}; "
+                   "ids and the rules are under direction in list_models",
     "additionalProperties": True,
 }
 _NODE_FIELDS = {
@@ -34,31 +56,86 @@ _NODE_FIELDS = {
 }
 _TOOLS_ENUM = ["upscale", "cutout", "outpaint", "angles", "relight", "panorama", "layers", "scene",
                "video_upscale", "extract_audio", "mute_video", "trim_video", "separate_audio", "remove_subtitles",
-               "remove_object", "replace_text"]
+               "remove_object", "replace_text", "edit_video_frame", "edit_video"]
 
 
 def _schema(properties: dict, required: list[str] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
+# An agent turn whose canvas page is closed waits this long for a page of the project to come back:
+# as long as a question waits, under the turn's idle timeout and the agents' tool-call timeouts.
+PAGE_WAIT_S = 540.0
+PAGE_POLL_S = 2.0
+# Commands that only read or wait, which can be sent again when their page closed before it answered.
+RESENDABLE = ("wait_nodes", "get_canvas", "view_nodes", "get_timeline", "read_screenplay", "subjects", "list_models")
+
+
+def _note_waiting_for_page() -> None:
+    chat_id, state = bot_turn_state()
+    if not chat_id or state is None:
+        return
+    block = {"type": "notice", "level": "info", "code": "page_waiting",
+             "text": "The canvas page is closed: the agent waits for it to be opened again."}
+    state.blocks.append(block)
+    chat_store.update_message(chat_id, state.message_id, blocks=state.blocks)
+    broadcast("turn_notice", {"chat_id": chat_id, "message_id": state.message_id, **block})
+
+
+async def _wait_for_page(deadline: float) -> None:
+    noted = False
+    while owner(PROJECT.get(), CLIENT.get()) is None:
+        if time.monotonic() >= deadline:
+            raise ValueError(f"no ComfyReel page had the project open for {PAGE_WAIT_S / 60:.0f} minutes — "
+                             "ask the user to open the canvas and try again")
+        if not noted:
+            _note_waiting_for_page()
+            noted = True
+        await asyncio.sleep(PAGE_POLL_S)
+
+
+async def _submit(action: str, args: dict, timeout: float) -> dict:
+    """Sends a command to the project's page. In an agent turn a closed page is waited for, and a read or wait
+    whose page closed before answering is sent again once a page is back."""
+    chat = BOT_CHAT_ID.get()
+    if not chat:
+        return await submit_command(action, args, PROJECT.get(), timeout, CLIENT.get())
+    deadline = time.monotonic() + PAGE_WAIT_S
+    while True:
+        await _wait_for_page(deadline)
+        try:
+            return await submit_command(action, args, PROJECT.get(), timeout, CLIENT.get(), chat)
+        except PageGone:
+            if action not in RESENDABLE:
+                raise
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
-        if approval:
+        report = None
+        if approval == "review":
+            ids, report = await review_generation([str(i) for i in args.get("ids") or []])
+            if report and report.get("cancelled"):
+                return report
+            args = {**args, "ids": ids}
+        elif approval:
             detail = args.get("prompt") or args.get("tool") or args.get("action") or ", ".join(map(str, args.get("ids") or []))
             blocked = await maybe_ask_run_approval(approval, str(detail))
             if blocked is not None:
                 return blocked
-        result = await submit_command(action, args, PROJECT.get(), timeout, CLIENT.get())
+        result = await _submit(action, args, timeout)
         images = result.pop("pngs", None)
         if images:
             result["_images"] = [{"data": data, "mime": "image/png"} for data in images]
+        if report and (report["rejected"] or report["edited"]):
+            result.update(report, note="the user reviewed the generations: rejected ones did not run, edited ones ran with the user's prompt")
         return result
     return handler
 
 
 async def _wait_nodes(args: dict) -> dict:
     timeout = max(1, min(int(args.get("timeout_s") or WAIT_MAX_S), WAIT_MAX_S))
-    return await submit_command("wait_nodes", {**args, "timeout_s": timeout}, PROJECT.get(), timeout + 15, CLIENT.get())
+    return await _submit("wait_nodes", {**args, "timeout_s": timeout}, timeout + 15)
 
 
 def _tool(description: str, properties: dict, required: list[str] = (), **relay) -> dict:
@@ -68,7 +145,8 @@ def _tool(description: str, properties: dict, required: list[str] = (), **relay)
 SPECS: dict[str, dict] = {
     "get_canvas": _tool(
         "List the open canvas: every node (id, type text/image/video/audio/script/group, name, position and size, "
-        "prompt, text, model, settings, current output URL, number of outputs, running or error, group), "
+        "prompt, text, model, settings, current output URL, number of outputs, running or error, group; "
+        "a smart edit has no output of its own and says exported: the node its cut was exported into, or false), "
         "every link (source -> target) and the selection. "
         "A link makes the source node an input of the target: connected text is added to the prompt, "
         "connected images are references (the first is the base image for edits and the first frame for video, "
@@ -81,16 +159,22 @@ SPECS: dict[str, dict] = {
         {"ids": _IDS, "max_px": {"type": "integer"}}, ["ids"]),
     "list_models": _tool(
         "Installed models per node type with ids and what they are good at, plus the valid settings (ratios, "
-        "durations, qualities, voices, camera moves).", {}),
+        "durations, qualities, voices, camera moves) and the film direction catalog (styles, palettes, compositions, "
+        "rhythms, camera gear).", {}),
     "add_node": _tool(
         "Add a node. "
-        "kind: text, image, video, audio, script or edit (smart edit cuts its connected videos and audio on a "
-        "timeline; shape it with edit_timeline). "
+        "kind: text, image, video, audio, script, edit (smart edit cuts its connected videos and audio on a "
+        "timeline; shape it with edit_timeline) or look (a look node holding film direction picks in its settings: "
+        "style, palette, composition, camera, rhythm; connect it into several image, video or script nodes "
+        "to give a whole sequence one look). "
         "inputs: node ids to link into it. "
-        "near: place it to the right of that node; without x/y it goes to a free spot. "
+        "Placement: without x/y it goes beside near (or its first input) in a tidy row or column: to the right of the "
+        "source, under it when the source sits in a row, under the earlier results of the same source; with neither "
+        "it goes to a free spot in view. x/y that would overlap a node are moved to the nearest free spot. "
+        "Returns id and the final x, y. "
         "url: an attached file's /api/view URL from the chat, kept as the output of an image, video or audio node. "
         "Does not generate; call run_nodes.",
-        {"kind": {"type": "string", "enum": ["text", "image", "video", "audio", "script", "edit"]},
+        {"kind": {"type": "string", "enum": ["text", "image", "video", "audio", "script", "edit", "look"]},
          "inputs": _IDS, "near": _ID, "url": _STR, **_NODE_FIELDS},
         ["kind"]),
     "update_node": _tool(
@@ -105,8 +189,13 @@ SPECS: dict[str, dict] = {
     "group_nodes": _tool("Put nodes into a named group frame.", {"ids": _IDS, "name": _STR}, ["ids"]),
     "run_nodes": _tool(
         "Start generation on nodes with their current prompt, inputs, model and settings. "
-        "Returns at once; call wait_nodes with the same ids.",
-        {"ids": _IDS}, ["ids"], approval="generate"),
+        "Returns at once with results: per started node its result_node, where the output lands (the node itself; "
+        "for a smart edit a NEW video node named after the edit, linked from it: the edit node keeps no output). "
+        "Call wait_nodes with the same ids. A node already running is skipped and says so; "
+        "never export an edit again while its export runs. "
+        "When the chat generates on approval, the user first reviews each node: started lists what runs, "
+        "rejected what the user turned down and edited the nodes whose prompt the user changed.",
+        {"ids": _IDS}, ["ids"], approval="review"),
     "apply_tool": _tool(
         "Run a tool on an image or video node; the result goes into a new linked node, "
         "which is returned and already running (wait_nodes on it). "
@@ -122,7 +211,16 @@ SPECS: dict[str, dict] = {
         "a short English phrase like dog barking} (video or audio), remove_subtitles, "
         "remove_object {target: what to remove, in English, e.g. the coffee cup; "
         "add left/right/top/bottom/middle/largest/smallest to pick one of several, e.g. the figurine on the left; "
-        "it must be visible in the first frame}, replace_text {from: text as it appears in the image, to: new text}. "
+        "it must be visible in the first frame}, replace_text {from: text as it appears in the image, to: new text}, "
+        "edit_video_frame and edit_video: a video edit in two calls. First edit_video_frame {instruction: the change as the user said it, "
+        "target?: the part to change in English, as specific as you see it (e.g. gray blazer), point?: [x, y] fractions of the frame on the "
+        "person or object that has the part (needed when the frame shows several such things), frame?: reference frame index (default 0)} "
+        "on the video makes an image node "
+        "of the edited reference frame; wait_nodes on it and look at it (redo the call with a better instruction if it is wrong). "
+        "Then edit_video {first_frame: that image node id, instruction, the same target, point and frame, box?: [x, y, w, h] fractions of the "
+        "area to change when there is no target, engine?: fast (Wan VACE, about 3 min per 2.5 s) | quality (MiniMax H3, about 8 min)} on "
+        "the same video carries the edit through the clip; with neither target nor box it edits the whole clip on MiniMax H3 (about 16 min "
+        "per 2.5 s). "
         "prompt adds an extra request where the tool takes one.",
         {"id": _ID, "tool": {"type": "string", "enum": _TOOLS_ENUM}, "params": {"type": "object", "additionalProperties": True},
          "prompt": _STR},
@@ -173,10 +271,13 @@ SPECS: dict[str, dict] = {
         ["id", "section", "text"]),
     "get_timeline": _tool(
         "Read a smart edit node: its connected video and audio sources (id, name, duration in seconds, "
-        "size) and its timeline (main track clips in order with source, in, out, speed, volume_db, muted, "
-        "transition and picture-in-picture scale/x/y/mask; overlays on tracks above the main track; "
+        "size) and its timeline (main track clips in order with source, in, out, start and end on the timeline, speed, "
+        "volume_db, muted, transition and picture-in-picture scale/x/y/mask; overlays on tracks above the main track; "
         "audio clips with their track and the clip they were detached from; "
-        "subtitles and texts with track, style and animation; total duration).",
+        "subtitles and texts with start, end, track, style and animation). "
+        "total_duration is the length of the exported file in seconds: main track clips play back to back and a "
+        "transition is blended across the cut without shortening it (three 5 s clips with two 0.5 s dissolves export "
+        "as 15 s).",
         {"id": _ID}, ["id"]),
     "edit_timeline": _tool(
         "Replace the timeline of a smart edit node. "
@@ -214,16 +315,32 @@ SPECS: dict[str, dict] = {
         {"id": _ID, "clip": {"type": "integer"}, "type": {"type": "string", "enum": ["fade", "fadeblack", "fadewhite", "dissolve", "none"]},
          "duration": _NUM},
         ["id", "clip", "type"]),
+    "assemble_cut": _tool(
+        "Assemble a final cut in one step: a smart edit node with the shot videos in order on the main track. "
+        "script: a script node id; its shots' finished videos go in shot order, with their voice-overs under them "
+        "(voiceovers=false leaves them out) and shots without a video listed in missing. "
+        "Or ids: video node ids in the order you want. "
+        "transition: optional {type fade|fadeblack|fadewhite|dissolve, duration 0.2-2} between shots; "
+        "music: an audio node id laid under the whole cut; name names the edit node. "
+        "Returns the edit node id and duration; refine it with edit_timeline, add_subtitles or add_transition, "
+        "and export with run_nodes on that id when the user wants the file. Trim a source first with apply_tool "
+        "trim_video when only part of it belongs in the cut.",
+        {"script": _ID, "ids": _IDS, "name": _STR, "music": _ID, "voiceovers": {"type": "boolean"},
+         "transition": _schema({"type": {"type": "string", "enum": ["fade", "fadeblack", "fadewhite", "dissolve"]},
+                                "duration": _NUM}, ["type"])},
+        timeout=120.0),
     "director_apply": _tool(
         "Build or edit a 3D director scene by running commands in order (characters, props, cameras, environment, "
         "animation) and optionally capture stills or record the animation onto the canvas. "
         "target_node: the director node to edit; omit it to create a new director node with a new scene. "
         "Editing a scene that has content needs base_revision = the current_revision returned by the last call (or by "
         "a revision_required error); never rebuild a scene to avoid this. "
-        "Commands (op required): add_character {ref, body, at, facing, pose, scale, "
+        "Commands (op required): add_character {ref, body, at, facing, pose, sit_on, scale, "
         "color}: ref is your short name (letters, digits, _ or -, Chinese allowed, "
         "no spaces) used to refer to it later; body mannequin|female|muscular|slim|teen|child|broad|chibi|wolf; "
         "pose stand|tpose|walk|run|sit|crouch|one_knee|two_knees|hands_hips|lean|bow|think|fight|kick|throw|push|wave|stretch|arms_crossed|phone; facing camera|away|left|right. "
+        "sit_on: a chair, sofa or bench ref (instead of at and facing) seats the character on it facing its front, in the sit pose; "
+        "use it for every seated character. "
         "add_prop {ref, asset, at, rotation_deg, scale, color, "
         "image_ref}: asset cube|sphere|cylinder|chair|sofa|square_table|round_table|wall_2m|wall_3m|column|staircase|tree|rock|bush|car|bicycle|street_lamp|bench|trash_can|arrow_marker|area_marker|image_board (image_board needs image_ref, an image node id). "
         "add_camera {ref, shot_size closeup|close|medium|full|long, angle level|bird_eye|worm_eye|over_shoulder, "
@@ -253,7 +370,9 @@ SPECS: dict[str, dict] = {
         "Read or write the Code panel script of a 3D director node: JavaScript run in the open director as the body of "
         "function(director, THREE). "
         "director has scene, root, camera, renderer, group (a THREE.Group cleared on every reset; "
-        "add effect objects there), composition() (the current scene document) and onFrame(fn(dt seconds)). "
+        "add effect objects there), composition() (the current scene document), find(name) (the scene object of a "
+        "character, prop, camera or empty by the name shown in the scene list, e.g. 角色A or 机位1, or by id), names() "
+        "(those names with their ids) and onFrame(fn(dt seconds)). Scene objects themselves carry model names, not these. "
         "Return a cleanup function if the code adds listeners. "
         "Omit code to read the saved code. "
         "Writing saves it and runs it right away when the user has trusted this project in the Code panel; "
@@ -274,12 +393,30 @@ SPECS: dict[str, dict] = {
         {"id": _ID, "times": {"type": "array", "items": _NUM}}, ["id"], timeout=120.0),
     "focus": _tool("Show nodes to the user: select them and zoom to them.", {"ids": _IDS}, ["ids"]),
     "subjects": _tool(
-        "The user's subject library of characters, scenes and props shared by all canvases. "
+        "The user's subject library of characters, scenes and props shared by all canvases, plus the built-in cast "
+        "(marked builtin and read_only: place them, never change them). "
         "action list; place puts subject id on the canvas as an image node (linked into target when given) and returns "
         "the node id; save stores image node id as a subject with name, kind (character, scene, prop) and description. "
         "Use library characters as references to keep them consistent.",
         {"action": {"type": "string", "enum": ["list", "place", "save"]}, "id": _STR, "target": _ID,
          "name": _STR, "kind": {"type": "string", "enum": ["character", "scene", "prop"]}, "description": _STR},
+        ["action"]),
+    "custom_workflow": _tool(
+        "Connect the user's own ComfyUI workflow to a ComfyReel feature (text to image, image edit, cutout, upscale, "
+        "erase, angles, outpaint, layers, video, removeObject, removeSubtitles, music, speech, sfx...). action rules: "
+        "how to mark the nodes, read it first. list: each feature's markers, its uploaded files, the one in use and "
+        "how it is used, plus tools: the workflow every tool runs now and the cases that fall back to the built-in "
+        "one. check: validate workflow "
+        "(API-format JSON object) or file for a feature and report what to fix. install: save workflow as name for "
+        "feature and assign it (refused while check has errors). assign: give feature one of its files, or file \"\" "
+        "to remove it. Generation features (image, video, audio) show the assigned workflow as an extra model "
+        "custom:<feature> in list_models; set a node's model to it with update_node. Tool features (cutout, upscale, "
+        "erase, angles, outpaint, layers, videoUpscale, removeObject, removeSubtitles) replace the built-in "
+        "workflow. Tools built on generate, edit or animate (inpaint, relight, panorama, scene, character studio, "
+        "subject views, title cards, extend, reshoot...) follow that feature's workflow and fall back to the "
+        "built-in one when it lacks a marker they need. There is no delete; the user deletes workflows in the Custom workflows dialog.",
+        {"action": {"type": "string", "enum": ["rules", "list", "check", "install", "assign"]},
+         "feature": _STR, "workflow": {"type": "object"}, "file": _STR, "name": _STR},
         ["action"]),
 }
 
@@ -292,6 +429,8 @@ TOOLS["wait_nodes"] = {
     "description": (
         "Wait until nodes finish generating. "
         "Returns each node's status (done, error, idle) with its output URLs, "
+        "for a smart edit: exporting (with result_node), done with result_node and output (the exported file "
+        "in that new video node), or idle with exported false when it has not been exported; "
         "or status running when timeout_s (max 170) passed first; then call it again."),
     "inputSchema": _schema({"ids": _IDS, "timeout_s": {"type": "integer"}}, ["ids"]),
     "handler": _wait_nodes,

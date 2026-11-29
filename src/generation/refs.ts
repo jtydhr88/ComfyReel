@@ -2,9 +2,10 @@ import { create } from 'zustand'
 
 import { defaultProvider, useBot } from '../agent/bot'
 import { t } from '../platform/i18n'
-import { modelOf, modelsFor, SPEECH_MODELS, type ModelDef } from './models'
+import { likeOf, modelOf, modelsFor, SPEECH_MODELS, type ModelDef } from './models'
 import { currentOutput, upstream, useReel, type ReelNode } from '../canvas/store'
-import { STYLE_TARGETS, styleNodeOf } from './styleNode'
+import { STYLE_TARGETS } from './styleNode'
+import { SCORED } from './linkMedia'
 
 export type RefKind = 'image' | 'video' | 'audio'
 
@@ -20,14 +21,19 @@ const writerSees = () => useBot.getState().providers.find((p) => p.id === defaul
 
 const checked = (node: ReelNode) => !node.data.op && node.type !== 'group'
 
+const scored = (node: ReelNode) => node.type === 'audio' && SCORED.includes(likeOf(node.data.model))
+
 function refLimit(node: ReelNode, kind: RefKind): number {
-  if (node.type === 'script' && kind === 'video') return writerSees() ? 1 : 0
+  if (node.type === 'director3d') return kind === 'image' ? 1 : 0
+  if ((node.type === 'script' || node.type === 'text') && kind === 'video') return writerSees() ? 1 : 0
   if (node.type === 'text' || node.type === 'script') return kind === 'image' && writerSees() ? WRITER_IMAGES : 0
+  if (kind === 'image' && scored(node)) return writerSees() ? 1 : 0
   return modelOf(node.data.model)?.refs?.[kind] ?? 0
 }
 
 export function altModel(node: ReelNode, kind: RefKind): ModelDef | undefined {
-  if (node.type === 'text' || node.type === 'script') return undefined
+  if (node.type === 'text' || node.type === 'script' || node.type === 'director3d') return undefined
+  if (node.type === 'audio' && kind === 'image') return writerSees() ? modelsFor('audio').find((m) => SCORED.includes(m.id)) : undefined
   const speech = SPEECH_MODELS.includes(node.data.model)
   return modelsFor(node.type!).find((m) => (m.refs?.[kind] ?? 0) > 0 && SPEECH_MODELS.includes(m.id) === speech)
 }
@@ -63,9 +69,9 @@ export function admitRef(target: ReelNode, kind: RefKind): boolean {
 }
 
 function admitStyle(to: ReelNode | undefined): boolean {
-  const reason = !to || !STYLE_TARGETS.includes(to.type!) ? 'p2.styleTarget' : styleNodeOf(to.id) ? 'p2.styleLimit' : ''
-  if (reason) notify(t(reason))
-  return !reason
+  const ok = !!to && STYLE_TARGETS.includes(to.type!) && !to.data.op
+  if (!ok) notify(t('p2.styleTarget'))
+  return ok
 }
 
 export function admitLink(source: string, target: string): boolean {

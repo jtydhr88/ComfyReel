@@ -5,7 +5,7 @@ import { IconChevron, IconCube, IconEye, IconEyeOff, IconSearch, IconTrash } fro
 import { Popover } from '../../ui/Popover'
 import { connectedPanorama, unlinkPanorama } from '../canvas'
 import { deleteSelection, groupSelection, patchEntity, ungroupSelection } from '../edit'
-import { IconCameraSmall, IconCylinder, IconEmpty, IconLock, IconPersonSmall, IconUnlock } from '../icons'
+import { IconCameraSmall, IconCylinder, IconEmpty, IconLight, IconLock, IconPersonSmall, IconUnlock } from '../icons'
 import { MAIN_CAMERA_ID, type EntityKind, type Group } from '../model'
 import { useDirector } from '../store'
 
@@ -15,6 +15,7 @@ const iconFor = (kind: EntityKind, asset?: string) =>
   kind === 'character' ? <IconPersonSmall />
     : kind === 'camera' ? <IconCameraSmall />
     : kind === 'emptyObject' ? <IconEmpty />
+    : asset?.startsWith('light_') ? <IconLight />
     : asset === 'mesh_cylinder' || asset === 'trash_bin' || asset === 'column' ? <IconCylinder />
     : <IconCube size={14} />
 

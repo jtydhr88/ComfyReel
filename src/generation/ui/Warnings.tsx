@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 
 import { t } from '../../platform/i18n'
 import { notInstalled } from '../generate'
-import { modelOf, MODELS, SPEECH_MODELS } from '../models'
+import { likeOf, modelOf, MODELS, SPEECH_MODELS, useModelsChecked } from '../models'
 import { useReel, type ReelNode } from '../../canvas/store'
 import { nodeStyle } from '../styleNode'
 import { altModel, unusedRefs, useRefNotice } from '../refs'
@@ -11,9 +11,10 @@ import '../../styles/generation.css'
 const NOTICE_MS = 3000
 
 export function ModelWarning({ node }: { node: ReelNode }) {
+  useModelsChecked()
   const missing = notInstalled(node)
   if (!missing.length) return null
-  const speech = SPEECH_MODELS.includes(node.data.model)
+  const speech = SPEECH_MODELS.includes(likeOf(node.data.model))
   const alt = MODELS.find((m) => m.kind === node.type && m.id !== node.data.model && (node.type !== 'audio' || (speech && SPEECH_MODELS.includes(m.id))) && !notInstalled(node, m.id).length)
   return (
     <span className="cr-chip cr-chip-warn" title={missing.join('\n')}>

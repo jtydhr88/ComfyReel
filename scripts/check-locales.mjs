@@ -4,7 +4,7 @@ import { join, relative } from 'node:path'
 const SRC = join(import.meta.dirname, '..', 'src')
 const LOCALES = join(SRC, 'locales')
 const LANGS = ['zh', 'en']
-const DOMAINS = ['agent', 'audio', 'canvas', 'charstudio', 'common', 'd3import', 'director3d', 'fonts', 'generation', 'home', 'image-tools', 'library', 'opening', 'script', 'skills', 'storyboard', 'studio3d', 'timeline', 'video-tools']
+const DOMAINS = ['agent', 'audio', 'direction', 'canvas', 'charstudio', 'common', 'd3import', 'defaults', 'director3d', 'fonts', 'generation', 'home', 'image-tools', 'library', 'opening', 'script', 'skills', 'storyboard', 'timeline', 'video-tools']
 const verbose = process.argv.includes('--verbose')
 
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]))

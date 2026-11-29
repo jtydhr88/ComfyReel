@@ -16,7 +16,7 @@ describe('settings', () => {
 
   it('gives every kind its own defaults', () => {
     expect(defaultSettings('image')).toEqual({ ratio: '16:9', quality: 'standard', resolution: '2K', count: 1 })
-    expect(defaultSettings('video')).toEqual({ ratio: '16:9', quality: 'standard', resolution: '1K', count: 1, duration: 5 })
+    expect(defaultSettings('video')).toEqual({ ratio: '16:9', quality: 'standard', resolution: '720p', count: 1, duration: 5 })
     expect(defaultSettings('audio')).toMatchObject({ duration: 30 })
     expect(defaultSettings('script')).toEqual({ ratio: '16:9' })
     expect(defaultSettings('text')).toEqual({})

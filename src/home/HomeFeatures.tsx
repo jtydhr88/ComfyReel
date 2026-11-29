@@ -2,9 +2,8 @@ import { t } from '../platform/i18n'
 import { shortId } from '../platform/id'
 import { modelOf } from '../generation/models'
 import { openProject } from '../canvas/projects'
-import { studioHref } from '../studio3d/projects'
 import { IconCharacter } from '../ui/assetIcons'
-import { IconCube, IconImage, IconScissors, IconScript, IconSpark, IconVideo } from '../ui/icons'
+import { IconImage, IconScissors, IconScript, IconSpark, IconVideo } from '../ui/icons'
 import '../styles/home.css'
 
 export const newProject = (start?: string) => openProject(shortId() + shortId(), start)
@@ -22,7 +21,7 @@ export function ModelTiles() {
   )
 }
 
-const FEATURES: [string, typeof IconImage][] = [['script', IconScript], ['director', IconSpark], ['characters', IconCharacter], ['edit', IconScissors], ['studio', IconCube]]
+const FEATURES: [string, typeof IconImage][] = [['script', IconScript], ['director', IconSpark], ['characters', IconCharacter], ['edit', IconScissors]]
 
 export function Features() {
   return (
@@ -30,7 +29,7 @@ export function Features() {
       <div className="cr-home-head-row"><h2>{t('home.features')}</h2></div>
       <div className="cr-home-features">
         {FEATURES.map(([key, Icon]) => (
-          <button key={key} onClick={() => (key === 'studio' ? location.assign(studioHref(null)) : newProject(key))}>
+          <button key={key} onClick={() => newProject(key)}>
             <span className={`cr-home-feature-cover is-${key}`}><Icon size={44} /></span>
             <span className="cr-home-feature-name">{t(`home.feature.${key}`)}</span>
           </button>

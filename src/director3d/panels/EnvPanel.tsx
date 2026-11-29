@@ -1,10 +1,12 @@
 import { t } from '../../platform/i18n'
 import { IconTrash } from '../../ui/icons'
 import { connectedPanorama, unlinkPanorama } from '../canvas'
+import { setLighting } from '../commands'
 import { commit } from '../edit'
 import type { Environment } from '../model'
 import { scene, useDirector } from '../store'
 import { Field, SliderRow, TextField, Toggle, Vec3Field } from './fields'
+import { LightingSection } from './LightingSection'
 import { SpaceSection } from './SpaceSection'
 
 export function EnvPanel() {
@@ -52,6 +54,7 @@ export function EnvPanel() {
           <SliderRow value={env.panoramaRadius} min={10} max={500} step={10} wide onChange={(v, transient) => set({ panoramaRadius: v }, transient)} />
         </Field>
       </div>
+      <LightingSection value={env.lighting} onChange={setLighting} />
       <SpaceSection nodeId={nodeId} environment={env} panorama={panorama?.url || env.panoramaUrl} onChange={set} />
       <div className="d3-row-toggle">{t('d3.characterLabels')}<Toggle on={labels} onChange={(on) => useDirector.setState({ labels: on })} /></div>
       <div className="d3-row-toggle">{t('d3.gridSnap')}<Toggle on={snap} onChange={(on) => useDirector.setState({ snap: on })} /></div>

@@ -1,8 +1,9 @@
 import { size } from '../commands'
 import { t } from '../../platform/i18n'
-import { edgeId, newNodeId, useReel, withData, type ReelNode } from '../store'
+import { edgeId, isKind, newNodeId, useReel, withData, type ReelNode } from '../store'
 import { ask } from '../../ui/ask'
 import { confirmNodeDelete } from '../../opening/ui/confirm'
+import { hasOpening } from '../../opening/store'
 import { toast } from '../../ui/Toast'
 
 const GAP = 100
@@ -30,6 +31,8 @@ const hasContent = (n: ReelNode) => n.data.outputs.some((u) => !!u.trim()) || (n
 export async function deleteFromMenu(node: ReelNode, remove: (nodes: ReelNode[]) => Promise<unknown>) {
   if (node.type === 'script') {
     if (!(await ask({ title: t('parity.deleteScriptTitle'), message: t('parity.deleteScriptMessage', undoKeys()), confirm: t('parity.deleteConfirm'), danger: true }))) return
+  } else if (isKind(node, 'video') && hasOpening(node.data.opening)) {
+    if (!(await confirmNodeDelete({ nodes: [node] }))) return
   } else if (hasContent(node)) {
     if (!(await ask({ title: t('parity.deleteContentTitle'), message: t('parity.deleteContentMessage', undoKeys()), confirm: t('parity.deleteConfirm'), danger: true }))) return
   } else if (!(await confirmNodeDelete({ nodes: [node] }))) return

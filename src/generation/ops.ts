@@ -2,9 +2,15 @@ import { annotated, type PromptGraph } from '../platform/comfy/api'
 import { imageDims } from '../platform/media'
 import { AUTO_RATIO, ratioOf } from './models'
 import { fitArea } from '../platform/snap'
-import { editGraph } from './workflows'
+import { editBase } from './base'
+import { rewire } from './customNeeds'
+import { fillPrompt, toolPrompt } from './toolPrompts'
+import { INPAINT_PROMPT } from '../tools/image/prompts'
+import type { ChainPlan } from '../canvas/store'
 
-export interface Built { graph: PromptGraph; result: string }
+export interface Built { graph: PromptGraph; result: string; runOn?: string; chain?: ChainPlan }
+
+export const chained = (chain: ChainPlan): Built => ({ graph: {}, result: '', chain })
 
 const AREAS: Record<string, number> = { '1K': 1024 ** 2, '2K': 2048 ** 2, '4K': 4096 ** 2 }
 
@@ -31,23 +37,35 @@ export function repeat(g: PromptGraph, sampler: string, count: number, node: str
   g[node].inputs[input] = ['c2', 0]
 }
 
-export async function maskedEdit(image: string, mask: string, refs: string[], count: number, prompt: string) {
-  const built = await editGraph(image, prompt, refs)
-  const { graph: g, id } = built
+const FEATHER = 16
+
+export async function maskedEdit(image: string, mask: string, refs: string[], count: number, prompt: string, tool?: string) {
+  const built = await editBase({ image, prompt, refs, count, tool })
+  const { graph: g, result } = built
+  const source: [string, number] = [built.image!, 0]
   Object.assign(g, {
     m1: { class_type: 'LoadImageMask', inputs: { image: annotated(mask), channel: 'alpha' } },
-    m2: { class_type: 'GrowMask', inputs: { mask: ['m1', 0], expand: 8, tapered_corners: true } },
-    m3: { class_type: 'GetImageSize', inputs: { image: [id.image, 0] } },
-    m4: { class_type: 'ImageScale', inputs: { image: [id.decode, 0], upscale_method: 'lanczos', width: ['m3', 0], height: ['m3', 1], crop: 'disabled' } },
-    m5: { class_type: 'ImageCompositeMasked', inputs: { destination: [id.image, 0], source: ['m4', 0], x: 0, y: 0, resize_source: false, mask: ['m2', 0] } },
+    m2: { class_type: 'GrowMask', inputs: { mask: ['m1', 0], expand: FEATHER, tapered_corners: true } },
+    // a soft edge, so the regenerated patch fades into the picture instead of showing its outline on plain backgrounds
+    m6: { class_type: 'MaskToImage', inputs: { mask: ['m2', 0] } },
+    m7: { class_type: 'ImageBlur', inputs: { image: ['m6', 0], blur_radius: FEATHER, sigma: FEATHER / 2 } },
+    m8: { class_type: 'ImageToMask', inputs: { image: ['m7', 0], channel: 'red' } },
+    // the blurred mask stays a little under 1 inside, which lets the old content show through faintly: the marked area itself is replaced fully
+    m9: { class_type: 'MaskComposite', inputs: { destination: ['m8', 0], source: ['m1', 0], x: 0, y: 0, operation: 'add' } },
+    m3: { class_type: 'GetImageSize', inputs: { image: source } },
+    m4: { class_type: 'ImageScale', inputs: { image: g[result].inputs.images, upscale_method: 'lanczos', width: ['m3', 0], height: ['m3', 1], crop: 'disabled' } },
+    m5: { class_type: 'ImageCompositeMasked', inputs: { destination: source, source: ['m4', 0], x: 0, y: 0, resize_source: false, mask: ['m9', 0] } },
   })
-  g[id.save].inputs.images = ['m5', 0]
-  repeat(g, id.sampler, count, 'm5', 'destination')
+  g[result].inputs.images = ['m5', 0]
+  if (count > 1) {
+    g.c2 = { class_type: 'RepeatImageBatch', inputs: { image: source, amount: count } }
+    g.m5.inputs.destination = ['c2', 0]
+  }
   return built
 }
 
-export async function inpaintGraph(image: string, op: { mask: string; refs?: string[]; count?: number; ratio?: string; resolution?: string }, prompt: string): Promise<Built> {
-  const built = await maskedEdit(image, op.mask, op.refs ?? [], op.count ?? 1, `Change only the marked region: ${prompt}. Keep everything else exactly the same.`)
+export async function inpaintGraph(image: string, op: { mask: string; refs?: string[]; count?: number; ratio?: string; resolution?: string }, prompt: string, tool = 'inpaint'): Promise<Built> {
+  const built = await maskedEdit(image, op.mask, op.refs ?? [], op.count ?? 1, fillPrompt(toolPrompt('inpaint', INPAINT_PROMPT), { 0: prompt }), tool)
   if (op.resolution) {
     const [w, h] = await imageDims(image)
     toResolution(built.graph, built.result, aspectOf(op.ratio, w, h), op.resolution)
@@ -73,4 +91,22 @@ export function samGraph(image: string, target: { points: { x: number; y: number
   if ('box' in target) graph.s4.inputs.bboxes = target.box
   else graph.s4.inputs.positive_coords = JSON.stringify(target.points.map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) })))
   return { graph, result: 's6' }
+}
+
+const NEUTRAL_GREY = 0x808080
+
+/** Makes an edit opaque: transparent parts of a LoadImage input reach the model as neutral grey (its MASK output is the transparency),
+ * and the result drops the alpha channel the Qwen Image 2.1 VAE can decode. */
+export function opaqueEdit(g: PromptGraph, inner: string[], loader: string, save: string) {
+  if (g[loader]?.class_type === 'LoadImage') {
+    Object.assign(g, {
+      op2: { class_type: 'GetImageSize', inputs: { image: [loader, 0] } },
+      op3: { class_type: 'EmptyImage', inputs: { width: ['op2', 0], height: ['op2', 1], batch_size: 1, color: NEUTRAL_GREY } },
+      op4: { class_type: 'InvertMask', inputs: { mask: [loader, 1] } },
+      op5: { class_type: 'ImageCompositeMasked', inputs: { destination: ['op3', 0], source: [loader, 0], x: 0, y: 0, resize_source: false, mask: ['op4', 0] } },
+    })
+    rewire(g, inner, loader, ['op5', 0])
+  }
+  g.op6 = { class_type: 'SplitImageWithAlpha', inputs: { image: g[save].inputs.images } }
+  g[save].inputs.images = ['op6', 0]
 }

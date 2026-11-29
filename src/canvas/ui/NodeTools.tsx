@@ -1,5 +1,5 @@
-import { NodeToolbar, Position } from '@xyflow/react'
 import { Suspense, useEffect } from 'react'
+import { TopToolbar } from './TopToolbar'
 
 import { isScreenplay } from '../../script/screenplay'
 import { currentOutput, type ReelNode } from '../store'
@@ -42,9 +42,9 @@ export function NodeTools({ node }: { node: ReelNode }) {
   if (node.type === 'script') {
     if (!node.data.script && !isScreenplay(node)) return null
     return (
-      <NodeToolbar nodeId={node.id} position={Position.Top} offset={40} isVisible className="cr-nt nodrag nowheel">
+      <TopToolbar nodeId={node.id} offset={40} isVisible className="cr-nt nodrag nowheel">
         {node.data.script ? <ScriptTools node={node} /> : <ScreenplayTools node={node} />}
-      </NodeToolbar>
+      </TopToolbar>
     )
   }
   const src = currentOutput(node)

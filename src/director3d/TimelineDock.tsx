@@ -9,9 +9,11 @@ import { ExportSettings } from './ExportSettings'
 import { MAX_DURATION, type Composition } from './model'
 import { NumberBox } from './panels/fields'
 import { PathDrawer } from './PathDrawer'
+import { PreciseToggle } from './precise'
 import { Playback } from './playback'
 import { useDirector } from './store'
 import { sampleComposition } from './timeline'
+import { exportMotionReference } from './commands'
 import { IconFit, IconLoop, IconPause, IconPlay, IconRewind } from './timelineIcons'
 import { useTimeline } from './timelineState'
 import { autoKey, ensureTrack } from './trackEdit'
@@ -34,8 +36,9 @@ export function TimelineDock() {
 
 function Dock({ nodeId, engine, composition: c, selected }: Props) {
   const { commit, select, notify } = useDirector.getState()
+  const rendering = useDirector((s) => s.rendering)
   const state = useTimeline()
-  const { time, playing, loop, autoKey: auto, frames, fps, zoom, height, exporting, set } = state
+  const { time, playing, loop, autoKey: auto, frames, fps, zoom, height, exporting, collapsed, set } = state
   const duration = c.animation.duration
   const body = useRef<HTMLDivElement>(null)
   const tools = useRef<HTMLDivElement>(null)
@@ -155,13 +158,25 @@ function Dock({ nodeId, engine, composition: c, selected }: Props) {
     }
   }
 
+  const exportMotion = async () => {
+    if (!(await canRecord(640, 480, fps).catch(() => false))) return notify(t('d3t.mp4Unsupported'))
+    set({ playing: false })
+    try {
+      await exportMotionReference(fps)
+    } catch {
+      notify(t('d3t.exportFailed'))
+    } finally {
+      Playback.of(engine).seek(useTimeline.getState().time)
+    }
+  }
+
   const shown = (v: number) => (frames ? Math.round(v * fps) : v)
   const parse = (v: number) => (frames ? v / fps : v)
   const ticks = Array.from({ length: Math.floor(duration * 10) + 1 }, (_, i) => i / 10)
 
   return (
-    <div className="d3t-dock" style={{ height }}>
-      <div className="d3t-resize" onPointerDown={resize} aria-label={t('d3t.resize')} />
+    <div className={`d3t-dock${collapsed ? ' is-collapsed' : ''}`} style={{ height: collapsed ? undefined : height }}>
+      {!collapsed && <div className="d3t-resize" onPointerDown={resize} aria-label={t('d3t.resize')} />}
       <div className="d3t-scroll" ref={body}>
         <div className="d3t-row d3t-head">
           <div className="d3t-label d3t-controls" style={{ width: LABEL_W }}>
@@ -206,8 +221,20 @@ function Dock({ nodeId, engine, composition: c, selected }: Props) {
               <IconChevron size={10} />
             </label>
             <ExportSettings duration={duration} />
+            <PreciseToggle />
+            <button className="d3t-export is-ghost" onClick={() => void exportMotion()} disabled={exporting !== null || rendering !== null} title={t('d3g.motionHint')}>
+              {rendering === null ? t('d3g.motion') : t('d3g.rendering', Math.round(rendering * 100))}
+            </button>
             <button className="d3t-export" onClick={() => void exportVideo()} disabled={exporting !== null}>
               {exporting === null ? t('d3t.export') : t('d3t.exporting', Math.round(exporting * 100))}
+            </button>
+            <button
+              className={`d3t-icon-btn d3t-collapse${collapsed ? ' is-on' : ''}`}
+              onClick={() => set({ collapsed: !collapsed })}
+              aria-label={t(collapsed ? 'd3t.expandDock' : 'd3t.collapseDock')}
+              title={t(collapsed ? 'd3t.expandDock' : 'd3t.collapseDock')}
+            >
+              <IconChevron size={12} />
             </button>
           </div>
         </div>

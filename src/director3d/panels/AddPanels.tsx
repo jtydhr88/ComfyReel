@@ -5,10 +5,12 @@ import { t } from '../../platform/i18n'
 import { IconChevronRight, IconCube, IconUpload } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 import { SPLAT_FORMATS } from '../../three/splat'
+import { addLight, type LightKind } from '../commands'
 import { addCameraFrom, addCharacterHere, addCrowdHere, addEmptyHere, addPropHere, cameraFromView, commit } from '../edit'
+import { LIGHT_ASSETS } from '../lighting'
 import { splatSpace } from '../pano3d'
 import { scene } from '../store'
-import { IconEmpty, IconImage, IconPersonSmall, IconProp } from '../icons'
+import { IconEmpty, IconImage, IconLight, IconPersonSmall, IconProp } from '../icons'
 import { BODIES, CAMERA_PRESETS, GEOMETRY_ASSETS, LIBRARY_ASSETS, MODEL_FORMATS } from '../presets'
 import { useDirector } from '../store'
 import { NumberBox } from './fields'
@@ -109,6 +111,25 @@ function Library() {
   )
 }
 
+function Lights() {
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null)
+  const [open, setOpen] = useState(false)
+  const add = (id: LightKind) => {
+    addLight(id)
+    setOpen(false)
+  }
+  return (
+    <>
+      <button ref={setAnchor} className={`d3-list-item${open ? ' is-on' : ''}`} onClick={() => setOpen(!open)}>
+        <IconLight size={16} /><span>{t('d3.lights')}</span><IconChevronRight />
+      </button>
+      <Popover anchor={anchor} open={open} onClose={() => setOpen(false)} placement="bottom" className="d3-menu">
+        {LIGHT_ASSETS.map((id) => <button key={id} className="cr-menu-item" onClick={() => add(id)}><IconLight />{t(`d3.prop.${id}`)}</button>)}
+      </Popover>
+    </>
+  )
+}
+
 function Mocap() {
   const [open, setOpen] = useState(false)
   return (
@@ -128,6 +149,7 @@ export function AddCharacterPanel() {
       <Mocap />
       <Geometry />
       <Library />
+      <Lights />
     </div>
   )
 }

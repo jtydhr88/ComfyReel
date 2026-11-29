@@ -1,7 +1,7 @@
 import { t } from '../platform/i18n'
 import type { NodeOf } from '../canvas/store'
 import { exportHeight, FPS, outputSize } from './export'
-import { endOf, mainTrack, speedOf, type Matrix, type TextItem, type Timeline } from './model'
+import { endOf, mainTrack, speedOf, videoEnd, type Matrix, type TextItem, type Timeline } from './model'
 import { sourceUrl } from './sources'
 import { shownTexts } from './text'
 import { zip, type ZipEntry } from './zip'
@@ -20,6 +20,8 @@ export interface Item {
   sourceDuration: number
   speed: number
   decibel: number
+  /** the sound of a video clip, placed on an audio track of the project */
+  embedded?: boolean
   width: number
   height: number
   transform?: Matrix
@@ -60,27 +62,35 @@ export function projectOf(tl: Timeline, node: NodeOf<'video'>): Project {
   const main = mainTrack(tl)
   const [width, height] = outputSize(tl, exportHeight(node))
   const k = width / outputSize(tl, 1080)[0]
+  // the project ends where the cut's picture ends, as the MP4 does: longer audio (a whole music track) is trimmed to it
+  const end = videoEnd(tl)
   const items = tl.clips.flatMap((c): Item[] => {
     const audioTrack = c.zIndex - tl.videoTrackCount
-    if (c.type === 'audio' && (tl.audioTrackMutedPerTrack[audioTrack] || tl.audioTrackHiddenPerTrack[audioTrack])) return []
+    if (c.type === 'audio' && (tl.audioTrackMutedPerTrack[audioTrack] || tl.audioTrackHiddenPerTrack[audioTrack] || c.startTime >= end)) return []
     const url = sourceUrl(c.sourceNodeId)
     if (!url) return []
     const src = new URL(url, location.origin)
     const muted = c.type === 'video' && (c.embedAudioMuted || tl.videoAudioMutedPerTrack[c.zIndex])
-    return [{
+    const until = c.type === 'audio' ? Math.min(endOf(c), end) : endOf(c)
+    const item: Item = {
       clipId: c.id, type: c.type, name: src.searchParams.get('filename') ?? c.type, src: src.href,
       track: c.type === 'video' ? main - c.zIndex : audioTrack, trackHidden: c.type === 'video' && !!tl.videoTrackHiddenPerTrack[c.zIndex],
-      startTime: c.startTime, endTime: endOf(c), startPosition: c.sourceOffset, endPosition: c.sourceOffset + c.duration * speedOf(c), sourceDuration: c.sourceDuration,
+      startTime: c.startTime, endTime: until, startPosition: c.sourceOffset, endPosition: c.sourceOffset + (until - c.startTime) * speedOf(c), sourceDuration: c.sourceDuration,
       speed: speedOf(c), decibel: muted ? -60 : c.decibel ?? 0, width: c.width, height: c.height,
       ...(c.type === 'video' && c.transform ? { transform: [[c.transform[0][0], 0, c.transform[0][2] * k], [0, c.transform[1][1], c.transform[1][2] * k]] as Matrix } : {}),
-    }]
+    }
+    // a video clip's own sound goes on an audio track below the added audio, as the MP4 mixes it in
+    const sound = c.type === 'video' && !muted && !tl.videoTrackHiddenPerTrack[c.zIndex]
+      ? [{ ...item, type: 'audio' as const, embedded: true, track: tl.clips.length + (main - c.zIndex), trackHidden: false, transform: undefined }]
+      : []
+    return [item, ...sound]
   })
   if (!items.length) throw new Error(t('nle.blockNoUrl'))
   if (tl.clips.some((c) => !sourceUrl(c.sourceNodeId))) throw new Error(t('nle.blockPartialUrl'))
-  const texts = shownTexts(tl).filter((x) => x.text.trim() && x.endTime > x.startTime)
+  const texts = shownTexts(tl).filter((x) => x.text.trim() && x.endTime > x.startTime && x.startTime < end).map((x) => ({ ...x, endTime: Math.min(x.endTime, end) }))
   return {
     name: node.data.name || t('nle.defaultSequence'), fps: FPS, width, height,
-    duration: Math.max(0, ...items.map((x) => x.endTime), ...texts.map((x) => x.endTime)),
+    duration: end,
     videoVolume: tl.videoAudioVolume, audioVolume: tl.audioTrackVolume,
     videoItems: items.filter((x) => x.type === 'video'), audioItems: items.filter((x) => x.type === 'audio'), texts,
   }

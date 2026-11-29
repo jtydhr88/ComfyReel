@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { deriveOp } from '../../../canvas/derive'
+import { deriveOp, label } from '../../../canvas/derive'
 import { t } from '../../../platform/i18n'
 import type { ReelNode } from '../../../canvas/store'
 import { pickFiles } from '../../../ui/files'
@@ -25,7 +25,7 @@ export function VideoSwitchPanel({ node }: { node: ReelNode }) {
   }
   const go = () => {
     close()
-    deriveOp(node, { type: 'videoSwitch', images, text: text.trim(), control }, t('vs.name', node.data.name), 'video')
+    deriveOp(node, { type: 'videoSwitch', images, text: text.trim(), control }, label('vs.name', node.data.name), 'video')
   }
   return (
     <Panel title={t('vs.title')} className="cr-tp-video">

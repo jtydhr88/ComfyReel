@@ -1,12 +1,13 @@
 import { useStore } from '@xyflow/react'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { create } from 'zustand'
+import { defaultResolution } from '../../../generation/defaults'
 
-import { deriveOp } from '../../../canvas/derive'
+import { deriveOp, label } from '../../../canvas/derive'
 import { t } from '../../../platform/i18n'
 import { imageDims } from '../../../platform/media'
 import { ratioOf } from '../../../generation/models'
-import type { Pads } from '../outpaint/op'
+import { grows, pixelPads, type Pads } from '../outpaint/op'
 import type { ReelNode } from '../../../canvas/store'
 import { IconClose } from '../../../ui/icons'
 import { Choice, EDIT_COUNTS, EDIT_RESOLUTIONS, QWEN, ratioLabel } from './MaskOptions'
@@ -32,7 +33,7 @@ const ZERO: Pads = { top: 0, right: 0, bottom: 0, left: 0 }
 const REQUEST_RATIOS = ['1:1', '9:16', '16:9', '3:4', '4:3', '3:2', '2:3', '4:5', '5:4', '21:9']
 const HANDLES: Handle[] = ['tl', 't', 'tr', 'r', 'br', 'b', 'bl', 'l']
 
-const useOutpaint = create<OutpaintState>((set) => ({ w: 0, h: 0, value: 'original', ratio: 1, pads: ZERO, resolution: '2K', count: 1, dragging: false, set }))
+const useOutpaint = create<OutpaintState>((set) => ({ w: 0, h: 0, value: 'original', ratio: 1, pads: ZERO, resolution: defaultResolution(), count: 1, dragging: false, set }))
 
 const corner = (h: Handle) => h.length === 2
 
@@ -72,7 +73,7 @@ function dragPads(handle: Handle, dx: number, dy: number, s: Pads, keep: number 
 }
 
 export function openOutpaint(node: string, src: string) {
-  useOutpaint.setState({ w: 0, h: 0, value: 'original', ratio: 1, pads: ZERO, resolution: '2K', count: 1, dragging: false })
+  useOutpaint.setState({ w: 0, h: 0, value: 'original', ratio: 1, pads: ZERO, resolution: defaultResolution(), count: 1, dragging: false })
   useTool.getState().open(node, 'outpaint')
   void imageDims(src).then(([w, h]) => useOutpaint.setState({ w, h, ratio: w / h }))
 }
@@ -130,13 +131,12 @@ export function OutpaintBar({ node }: { node: ReelNode }) {
     const r = v === 'original' ? w / h : ratioOf(v)
     set({ value: v, ratio: r, pads: ratioPads(r, w / h) })
   }
+  const p = pixelPads(pads, w)
   const go = () => {
-    const px = (v: number) => Math.round(v * w)
-    const p = { top: px(pads.top), right: px(pads.right), bottom: px(pads.bottom), left: px(pads.left) }
     const [tw, th] = [w + p.left + p.right, h + p.top + p.bottom]
     const shape = value === 'original' ? tw / th : ratioOf(value === 'custom' ? closestRatio(tw, th, REQUEST_RATIOS) : value)
     close()
-    deriveOp(node, { type: 'outpaint', pads: p, aspect: shape, resolution, count }, t('tools.outpaint'))
+    deriveOp(node, { type: 'outpaint', pads: p, aspect: shape, resolution, count }, label('tools.outpaint'))
   }
   return (
     <div ref={ref} className="cr-xp-bar" style={{ marginTop: below }}>
@@ -149,7 +149,7 @@ export function OutpaintBar({ node }: { node: ReelNode }) {
         <Choice values={['original', ...EDIT_RATIOS]} value={value} label={ratioLabel} onPick={pick} />
         <Choice values={EDIT_RESOLUTIONS} value={resolution} label={(r) => r} onPick={(r) => set({ resolution: r })} />
         <Choice values={EDIT_COUNTS} value={count} label={(n) => t('me.countN', n)} onPick={(n) => set({ count: n })} />
-        <button className="cr-me-go" disabled={!w} onClick={go}>{t('tools.generate')}</button>
+        <button className="cr-me-go" disabled={!w || !grows(p)} title={w && !grows(p) ? t('xp.noGrowth') : undefined} onClick={go}>{t('tools.generate')}</button>
       </span>
     </div>
   )

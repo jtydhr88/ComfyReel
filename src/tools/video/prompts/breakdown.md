@@ -1,4 +1,4 @@
-The attached contact sheet shows the {count} shots of a reference video in order, numbered with their time ranges:
+The attached contact sheet shows the {count} shots of a reference video in order, numbered with their time ranges. A longer shot has three frames in time order, marked a, b and c: describe everything that happens across them, one action after the other.
 
 {timing}
 

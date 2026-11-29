@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { uploadFile } from '../../platform/comfy/api'
 import { t } from '../../platform/i18n'
 import { useSession } from '../session'
-import { addVoice, bindVoice, loadVoices, stateOf, useVoices, type Subject } from '../../library/library'
+import { addVoice, bindVoice, loadVoices, stateOf, useVoices, voiceSample, type Subject, type Voice } from '../../library/library'
 import { VOICES } from '../../generation/models'
 import { cleanSample } from '../../audio/voiceClone'
 import { VoiceRecorder, type Sample } from '../../audio/ui/VoiceRecorder'
@@ -16,6 +16,8 @@ const TABS = ['library', 'mine', 'ai', 'clone'] as const
 const LANGS: Record<string, string> = { z: 'zh', a: 'en', b: 'en', j: 'ja' }
 
 interface Card { id: string; name: string; tags: string[]; audio?: string }
+
+const cardOf = (v: Voice): Card => ({ id: v.id, name: v.name, tags: [v.lang, v.gender].filter((x): x is string => !!x), audio: v.audio })
 
 export function VoicePanel({ subject }: { subject: Subject }) {
   const voices = useVoices((s) => s.voices)
@@ -33,8 +35,11 @@ export function VoicePanel({ subject }: { subject: Subject }) {
   const file = useRef<HTMLInputElement>(null)
   useEffect(() => { void loadVoices() }, [])
   useEffect(() => { if (!bound) void bindVoice(subject.id, state, VOICES[0]) }, [subject.id, state])
-  const library: Card[] = VOICES.map((v) => ({ id: v, name: t(`voice.${v}`), tags: [LANGS[v[0]], v[1] === 'f' ? 'female' : 'male'] }))
-  const mine: Card[] = voices.map((v) => ({ id: v.id, name: v.name, tags: [v.lang, v.gender].filter((x): x is string => !!x), audio: v.audio }))
+  const library: Card[] = [
+    ...VOICES.map((v) => ({ id: v, name: t(`voice.${v}`), tags: [LANGS[v[0]], v[1] === 'f' ? 'female' : 'male'], audio: voiceSample(v) })),
+    ...voices.filter((v) => v.builtin).map(cardOf),
+  ]
+  const mine: Card[] = voices.filter((v) => !v.builtin).map(cardOf)
   const q = query.trim().toLowerCase()
   const cards = tab === 'library' ? library.filter((c) => c.name.toLowerCase().includes(q) && (gender === 'all' || c.tags.includes(gender))) : mine.filter((c) => c.name.toLowerCase().includes(q))
   const play = (c: Card) => {
@@ -52,8 +57,7 @@ export function VoicePanel({ subject }: { subject: Subject }) {
   const saveClone = async () => {
     setSaving(true)
     try {
-      await addVoice(name.trim() || t('voice.clone'), denoise ? await cleanSample(sample!.url) : sample!.url)
-      await bindVoice(subject.id, state, useVoices.getState().voices[0].id)
+      await bindVoice(subject.id, state, await addVoice(name.trim() || t('voice.clone'), denoise ? await cleanSample(sample!.url) : sample!.url))
       setSample(null)
       setName('')
       setTab('mine')

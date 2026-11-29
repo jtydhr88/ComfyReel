@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { FontPicker } from '../fonts/FontPicker'
+import { loadFonts } from '../fonts/library'
 import { t } from '../platform/i18n'
 import { uuid } from '../platform/id'
 import { IconChevron, IconClose, IconMinus, IconPlus } from '../ui/icons'
@@ -8,7 +9,8 @@ import { useEdit } from './editStore'
 import { clock, compact, round, TEXT_ANIMATIONS, type TextAnimation, type TextItem, type TextStyle } from './model'
 import { DURATIONS } from './motion'
 import { NumberField, TimelineSlider } from './Panels'
-import { DEFAULT_STYLE, nextFree, PRESETS } from './text'
+import { DEFAULT_STYLE, fontOf, nextFree } from './text'
+import { PRESET_GROUPS, presetOf, presetStyle, TEXT_PRESETS, type TextPreset } from './textPresets'
 import { SUBTITLE_LENGTH } from './TrackAdd'
 
 type Tab = 'layout' | 'text' | 'background' | 'animation' | 'highlight'
@@ -21,9 +23,19 @@ function Color({ label, value, onChange }: { label: string; value: string; onCha
   return <label className="cr-tl-field is-row"><span>{label}</span><input type="color" value={value} onChange={(e) => onChange(e.target.value)} /></label>
 }
 
-function Presets({ style, onChange }: { style: TextStyle; onChange: Change }) {
+const swatch = (s: TextStyle) => ({
+  color: s.color,
+  fontFamily: fontOf(s),
+  fontWeight: s.fontWeight,
+  WebkitTextStroke: s.strokeWidth ? `1px ${s.strokeColor}` : undefined,
+  background: s.backgroundOpacity ? s.background : undefined,
+  borderRadius: s.backgroundOpacity && s.radius ? 6 : undefined,
+})
+
+function Presets({ style, onPick }: { style: TextStyle; onPick: (p: TextPreset) => void }) {
   const [open, setOpen] = useState(false)
-  const current = PRESETS.find((p) => p.id === style.presetId)
+  const current = presetOf(style.presetId)
+  useEffect(() => { if (open) void loadFonts(TEXT_PRESETS.map((p) => p.style.fontFamily)) }, [open])
   return (
     <div className="cr-tl-preset">
       <button className="cr-tl-preset-row" onClick={() => setOpen(!open)}>
@@ -31,20 +43,18 @@ function Presets({ style, onChange }: { style: TextStyle; onChange: Change }) {
         {current ? t(`edit.preset.${current.id}`) : t('edit.presetCustom')}
         <IconChevron />
       </button>
-      {open && (
-        <div className="cr-tl-presets">
-          {PRESETS.map((p) => (
-            <button
-              key={p.id}
-              className={style.presetId === p.id ? 'is-active' : ''}
-              title={t(`edit.preset.${p.id}`)}
-              onClick={() => onChange({ color: p.color, strokeColor: p.stroke, strokeWidth: p.width, presetId: p.id })}
-            >
-              <span style={{ color: p.color, WebkitTextStroke: p.width ? `1px ${p.stroke}` : undefined }}>{t('edit.presetSample')}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      {open && PRESET_GROUPS.map((g) => (
+        <section key={g} className="cr-tl-preset-group">
+          <small>{t(`edit.presetGroup.${g}`)}</small>
+          <div className="cr-tl-presets">
+            {TEXT_PRESETS.filter((p) => p.group === g).map((p) => (
+              <button key={p.id} className={style.presetId === p.id ? 'is-active' : ''} title={t(`edit.preset.${p.id}`)} onClick={() => onPick(p)}>
+                <span style={swatch({ ...DEFAULT_STYLE, ...presetStyle(p) } as TextStyle)}>{t('edit.presetSample')}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   )
 }
@@ -130,6 +140,10 @@ function StyleEditor({ kind, item, update, applyAll }: { kind: 'text' | 'subtitl
   const [closed, setClosed] = useState<Tab[]>([])
   const sections = useRef<Partial<Record<Tab, HTMLElement | null>>>({})
   const tabs: Tab[] = ['layout', 'text', 'background', kind === 'text' ? 'animation' : 'highlight']
+  const pickPreset = (p: TextPreset) => {
+    const animation = p.animation && { type: p.animation, duration: DURATIONS[p.animation] }
+    update({ style: { ...item.style, ...presetStyle(p) }, ...(kind === 'text' ? { animation } : {}) }, 'preset')
+  }
   const jump = (x: Tab) => {
     setTab(x)
     setClosed(closed.filter((c) => c !== x))
@@ -138,7 +152,7 @@ function StyleEditor({ kind, item, update, applyAll }: { kind: 'text' | 'subtitl
   return (
     <>
       <textarea className="cr-tl-textedit" value={item.text} placeholder={t('edit.typeText')} onChange={(e) => update({ text: e.target.value }, 'text')} />
-      <Presets style={item.style} onChange={(s) => update({ style: { ...item.style, ...s } }, 'preset')} />
+      <Presets style={item.style} onPick={pickPreset} />
       <div className="cr-tl-tabs is-sticky">{tabs.map((x) => <button key={x} className={x === tab ? 'is-active' : ''} onClick={() => jump(x)}>{t(TAB_LABELS[x])}</button>)}</div>
       {tabs.map((x) => (
         <section key={x} className="cr-tl-section" ref={(el) => { sections.current[x] = el }}>

@@ -15,10 +15,7 @@ const fromVideo = STEMS.map((stem, i): Entry => ({
   bar: 'video', slot: 'extract', order: 1 + i,
   item: (c) => ({
     label: t(`tb.stem.${stem}`), ...block(noVocal(c) ?? stemMissing()),
-    act: () => {
-      c.derive({ type: 'separate', stem }, stemName(stem, c.node.data.name), true)
-      c.derive({ type: 'muteVideo' }, t('tb.silent', c.node.data.name), true)
-    },
+    act: () => void c.derive({ type: 'separate', stem }, stemName(stem, c.node.data.name), true),
   }),
 }))
 

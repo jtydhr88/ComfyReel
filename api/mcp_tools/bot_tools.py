@@ -1,6 +1,7 @@
 import asyncio
 
-from .. import bot_asks, chat_store
+from ...bot import bot_asks
+from .. import chat_store
 from ..bot_turns import ACTIVE_TURNS, broadcast
 from ._context import BOT_CHAT_ID
 
@@ -42,7 +43,7 @@ async def ask_user(args: dict) -> dict:
         raise ValueError("ask_user is only available inside ComfyReel Agent chats")
     if state is None:
         raise ValueError("no active Agent turn for this chat")
-    spec = bot_asks.validate_spec(args)
+    spec = bot_asks.validate_spec(args, multi=True)
     outcome = await await_ask(chat_id, state, spec, bot_asks.ASK_TIMEOUT_S)
     if outcome["status"] != "answered":
         return {"status": outcome["status"],
@@ -71,7 +72,7 @@ async def maybe_ask_run_approval(action: str, detail: str) -> dict | None:
         "max_selections": 1,
         "allow_other": False,
         "kind": bot_asks.RUN_APPROVAL_KIND,
-    }, bot_asks.RUN_APPROVAL_WAIT_S)
+    }, bot_asks.run_approval_wait_s())
     selected = outcome.get("selected") or []
     if outcome["status"] == "answered" and "always" in selected:
         chat_store.update_chat(chat_id, run_mode="auto")

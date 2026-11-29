@@ -1,6 +1,6 @@
 import { api, call, send } from '../platform/comfy/api'
 import { t } from '../platform/i18n'
-import { migrate, SCHEMA } from './migrate'
+import { parseProject } from './parse'
 import type { Project } from './store'
 
 export const NAME_MAX = 20
@@ -12,9 +12,13 @@ export class SaveConflict extends Error {}
 
 const url = (id: string, rest = '') => `/comfyreel/projects/${encodeURIComponent(id)}${rest}`
 
+/** The saved project, or null for one that was never saved (a new canvas asks for it before its first save, so the request does not fail). */
+/** A project request without an answer in this time fails, so it cannot hold the project's lock for good. */
+const REQUEST_MS = 60000
+
 export async function loadProject(id: string): Promise<Project | null> {
-  const raw = await call<unknown>(url(id))
-  return raw === null ? null : migrate(raw)
+  const raw = await call<unknown>(url(id, '?optional=1'), { signal: AbortSignal.timeout(REQUEST_MS) })
+  return raw === null ? null : parseProject(raw)
 }
 
 const mediaOf = (project: Project, kind: string) => project.nodes.flatMap((n) => (n.type === kind ? n.data.outputs : []))
@@ -29,7 +33,7 @@ const edit = (id: string, fields: { name?: string; cover?: string | null; trashe
 export const setCover = (id: string, cover: string | null) => edit(id, { cover })
 
 export async function saveProject(id: string, project: Project, base: number): Promise<number> {
-  const res = await api(url(id), send('PUT', { project: { ...project, schema: Math.max(SCHEMA, project.schema ?? 0) }, base }))
+  const res = await api(url(id), { ...send('PUT', { project, base }), signal: AbortSignal.timeout(REQUEST_MS) })
   if (res.status === 409) throw new SaveConflict(`project ${id} was changed elsewhere`)
   if (!res.ok) throw new Error(`save ${id} failed: ${res.status}`)
   return ((await res.json()) as ProjectEntry).rev
@@ -59,6 +63,9 @@ export const trashProject = (id: string) => edit(id, { trashed: true })
 
 export const restoreProject = (id: string) => edit(id, { trashed: false })
 
+/** Deletes a project from the trash for good. */
+export const purgeProject = (id: string) => call(url(id), { method: 'DELETE' })
+
 export const projectChannel = (id: string) => new BroadcastChannel(`comfyreel-project-${id}`)
 
 export function announce(id: string, rev: number) {
@@ -72,11 +79,20 @@ export async function renameProject(id: string, name: string) {
   if (entry) announce(id, entry.rev)
 }
 
+/** `wrap` around `name`, with the name cut so the whole stays within the project name limit. */
+export function fitName(name: string, wrap: (base: string) => string, max = NAME_MAX): string {
+  const chars = Array.from(name)
+  const room = Math.max(1, max - Array.from(wrap('')).length)
+  return wrap(chars.length > room ? chars.slice(0, room).join('').trimEnd() : name)
+}
+
 export async function cloneName(name: string): Promise<string> {
   const used = new Set((await listProjects()).map((p) => p.name))
   let n = 1
-  while (used.has(`${name}${t('node.copySuffix')}${n}`)) n++
-  return `${name}${t('node.copySuffix')}${n}`
+  // a canvas name may be as long as the canvas switcher allows: the copy keeps the whole name
+  const named = (k: number) => fitName(name, (base) => `${base}${t('node.copySuffix')}${k}`, CANVAS_NAME_MAX)
+  while (used.has(named(n))) n++
+  return named(n)
 }
 
 export async function duplicateProject(id: string, name: (original: string) => string | Promise<string>): Promise<{ id: string; name: string } | null> {

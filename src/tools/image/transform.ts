@@ -1,4 +1,5 @@
-import { derive, deriveOp } from '../../canvas/derive'
+import { derive } from '../../canvas/derive'
+import { defaultSettings } from '../../generation/settings'
 import { useReel, type ReelNode } from '../../canvas/store'
 import { t } from '../../platform/i18n'
 import { loadImage, uploadCanvas } from '../../platform/media'
@@ -43,10 +44,18 @@ export async function rotateImage(source: ReelNode, src: string, angle: number, 
   derive(source, 'image', { outputs: [url], aspect: c.width / c.height, name: t('tb.rotate.title') }, false)
 }
 
+const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)
+
+/** A crop's own aspect ratio as "w:h", reduced (1024×768 -> "4:3"). */
+export const ratioText = (w: number, h: number) => `${w / gcd(w, h)}:${h / gcd(w, h)}`
+
 export async function cropBox(source: ReelNode, src: string, box: { x: number; y: number; w: number; h: number }, focus: boolean) {
   const img = await loadImage(src)
   const [w, h] = [img.naturalWidth, img.naturalHeight]
   const url = await cropToUrl(img, box.x * w, box.y * h, box.w * w, box.h * h, 'crop.png')
   const id = derive(source, 'image', { outputs: [url], aspect: (box.w * w) / (box.h * h), name: t('tools.crop') }, false)
-  if (focus) deriveOp(useReel.getState().nodes.find((n) => n.id === id)!, { type: 'scene', scene: 'focus_detail' }, t('crop.focus'), 'image', false)
+  if (!focus) return
+  const [cw, ch] = [Math.round(box.w * w), Math.round(box.h * h)]
+  const settings = { ...defaultSettings('image'), ratio: ratioText(cw, ch) }
+  derive(useReel.getState().nodes.find((n) => n.id === id)!, 'image', { op: { type: 'scene', scene: 'focus_detail' }, name: t('crop.focus'), aspect: cw / ch, settings }, false)
 }

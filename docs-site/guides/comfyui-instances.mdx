@@ -1,0 +1,38 @@
+---
+title: "ComfyUI instances"
+description: "Run ComfyReel jobs on other ComfyUI machines on your network, by hand or with Auto."
+---
+
+Other ComfyUI machines on your network can run ComfyReel jobs. Results come back to this computer, so the canvas, the history and the Agent see them like local results.
+
+## Add a machine
+
+1. Start ComfyUI on the other machine with `--listen` so it accepts connections from the network, for example `python main.py --listen 0.0.0.0 --port 8188`.
+2. On a canvas, open the logo menu (top left) and click **ComfyUI instances…**.
+3. Fill in a name (optional), the address and the port, then click **Add**.
+
+Each machine shows whether it is online and how many jobs are in its queue. Untick **Enabled** to stop sending jobs to it and keep it in the list. ComfyReel stores the name, address and port.
+
+## Choose where jobs run
+
+**Run on** at the top of the same dialog sets where every job goes:
+
+| Option | Where jobs go |
+|---|---|
+| Auto | the least busy machine, this computer included, that has every node and model file the workflow needs; this computer wins a tie |
+| This machine | the ComfyUI that serves the page |
+| A machine's name | always that machine |
+
+The model menus follow the choice: a model counts as installed when a machine the job can go to has its files. Model file names are matched by name, so a file may sit in a different subfolder on each machine.
+
+## What happens to files
+
+Input files (images, videos and audio linked into a node) are uploaded to the machine that runs the job, into its `input/comfyreel/` folder. Finished files are downloaded into this computer's output folder, with the machine's name in the file name, for example `video_00003_Spark1-d85b2b64.mp4`.
+
+A node card shows the queue position and the progress of a remote job as it does for a local one, and **Cancel** stops it on the remote machine.
+
+## Tips
+
+- The other machine needs the same custom node packs as the workflow uses, including ComfyReel itself for its audio tools.
+- Timeline exports are rendered by this computer.
+- The LoRA list in the style library shows the LoRAs of this computer.

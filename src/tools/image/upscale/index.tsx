@@ -5,6 +5,7 @@ import { IconHd } from '../../ui/icons'
 import { block, sizeLimit } from '../../ui/items'
 import type { ToolDef } from '../../ui/tools'
 import op from './op'
+import { label } from '../../../canvas/derive'
 
 const FACTORS: (2 | 4 | 6)[] = [2, 4, 6]
 
@@ -30,7 +31,7 @@ export default {
       icon: <IconHd />,
       label: t('tools.upscale'),
       ...block(sizeLimit(c.dims, { max: 4096, min: 256, inclusive: true })),
-      act: () => c.derive({ type: 'upscale', factor: 2 }, t('tools.upscale')),
+      act: () => c.derive({ type: 'upscale', factor: 2 }, label('tools.upscale')),
     }),
   }],
 } satisfies ToolDef

@@ -3,12 +3,16 @@ import { t } from '../platform/i18n'
 import { BASE, sizeFor } from '../canvas/layout'
 import { currentOutput, kindNode, nodeById, upstream, useReel, type NodeOf, type ReelNode } from '../canvas/store'
 import { isSceneEmpty, normalizeComposition, type Camera, type Composition, type Screenshot } from './model'
+import { starterComposition } from './ops'
 import { sceneRevision } from './revision'
 
 const GAP = 120
 const ROW = 80
 
-export const compositionOf = (node: NodeOf<'director3d'>): Composition => normalizeComposition(node.data.composition, t('d3.cameraLabel', 1))
+/** A desk opened for the first time stands one person at the origin in front of the main camera, as a scene to start from. */
+export const compositionOf = (node: NodeOf<'director3d'>): Composition => (node.data.composition
+  ? normalizeComposition(node.data.composition, t('d3.cameraLabel', 1))
+  : starterComposition(t('d3.cameraLabel', 1)))
 
 export function connectedPanorama(nodeId: string): { url: string; nodeId: string } | null {
   const image = upstream(nodeId).find((n) => n.type === 'image' && currentOutput(n))

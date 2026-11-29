@@ -163,7 +163,9 @@ export function PathDrawer({ engine, composition, commit }: { engine: DirectorEn
       if (e.button !== 0) return
       const g = engine.groundPoint(e.clientX, e.clientY)
       if (!g) return
-      e.stopPropagation()
+      // the stroke owns this drag: no other canvas handler (selection, camera orbit) may take it
+      e.stopImmediatePropagation()
+      e.preventDefault()
       engine.controls.enabled = false
       canvas.setPointerCapture(e.pointerId)
       if (drawing.tool === 'pencil') stroke = [g]

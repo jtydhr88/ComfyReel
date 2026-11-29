@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from 'react'
 
 import { clearGroup, gridOf, MAX_GRID, RATIOS, setGrid, setRatio, stitch, toggleNumbers, unboard, type Resolution } from '../board'
 import { ungroupSelection } from '../commands'
+import { childrenOf } from '../derived'
 import { arrangeGroup } from '../groupLayout'
 import { t } from '../../platform/i18n'
 import { useReel, type NodeOf } from '../store'
@@ -53,7 +54,7 @@ const savedRes = (): Resolution => {
 export function BoardTools({ node }: { node: NodeOf<'group'> }) {
   const rf = useReactFlow()
   const board = node.data.board!
-  const count = useReel((s) => s.nodes.filter((n) => n.parentId === node.id).length)
+  const count = useReel((s) => childrenOf(s.nodes, node.id).length)
   const { cols, rows } = gridOf(count, board)
   const [res, setRes] = useState(savedRes)
   const [busy, setBusy] = useState(false)

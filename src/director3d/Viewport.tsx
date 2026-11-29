@@ -99,7 +99,7 @@ function Toolbar() {
 export function Viewport() {
   const host = useRef<HTMLDivElement>(null)
   const engine = useDirector((s) => s.engine)
-  const { view, toast, composition } = useDirector()
+  const { view, toast, toastAction, rendering, composition } = useDirector()
   const [missing, setMissing] = useState(false)
 
   useEffect(() => {
@@ -163,7 +163,13 @@ export function Viewport() {
         <Toolbar />
         <AgentComposer />
       </div>
-      {toast && <div className="d3-toast">{toast}</div>}
+      {rendering !== null && <div className="d3-toast is-busy"><span className="cr-spinner cr-spinner-xs" />{t('d3g.rendering', Math.round(rendering * 100))}</div>}
+      {rendering === null && toast && (
+        <div className={`d3-toast${toastAction ? ' has-action' : ''}`}>
+          {toast}
+          {toastAction && <button onClick={toastAction.run}>{toastAction.label}</button>}
+        </div>
+      )}
     </div>
   )
 }

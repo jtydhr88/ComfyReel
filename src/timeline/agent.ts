@@ -46,12 +46,14 @@ export async function getTimeline(args: Args) {
   }
   return {
     sources: (await connectedSources(node)).map((s) => ({ ...s, name: name(s.id), duration: round(s.duration) })),
-    clips: main.map((c) => ({ ...media(c), transition: c.transitionIn, ...frame(c) })),
-    overlays: overlays.map((c) => ({ ...media(c), start: c.startTime, track: mainTrack(tl) - c.zIndex, ...frame(c) })),
-    audio: tl.clips.filter((c) => c.type === 'audio').map((c) => ({ ...media(c), start: c.startTime, track: audioTrackOf(tl, c), ...link(c) })),
+    clips: main.map((c) => ({ ...media(c), start: c.startTime, end: round(endOf(c)), transition: c.transitionIn, ...frame(c) })),
+    overlays: overlays.map((c) => ({ ...media(c), start: c.startTime, end: round(endOf(c)), track: mainTrack(tl) - c.zIndex, ...frame(c) })),
+    audio: tl.clips.filter((c) => c.type === 'audio').map((c) => ({ ...media(c), start: c.startTime, end: round(endOf(c)), track: audioTrackOf(tl, c), ...link(c) })),
     subtitles: tl.subtitles.map(textOf),
     texts: tl.texts.map(textOf),
     duration: round(videoEnd(tl)),
+    total_duration: round(videoEnd(tl)),
+    note: 'total_duration is the length of the exported file; clips play back to back and a transition is blended across the cut, so it does not shorten the cut',
   }
 }
 

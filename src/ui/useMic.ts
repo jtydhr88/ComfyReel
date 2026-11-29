@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-export type MicError = 'unsupported' | 'denied'
+export type MicError = 'unsupported' | 'denied' | 'missing'
 
 interface Take { recorder: MediaRecorder; chunks: Blob[]; started: number; keep: boolean }
 
@@ -20,7 +20,11 @@ export function useMic(onStop: (blob: Blob, ms: number) => void, audio: MediaTra
   const start = async (): Promise<MicError | null> => {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return 'unsupported'
     let stream: MediaStream
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio }) } catch { return 'denied' }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio })
+    } catch (e) {
+      return e instanceof DOMException && e.name === 'NotFoundError' ? 'missing' : 'denied'
+    }
     const context = new AudioContext()
     const meter = context.createAnalyser()
     meter.fftSize = 256

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { download } from '../../platform/download'
 import { t } from '../../platform/i18n'
 import { BASE } from '../../canvas/layout'
-import { addSubject, backfillHistory, loadHistory, rateHistory, removeHistory, useHistory, type HistoryEntry } from '../library'
+import { addSubjects, backfillHistory, loadHistory, rateHistory, removeHistory, useHistory, type HistoryEntry } from '../library'
 import { freeSpot } from '../../canvas/placement'
 import { ratingOf, setRating } from '../../canvas/rating'
 import { useReel } from '../../canvas/store'
@@ -47,12 +47,19 @@ export function HistoryDialog() {
   const [oldest, setOldest] = useState(view.oldest)
   const [size, setSize] = useState(view.size)
   useEffect(() => { view = { scope, kind, rating, oldest, size } }, [scope, kind, rating, oldest, size])
+  // opens on a kind that has entries: the remembered one when it has any, else the first that does
+  const settled = useRef(false)
+  useEffect(() => {
+    if (settled.current || !entries.length) return
+    settled.current = true
+    if (!entries.some((e) => e.kind === kind)) setKind(MEDIA.find((k) => entries.some((e) => e.kind === k)) ?? kind)
+  }, [entries, kind])
   const [batch, setBatch] = useState(false)
   const [picked, setPicked] = useState<string[]>([])
   const [pop, setPop] = useState<'rating' | 'rate' | null>(null)
   const ratingRef = useRef<HTMLButtonElement>(null)
   const rateRef = useRef<HTMLButtonElement>(null)
-  const close = () => useUi.setState({ panel: null })
+  const close = () => useUi.setState({ panel: null, historyFrom: null })
   useEffect(() => {
     void loadHistory()
     const { nodes: all, id } = useReel.getState()
@@ -86,12 +93,18 @@ export function HistoryDialog() {
     setPicked(all ? picked.filter((s) => !srcs.includes(s)) : [...new Set([...picked, ...srcs])])
   }
   const place = (list: HistoryEntry[]) => {
-    const center = rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 })
-    list.forEach((e, i) => useReel.getState().addNode(
-      e.kind,
-      freeSpot({ x: center.x - BASE / 2 + i * (BASE + 40), y: center.y - BASE / 2 }, BASE, BASE),
-      { outputs: [e.src], name: e.name, prompt: e.prompt },
-    ))
+    // opened from a node's + handle: the picks go beside that node and are linked to it
+    const from = useUi.getState().historyFrom
+    const center = from?.at ?? rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 })
+    const { addNode, link } = useReel.getState()
+    list.forEach((e, i) => {
+      const id = addNode(e.kind, freeSpot({ x: center.x - BASE / 2 + i * (BASE + 40), y: center.y - BASE / 2 }, BASE, BASE), { outputs: [e.src], name: e.name, prompt: e.prompt })
+      if (from) from.source ? link(from.id, id) : link(id, from.id)
+    })
+    if (from) {
+      useUi.setState({ historyFrom: null })
+      close()
+    }
   }
   const open = (e: HistoryEntry) => {
     if (batch) return toggle([e.src])
@@ -108,7 +121,7 @@ export function HistoryDialog() {
   const act = {
     remove: () => { removeHistory(chosen.map((e) => e.src)); setPicked([]) },
     download: () => chosen.forEach((e) => download(e.src)),
-    save: () => chosen.filter((e) => e.kind === 'image').forEach((e) => void addSubject({ name: e.name, kind: 'character', description: e.prompt, image: e.src })),
+    save: () => void addSubjects(chosen.filter((e) => e.kind === 'image').map((e) => ({ name: e.name, kind: 'character', description: e.prompt, image: e.src }))),
     add: () => { place(chosen); close() },
   }
 
@@ -168,7 +181,6 @@ export function HistoryDialog() {
                         : e.kind === 'audio'
                           ? <span className="cr-hist-audio"><KIND_ICONS.audio size={22} /><small>{e.name}</small></span>
                           : <img src={e.src} loading="lazy" />}
-                      <span className="cr-hist-ai">{t('shell.aiTag')}</span>
                       {batch
                         ? <span className={`cr-hist-check${picked.includes(e.src) ? ' is-on' : ''}`}>{picked.includes(e.src) && <IconCheck size={12} />}</span>
                         : <button className="cr-hist-check cr-hist-quick" title={t('hist.batch')} onClick={(ev) => { ev.stopPropagation(); setBatch(true); setPicked([e.src]) }} />}

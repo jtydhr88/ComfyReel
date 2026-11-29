@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { t } from '../../platform/i18n'
 import { patchEntity, patchSelected } from '../edit'
 import { entityOf, type BodyType, type Character, type EmptyObject, type EntityRef, type Prop, type Vec3 } from '../model'
+import { isLight } from '../lighting'
 import { MotionTab } from '../MotionTab'
 import { BODIES, bodyPreset } from '../presets'
 import { selectedRefs, useDirector } from '../store'
@@ -84,7 +85,17 @@ function PropPanel({ prop }: { prop: Prop }) {
           <TextField value={prop.color ?? '#d7e7ff'} onChange={(v) => /^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(v) && patchEntity(ref, { color: v.startsWith('#') ? v : `#${v}` })} />
         </div>
       </Field>
-      {prop.assetId === 'image_board' && <Field label={t('d3.imageUrl')}><TextField value={prop.imageUrl ?? ''} onChange={(imageUrl) => patchEntity(ref, { imageUrl })} /></Field>}
+      {isLight(prop.assetId) && (
+        <Field label={t('d3.lightIntensity')}>
+          <SliderRow value={prop.intensity ?? 5} min={0} max={20} step={0.5} digits={1} wide onChange={(intensity, transient) => patchSelected<Prop>('prop', () => ({ intensity }), transient)} />
+        </Field>
+      )}
+      {prop.assetId === 'light_spot' && (
+        <Field label={t('d3.spotAngle')}>
+          <SliderRow value={prop.spotAngle ?? 35} min={5} max={80} suffix="°" wide onChange={(spotAngle, transient) => patchSelected<Prop>('prop', () => ({ spotAngle }), transient)} />
+        </Field>
+      )}
+      {prop.assetId === 'image_board' &&<Field label={t('d3.imageUrl')}><TextField value={prop.imageUrl ?? ''} onChange={(imageUrl) => patchEntity(ref, { imageUrl })} /></Field>}
     </div>
   )
 }
@@ -124,7 +135,7 @@ export function Properties() {
   }
   return (
     <aside className="d3-right">
-      <header className="d3-right-head">{first && entity ? t(TITLES[first.kind]) : t('d3.titleScene')}</header>
+      <header className="d3-right-head">{first && entity ? t(first.kind === 'prop' && isLight((entity as Prop).assetId) ? 'd3.titleLight' : TITLES[first.kind]) : t('d3.titleScene')}</header>
       <div className="d3-right-body">{body()}</div>
     </aside>
   )

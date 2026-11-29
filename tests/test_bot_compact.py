@@ -6,6 +6,7 @@ from conftest import wait_bot_done
 
 from ComfyReel.api import chat_store
 from ComfyReel.bot._cli_common import CliStreamParser
+from ComfyReel.bot.guide import HOST
 from ComfyReel.bot.providers import BotEvent
 
 
@@ -56,7 +57,7 @@ async def test_compaction_needs_an_idle_chat_with_messages(bot_client, fake_prov
 
 
 def test_the_parser_reports_the_context_of_the_last_call():
-    p = CliStreamParser()
+    p = CliStreamParser(context_usage=HOST.context_usage)
     p.parse_line(json.dumps({"type": "assistant", "message": {"content": [], "usage": {"input_tokens": 10, "cache_read_input_tokens": 900, "cache_creation_input_tokens": 90}}}))
     p.parse_line(json.dumps({"type": "assistant", "message": {"content": [], "usage": {"input_tokens": 5, "cache_read_input_tokens": 1000, "cache_creation_input_tokens": 200}}}))
     p.parse_line(json.dumps({"type": "result", "usage": {"input_tokens": 15, "output_tokens": 30}}))
@@ -66,3 +67,4 @@ def test_the_parser_reports_the_context_of_the_last_call():
 async def test_status_reports_the_context_window(bot_client, fake_provider):
     providers = (await (await bot_client.get("/comfyreel/bot/status")).json())["providers"]
     assert next(p for p in providers if p["id"] == "fake-test")["context_window"] == 0
+    assert next(p for p in providers if p["id"] == "claude-code")["context_window"] == 200_000

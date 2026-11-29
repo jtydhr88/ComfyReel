@@ -8,6 +8,7 @@ import { IconReply } from './directorIcons'
 
 export function QueueBar() {
   const queued = useBot((s) => s.messages).filter((m) => m.status === 'queued')
+  const held = useBot((s) => s.held)
   const [folded, setFolded] = useState(false)
   if (!queued.length) return null
   return (
@@ -16,6 +17,7 @@ export function QueueBar() {
         <span>{t('director.queued', queued.length)}</span>
         <span className={`cr-queue-fold${folded ? ' is-folded' : ''}`}><IconChevron /></span>
       </button>
+      {!folded && queued.some((m) => held.includes(m.id)) && <small className="cr-queue-held">{t('bot.queueHeld')}</small>}
       {!folded && queued.map((m) => (
         <div key={m.id} className="cr-queue-row">
           <IconReply /><span className="cr-queue-text">{textOf(m) || t('director.queuedMedia')}</span>

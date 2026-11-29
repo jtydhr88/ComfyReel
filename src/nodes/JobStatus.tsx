@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { gatherInputs, inputKey, type Inputs } from '../generation/generate'
 import { t } from '../platform/i18n'
-import { cancel, queuedThisSession, run, useExecuting, usePhase, usePrepared } from '../generation/jobs'
-import { modelOf } from '../generation/models'
-import { nodeById, upstream, useReel, type ReelNode } from '../canvas/store'
+import { cancel, queuedThisSession, run, runOn, useCancelling, useExecuting, useLoadingModels, usePhase, usePrepared, useSteps } from '../generation/jobs'
+import { usePreview } from '../generation/previews'
+import { hostNames, useInstances } from '../platform/comfy/instances'
+import { useUnreachable } from '../platform/comfy/queue'
+import { nodeIndex } from '../canvas/derived'
+import { nodeById, upstream, useReel, type Job, type ReelNode } from '../canvas/store'
 import { ask } from '../ui/ask'
 import { IconCheck, IconChevron, IconClose, IconCopy, IconRefresh, stroke } from '../ui/icons'
 import { Popover } from '../ui/Popover'
@@ -12,7 +15,7 @@ import '../styles/canvas.css'
 
 const IconWarn = ({ size = 16 }: { size?: number }) => stroke(size, <path d="M8.6 3.4L2 15a1.6 1.6 0 001.4 2.4h13.2A1.6 1.6 0 0018 15L11.4 3.4a1.6 1.6 0 00-2.8 0zM10 8v3.5M10 14.2v.1" />)
 
-function Elapsed({ since }: { since: number }) {
+export function Elapsed({ since }: { since: number }) {
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000)
@@ -21,30 +24,68 @@ function Elapsed({ since }: { since: number }) {
   return <>{Math.max(0, Math.round((now - since) / 1000))}s</>
 }
 
+/** From this share of the progress on the cancel dialog says the job is nearly done. */
+const NEARLY_DONE = 0.9
+
 export async function stopJob(node: ReelNode) {
   const job = node.data.job
   if (!job) return
   const progress = useReel.getState().progress[job.id]
-  const title = progress ? t('job.cancelAt', `${Math.round(progress * 100)}%`) : node.type === 'video' ? t('job.cancelVideo') : ''
+  const pct = `${Math.round((progress ?? 0) * 100)}%`
+  const title = progress ? t(progress >= NEARLY_DONE ? 'job.cancelAt' : 'job.cancelProgress', pct) : node.type === 'video' ? t('job.cancelVideo') : ''
   if (!title || await ask({ title, message: t('job.cancelMessage'), confirm: t('job.cancelStop'), danger: true })) await cancel(node.id)
 }
 
-export function Running({ node }: { node: ReelNode }) {
-  const job = node.data.job!
+/** around the node frame: fills with the progress, sweeps while none is known (queued, loading models) */
+export function JobRing({ job }: { job: Job }) {
   const progress = useReel((s) => s.progress[job.id])
-  const phase = usePhase((s) => s[job.id])
-  const prepared = usePrepared((s) => s[job.id])
-  const executing = useExecuting((s) => !!s[job.id])
-  const queued = phase && 'ahead' in phase
-  const eta = (modelOf(node.data.model)?.eta ?? 0) * (queued ? phase.ahead : 0)
-  const label = queued ? (eta ? t('job.queuedEta', phase.ahead, eta >= 60 ? `${Math.round(eta / 60)} min` : `${eta}s`) : t('job.queued', phase.ahead))
+  const queued = usePhase((s) => !!s[job.id] && 'ahead' in s[job.id])
+  const p = !queued && progress ? progress : 0
+  return <div className="cr-ring" data-wait={p > 0 ? undefined : ''} style={{ '--cr-p': p } as CSSProperties} />
+}
+
+/**
+ * What a job is doing now, in the words every job uses: its queue place, loading models, waiting for a LAN machine that does not answer,
+ * generating with its progress, or preparing. `prompt` is the ComfyUI prompt that runs now when it differs from `id` (a chain step).
+ */
+export function useJobStatus(id: string, started: number, prompt = id) {
+  const progress = useReel((s) => s.progress[id])
+  const phase = usePhase((s) => s[id])
+  const prepared = usePrepared((s) => s[id])
+  const executing = useExecuting((s) => !!s[id])
+  const loading = useLoadingModels((s) => !!s[id])
+  const offline = useUnreachable((s) => s[prompt])
+  const machine = useInstances((s) => (offline ? s.instances.find((i) => i.id === offline)?.label ?? offline : ''))
+  const queued = !!phase && 'ahead' in phase
+  const label = offline ? t('job.unreachable', machine)
+    : phase && 'ahead' in phase ? t('job.queued', phase.ahead)
+    : loading ? t('job.loadingModels')
+    // past the last sampler step the result is still decoded and written to disk, which takes a while for a video
+    : progress !== undefined && progress >= 0.999 ? t('job.saving')
     : progress !== undefined ? `${t('node.generating')} ${Math.round(progress * 100)}%`
-    : executing || !queuedThisSession(job.id) ? t('node.generating')
+    : executing || !queuedThisSession(id) ? t('node.generating')
     : prepared !== undefined ? `${t('job.preparing')} ${Math.round(prepared * 100)}%` : t('job.preparing')
+  return { label, queued, offline: !!offline, progress: !queued && !loading && !offline ? progress : undefined, since: phase && 'since' in phase ? phase.since : started }
+}
+
+/** A node's running job with its status and a cancel button, or, after a cancel, "cancelling" until its machine has stopped it. */
+export function Running({ node }: { node: ReelNode }) {
+  const cancelling = useCancelling((s) => !!s[node.id])
+  if (node.data.job) return <Live node={node} />
+  return cancelling ? <div className="cr-running is-cancelling"><span className="cr-spinner" /><div className="cr-running-text">{t('job.cancelling')}</div></div> : null
+}
+
+function Live({ node }: { node: ReelNode }) {
+  const job = node.data.job!
+  const preview = usePreview((s) => s[job.chain?.prompt ?? job.id])
+  const counted = useSteps((s) => s[job.id])
+  const steps = counted ?? (job.chain && job.chain.plan.steps > 1 ? [job.chain.done.length + 1, job.chain.plan.steps] : null)
+  const { label, queued, since } = useJobStatus(job.id, job.started, job.chain?.prompt ?? job.id)
   return (
-    <div className="cr-running">
-      <div className="cr-spinner" />
-      <div className="cr-running-text">{label}{!queued && <> · <Elapsed since={phase && 'since' in phase ? phase.since : job.started} /></>}</div>
+    <div className={`cr-running${preview ? ' has-preview' : ''}`}>
+      {preview && <img className="cr-running-preview" src={preview} alt="" draggable={false} />}
+      {steps && <div className="cr-running-step">{t('job.step', steps[0], steps[1])}</div>}
+      <div className="cr-running-text">{label}{!queued && <> · <Elapsed since={since} /></>}</div>
       <button className="cr-running-stop nodrag" onClick={() => void stopJob(node)}><IconClose size={12} />{t('job.cancel')}</button>
     </div>
   )
@@ -73,7 +114,7 @@ export function Stale({ node }: { node: ReelNode }) {
   const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const stale = useReel((s) => {
-    const live = s.nodes.find((n) => n.id === node.id)
+    const live = nodeIndex(s.nodes).get(node.id)
     return !!live?.data.genKey && !live.data.job && live.data.outputs.length > 0 && inputKey(live) !== live.data.genKey
   })
   if (!stale) return null
@@ -92,16 +133,32 @@ export function Stale({ node }: { node: ReelNode }) {
   )
 }
 
+/** The machine's own text of a failure, folded away under the short line. */
+function Details({ text }: { text?: string }) {
+  const [open, setOpen] = useState(false)
+  if (!text) return null
+  return (
+    <>
+      <button className="cr-fail-details nodrag" aria-expanded={open} onClick={() => setOpen(!open)}>{t('fail.details')}<IconChevron size={10} /></button>
+      {open && <pre className="cr-fail-raw nodrag nowheel">{text}</pre>}
+    </>
+  )
+}
+
 export function Failure({ node, covered }: { node: ReelNode; covered: boolean }) {
-  const { error, failedJob, job } = node.data
+  const { error, errorDetail, retryOn, failedJob, job } = node.data
   if (!error || job) return null
-  if (covered) return <div className="cr-node-error" title={error}>{error}</div>
+  if (covered) return <div className="cr-node-error" title={errorDetail ? `${error}
+
+${errorDetail}` : error}>{error}</div>
   return (
     <div className="cr-fail">
       <IconWarn size={36} />
       <b>{t('job.failed')}</b>
       <p title={error}>{error}</p>
+      <Details text={errorDetail} />
       {failedJob && <CopyId id={failedJob} />}
+      {retryOn?.map((id) => <button key={id} className="cr-fail-retry nodrag" onClick={() => void runOn(node.id, id)}>{t('fail.runThere', hostNames([id])[0])}</button>)}
       <button className="cr-fail-retry nodrag" onClick={() => void run(node.id)}>{t('job.regenerate')}</button>
     </div>
   )

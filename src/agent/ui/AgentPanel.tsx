@@ -13,11 +13,13 @@ import { CompactNote } from './AgentContext'
 import { HandoffCard } from './AgentHandoff'
 import { Assistant, User } from './AgentMessages'
 import { QueueBar } from './AgentQueue'
+import { Results } from './AgentResults'
 import { Welcome } from './AgentWelcome'
-import { BotSettingsDialog, enableNotify } from './AgentSettings'
+import { enableNotify } from './AgentSettings'
+import { openAgentSettings } from '../../ui/agentSettings'
 import { chatLabel, History } from './AgentHistory'
-import { IconClose, IconMinus } from '../../ui/icons'
-import { IconDock, IconFloat, IconNewChat, IconSliders } from './directorIcons'
+import { IconAgent, IconClose, IconMinus, IconSliders } from '../../ui/icons'
+import { IconDock, IconFloat, IconNewChat } from './directorIcons'
 import { ScriptSetter } from './ScriptSetter'
 import { SkillBrowser } from '../../skills/ui/SkillBrowser'
 import { SkillIntake } from '../../skills/ui/SkillIntake'
@@ -102,17 +104,18 @@ export function AgentPanel() {
             <b>{chat ? chatLabel(chat) : t('bot.newChat')}</b>
             <span className="cr-gen-fill" />
             <button className="cr-agent-icon" title={t('bot.newChat')} disabled={!chatId} onClick={newChat}><IconNewChat /></button>
+            <Results />
             <History />
-            <button className="cr-agent-icon" title={t('director.settingsTitle')} onClick={() => useBot.setState({ settingsOpen: true })}><IconSliders /></button>
+            <button className="cr-agent-icon" title={t('director.settingsTitle')} onClick={openAgentSettings}><IconSliders /></button>
             <button className="cr-agent-icon" title={t(docked ? 'director.float' : 'director.dock')} onClick={() => setPrefs({ docked: !docked })}>{docked ? <IconFloat /> : <IconDock />}</button>
             <button className="cr-agent-icon" title={t('bot.close')} onClick={() => useBot.setState({ open: false })}><IconMinus /></button>
           </header>
           <div ref={list} className="cr-agent-list" onScroll={(e) => { const el = e.currentTarget; setAway(el.scrollHeight - el.scrollTop - el.clientHeight > SCROLL_SLACK) }}>
             {enabled === false && (
               <div className="cr-agent-empty">
-                <div className="cr-agent-orb" />
+                <div className="cr-agent-orb"><IconAgent /></div>
                 <p>{t('bot.disabled')}</p>
-                <button className="cr-nt-apply" onClick={() => useBot.setState({ settingsOpen: true })}>{t('bot.openSettings')}</button>
+                <button className="cr-nt-apply" onClick={openAgentSettings}>{t('bot.openSettings')}</button>
               </div>
             )}
             {enabled !== false && messages.length === 0 && <Welcome />}
@@ -132,7 +135,6 @@ export function AgentPanel() {
       )}
       <ScriptSetter />
       <SkillBrowser />
-      <BotSettingsDialog />
       <FileViewer />
     </>
   )

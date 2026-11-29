@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { canvas, node } from '../__tests__/graph'
 import { cancel, run, startJobs, type JobKind } from './jobs'
 import { nodeById } from '../canvas/store'
-import { socketState } from '../platform/comfy/ws'
+import { clientReady, socketState } from '../platform/comfy/ws'
 
 const kind = (): JobKind => ({
   prefix: 'test-',
@@ -15,9 +15,11 @@ const kind = (): JobKind => ({
 })
 
 describe('startJobs', () => {
-  it('opens the socket only while started', () => {
+  it('opens the socket only while started, once the tab owns its client id', async () => {
     expect(socketState()).toBe(WebSocket.CLOSED)
     const stop = startJobs([])
+    await clientReady
+    await Promise.resolve()
     expect(socketState()).not.toBe(WebSocket.CLOSED)
     stop()
     expect(socketState()).toBe(WebSocket.CLOSED)

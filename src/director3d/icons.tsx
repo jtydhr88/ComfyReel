@@ -7,7 +7,8 @@ export const IconCameraSmall = ({ size = 14 }: P) => stroke(size, <><rect x="2.5
 export const IconCylinder = ({ size = 14 }: P) => stroke(size, <><ellipse cx="10" cy="5" rx="5.5" ry="2.2" /><path d="M4.5 5v10c0 1.2 2.5 2.2 5.5 2.2s5.5-1 5.5-2.2V5" /></>)
 export const IconProp = ({ size = 14 }: P) => stroke(size, <path d="M6 3v7h8V3M4.5 10h11M6 10v7M14 10v7M6 13.5h8" />)
 export const IconImage = ({ size = 14 }: P) => stroke(size, <><rect x="3" y="3.5" width="14" height="13" rx="1.5" /><circle cx="7.5" cy="8" r="1.5" /><path d="M3.5 15l4.5-4.5 3 3 2-2 3.5 3.5" /></>)
-export const IconEmpty = ({ size = 14 }: P) => stroke(size, <path d="M10 3v14M3 10h14M6 6l8 8M14 6l-8 8" />)
+export const IconLight = ({ size = 14 }: P) => stroke(size, <path d="M7.5 14.5h5M8.5 17h3M10 3a5 5 0 0 0-3 9c.6.5 1 1.2 1 2h4c0-.8.4-1.5 1-2a5 5 0 0 0-3-9z" />)
+export const IconEmpty =({ size = 14 }: P) => stroke(size, <path d="M10 3v14M3 10h14M6 6l8 8M14 6l-8 8" />)
 export const IconLock = ({ size = 14 }: P) => stroke(size, <><rect x="4.5" y="9" width="11" height="8" rx="1.5" /><path d="M7 9V6.5a3 3 0 016 0V9" /></>)
 export const IconUnlock = ({ size = 14 }: P) => stroke(size, <><rect x="4.5" y="9" width="11" height="8" rx="1.5" /><path d="M7 9V6.5a3 3 0 015.8-1" /></>)
 export const IconCharacterNav = ({ size = 20 }: P) => stroke(size, (

@@ -1,9 +1,12 @@
 import { Handle, Position } from '@xyflow/react'
 import { useState, type ReactNode } from 'react'
+import { shownName } from '../canvas/derive'
 
 import { ShotNo } from '../script/ui/ShotNo'
 import { useReel, type ReelNode } from '../canvas/store'
+import { openHandleMenu } from '../canvas/handleMenu'
 import { KIND_ICONS } from '../ui/icons'
+import { JobRing } from './JobStatus'
 
 const HandleDot = () => (
   <span className="cr-handle-hit">
@@ -35,12 +38,12 @@ export function NodeShell({ node, width, height, info, source, children }: Props
           <input
             className="cr-node-title-input nodrag"
             autoFocus
-            defaultValue={node.data.name}
-            onBlur={(e) => { patch(node.id, { name: e.target.value.trim() || node.data.name }); setEditing(false) }}
+            defaultValue={shownName(node.data)}
+            onBlur={(e) => { const name = e.target.value.trim(); if (name && name !== shownName(node.data)) patch(node.id, { name, nameKey: undefined }); setEditing(false) }}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur() }}
           />
         ) : (
-          <span title={node.data.name} onDoubleClick={() => setEditing(true)}>{node.data.name}</span>
+          <span title={shownName(node.data)} onDoubleClick={() => setEditing(true)}>{shownName(node.data)}</span>
         )}
         {info && <small className="cr-node-info">{info}</small>}
       </div>
@@ -48,8 +51,15 @@ export function NodeShell({ node, width, height, info, source, children }: Props
         {children}
         <ShotNo node={node} />
       </div>
-      {!source && <Handle type="target" position={Position.Left} className="cr-handle cr-handle-left"><HandleDot /></Handle>}
-      <Handle type="source" position={Position.Right} className="cr-handle cr-handle-right"><HandleDot /></Handle>
+      {node.data.job && <JobRing job={node.data.job} />}
+      {!source && (
+        <Handle type="target" position={Position.Left} className="cr-handle cr-handle-left" onClick={(e) => openHandleMenu(node.id, false, { x: e.clientX, y: e.clientY })}>
+          <HandleDot />
+        </Handle>
+      )}
+      <Handle type="source" position={Position.Right} className="cr-handle cr-handle-right" onClick={(e) => openHandleMenu(node.id, true, { x: e.clientX, y: e.clientY })}>
+        <HandleDot />
+      </Handle>
     </div>
   )
 }

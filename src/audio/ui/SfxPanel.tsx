@@ -23,7 +23,6 @@ export function SfxPanel({ node }: { node: ReelNode }) {
       close()
       deriveOp(node, { type: 'separate', stem: 'sfx', sound }, stemName('sfx', node.data.name), 'audio')
       if (rest) deriveOp(node, { type: 'separate', stem: 'residual', sound }, t('sfx.rest', label), 'audio')
-      if (node.type === 'video') deriveOp(node, { type: 'muteVideo' }, t('tb.silent', node.data.name), 'video')
     }, (e) => { setBusy(false); setError(e instanceof Error ? e.message : String(e)) })
   }
   return (

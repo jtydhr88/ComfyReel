@@ -10,8 +10,8 @@ import { AssetView } from './AssetView'
 import { Ring } from './Ring'
 import { ShotTable } from './ShotTable'
 import { stages, updateScript } from '../stages'
+import { overlayOpen } from '../overlays'
 
-const OVERLAYS = '.cr-popover, .cr-sc-modal, .cr-dialog-mask, .cr-ae-mask'
 
 export function Editor({ node, onClose }: { node: NodeOf<'script'>; onClose: () => void }) {
   const nodes = useReel((s) => s.nodes)
@@ -23,11 +23,13 @@ export function Editor({ node, onClose }: { node: NodeOf<'script'>; onClose: () 
 
   useEffect(() => root.current?.focus(), [])
 
+  const close = useRef(onClose)
+  close.current = onClose
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector(OVERLAYS)) onClose() }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !overlayOpen()) close.current() }
     document.addEventListener('keydown', key)
     return () => document.removeEventListener('keydown', key)
-  }, [onClose])
+  }, [])
 
   return createPortal(
     <div ref={root} tabIndex={-1} className="cr-sc-editor" onKeyDown={(e) => { if (e.key !== 'Escape') e.stopPropagation() }} onPaste={(e) => e.stopPropagation()}>

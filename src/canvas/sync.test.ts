@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { project, serveReel } from '../__tests__/reelApi'
 import { loadProject } from './projects'
 import { useReel, type Project, type ReelNode } from './store'
-import { flush, startSync } from './sync'
+import { flush, startSync, useUnsaved } from './sync'
 
 const memo = (id: string, text: string) => ({
   id,
@@ -70,9 +70,11 @@ describe('sync', () => {
     await flush()
     await flush()
     expect(report.mock.calls).toEqual([[false]])
+    expect(useUnsaved.getState()).toBe(true)
     vi.mocked(fetch).mockImplementation(serve)
     await flush()
     expect(report.mock.calls).toEqual([[false], [true]])
+    expect(useUnsaved.getState()).toBe(false)
     expect(texts(reel.projects.p.data as Project)['n-a']).toBe('edited')
   })
 })

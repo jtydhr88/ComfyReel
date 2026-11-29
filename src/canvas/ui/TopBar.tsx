@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
+import { DefaultResolution } from '../../generation/ui/DefaultResolution'
 
 import { shortId } from '../../platform/id'
 import { t } from '../../platform/i18n'
 import { CANVAS_NAME_MAX, cloneName, duplicateProject, listProjects, openProject, renameProject, trashProject, type ProjectEntry } from '../projects'
 import { useReel } from '../store'
+import { flush, useUnsaved } from '../sync'
+import { backToComfyUI } from '../../platform/comfyHome'
+import { useWorkflowConfig } from '../../generation/customWorkflows'
 import { IconEdit } from '../../ui/assetIcons'
 import { IconBoard, IconCheck, IconChevron, IconExpand, IconFlow, IconLogo, IconPlus, IconTrash } from '../../ui/icons'
 import { ask } from '../../ui/ask'
 import { Popover } from '../../ui/Popover'
+import { LanguageChoices } from '../../ui/LanguageMenu'
 import { useUi } from './uiState'
 import '../../styles/canvas.css'
 
@@ -87,7 +92,14 @@ export function LogoMenu() {
         <button onClick={() => go('projects')}>{t('home.nav.projects')}</button>
         <button onClick={() => openProject(shortId() + shortId())}>{t('topbar.newCanvas')}</button>
         <button onClick={() => { setOpen(false); useUi.setState({ panel: 'versions' }) }}>{t('toolbar.versions')}</button>
+        <button onClick={() => { setOpen(false); useUi.setState({ instances: true }) }}>{t('instances.menu')}</button>
+        <button onClick={() => { setOpen(false); useWorkflowConfig.setState({ open: true }) }}>{t('customWorkflows.menu')}</button>
         <div className="cr-menu-sep" />
+        <DefaultResolution />
+        <div className="cr-menu-sep" />
+        <LanguageChoices />
+        <div className="cr-menu-sep" />
+        <button onClick={() => { setOpen(false); void backToComfyUI(flush) }}>{t('home.backToComfyUI')}</button>
         <button
           className="is-danger"
           onClick={() => {
@@ -133,6 +145,12 @@ export function CanvasTitle() {
   )
 }
 
+function Unsaved() {
+  const unsaved = useUnsaved()
+  if (!unsaved) return null
+  return <button className="cr-unsaved" role="status" title={t('sync.saveFailed')} onClick={() => void flush()}>{t('sync.unsaved')}</button>
+}
+
 export function TopBar() {
   const name = useReel((s) => s.name)
   const view = useUi((s) => s.view)
@@ -145,6 +163,7 @@ export function TopBar() {
         <div className="cr-topbar">
           <LogoMenu />
           <CanvasTitle />
+          <Unsaved />
         </div>
       )}
       <div className="cr-topbar cr-view-switch">

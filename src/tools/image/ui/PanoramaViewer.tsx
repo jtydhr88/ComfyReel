@@ -6,6 +6,7 @@ import { t } from '../../../platform/i18n'
 import { canvasBlob } from '../../../platform/media'
 import type { ReelNode } from '../../../canvas/store'
 import { IconClose } from '../../../ui/icons'
+import { keyMove } from './panoramaKeys'
 import { placeShots, ringYaws } from './panoramaShots'
 import { createRenderer } from '../../../three/renderer'
 import '../../../styles/d3import.css'
@@ -162,9 +163,22 @@ export function PanoramaViewer({ node, src, onClose }: { node: ReelNode; src: st
   }, [src])
 
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    document.addEventListener('keydown', key)
-    return () => document.removeEventListener('keydown', key)
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') return onClose()
+      if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test((e.target as HTMLElement).tagName)) return
+      if (e.key.toLowerCase() === 'r') {
+        view.current = { yaw: FRONT, pitch: 0, fov: FOV }
+        return redraw.current?.()
+      }
+      const next = keyMove(view.current, e.key, e.shiftKey, MIN_FOV, MAX_FOV)
+      if (!next) return
+      e.preventDefault()
+      e.stopPropagation()
+      view.current = next
+      redraw.current?.()
+    }
+    document.addEventListener('keydown', key, true)
+    return () => document.removeEventListener('keydown', key, true)
   }, [onClose])
 
   const capture = async (views: View[]) => {

@@ -24,6 +24,10 @@ interface DirectorState {
   snap: boolean
   tab: string
   toast: string
+  /** A button on the toast, such as one that shows the nodes just made on the canvas. */
+  toastAction: { label: string; run: () => void } | null
+  /** Progress of a render to the canvas (0 to 1) while one runs; a second one waits for it. */
+  rendering: number | null
   engine: DirectorEngine | null
   open: (nodeId: string, composition: Composition) => void
   close: () => void
@@ -31,7 +35,7 @@ interface DirectorState {
   undo: () => void
   redo: () => void
   select: (ids: string[]) => void
-  notify: (text: string) => void
+  notify: (text: string, action?: { label: string; run: () => void }) => void
 }
 
 let toastTimer = 0
@@ -52,6 +56,8 @@ export const useDirector = create<DirectorState>((set, get) => ({
   snap: false,
   tab: 'attrs',
   toast: '',
+  toastAction: null,
+  rendering: null,
   engine: null,
   open: (nodeId, composition) => set({ nodeId, composition, past: [], future: [], dragging: false, selected: [], view: 'director', activeCamera: composition.cameras[0]?.id ?? null, tab: 'attrs' }),
   close: () => set({ nodeId: null, composition: null, past: [], future: [], selected: [], engine: null }),
@@ -71,10 +77,10 @@ export const useDirector = create<DirectorState>((set, get) => ({
     set({ composition: future[0], past: [...past, composition], future: future.slice(1), dragging: false })
   },
   select: (selected) => set({ selected, tab: 'attrs' }),
-  notify: (toast) => {
+  notify: (toast, action) => {
     clearTimeout(toastTimer)
-    set({ toast })
-    toastTimer = window.setTimeout(() => set({ toast: '' }), 2000)
+    set({ toast, toastAction: action ?? null })
+    toastTimer = window.setTimeout(() => set({ toast: '', toastAction: null }), action ? 8000 : 2000)
   },
 }))
 

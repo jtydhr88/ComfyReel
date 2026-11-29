@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
 export type GpuState = 'available' | 'software-only' | 'unavailable'
-export type GpuFeature = 'director' | 'panorama' | 'lighting' | 'studio'
+export type GpuFeature = 'director' | 'panorama' | 'lighting'
 
 const STRICT = { failIfMajorPerformanceCaveat: true, powerPreference: 'high-performance' } as const
 const APIS = ['webgl2', 'webgl'] as const

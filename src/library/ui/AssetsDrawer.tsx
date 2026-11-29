@@ -3,15 +3,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { absolute, duplicate } from '../../canvas/commands'
 import { t } from '../../platform/i18n'
-import { isLayered } from '../../tools/image/layerImport'
 import { ratingOf } from '../../canvas/rating'
+import { isViewUrl, previewUrl } from '../../canvas/thumbs'
 import { currentOutput, kindOf, useReel, type ReelNode } from '../../canvas/store'
 import { IconCollapseAll, IconCollapseLeft, IconExpandAll, IconFolder, IconListView, IconLocate } from '../../ui/assetIcons'
 import { AssetLibrary } from './AssetLibrary'
 import { useEscape } from '../../ui/escape'
 import { IconFilter, IconGrid, IconStar, IconStarFilled } from '../../generation/ui/icons'
 import { IconCheck, IconChevron, IconClose, IconMore, IconSearch, KIND_ICONS } from '../../ui/icons'
-import { compositionDrop, LayerRows, layerHits, listDrop, nodeDrag } from '../../canvas/ui/LayerOutline'
 import { Popover } from '../../ui/Popover'
 import { toast } from '../../ui/Toast'
 import { useTool } from '../../tools/mode'
@@ -23,7 +22,6 @@ const KINDS = ['all', 'text', 'image', 'video', 'edit', 'audio', 'script'] as co
 type KindFilter = (typeof KINDS)[number]
 
 const DRAWER_W = 320
-
 
 export function useFocusNode() {
   const rf = useReactFlow()
@@ -41,6 +39,7 @@ function Thumb({ node }: { node: ReelNode }) {
   const src = currentOutput(node)
   const Icon = KIND_ICONS[node.type!]
   if (src && node.type === 'image') return <img className="cr-tree-thumb" src={src} loading="lazy" />
+  if (src && node.type === 'video' && isViewUrl(src)) return <img className="cr-tree-thumb" src={previewUrl(src, 256, 1)} loading="lazy" />
   if (src && node.type === 'video') return <video className="cr-tree-thumb" src={src} muted preload="metadata" />
   return <span className="cr-tree-thumb is-icon"><Icon size={16} /></span>
 }
@@ -61,7 +60,6 @@ export function AssetsDrawer() {
   const [collapsed, setCollapsed] = useState<string[]>([])
   const [renaming, setRenaming] = useState<string | null>(null)
   const [menu, setMenu] = useState<Menu>(null)
-  const [dropOn, setDropOn] = useState<string | null>(null)
   const [pop, setPop] = useState<'kind' | 'rating' | 'view' | null>(null)
   const kindRef = useRef<HTMLButtonElement>(null)
   const ratingRef = useRef<HTMLButtonElement>(null)
@@ -79,9 +77,9 @@ export function AssetsDrawer() {
   const named = (n: ReelNode) => !q || [n.data.name, n.data.prompt, n.data.text].some((s) => s.toLowerCase().includes(q))
   const ids = new Set(nodes.map((n) => n.id))
   const childrenOf = (id: string | null) => nodes.filter((n) => (id ? n.parentId === id : !n.parentId || !ids.has(n.parentId)))
-  const visible = (n: ReelNode): boolean => (n.type === 'group' ? !filtering || childrenOf(n.id).some(visible) : passes(n) && (named(n) || layerHits(n, q).length > 0))
+  const visible = (n: ReelNode): boolean => (n.type === 'group' ? !filtering || childrenOf(n.id).some(visible) : passes(n) && named(n))
   const shown = nodes.filter((n) => n.type !== 'group' && visible(n)).length
-  const groups = nodes.filter((n) => n.type === 'group' || isLayered(n)).map((n) => n.id)
+  const groups = nodes.filter((n) => n.type === 'group').map((n) => n.id)
   const ratingLabel = ratings.length === 0 ? t('assets.allRatings') : ratings.length === 1 ? `${ratings[0]} ★` : t('assets.multiRatings')
 
   const closeSearch = () => { useUi.setState({ assetSearch: false }); setQuery('') }
@@ -134,38 +132,25 @@ export function AssetsDrawer() {
     )
   }
 
-  const nodeRow = (n: ReelNode, depth: number) => {
-    const layered = isLayered(n)
-    const open = layered && !collapsed.includes(n.id)
-    return (
-      <div key={n.id}>
-        <div
-          className={`cr-tree-row${n.selected ? ' is-active' : ''}${dropOn === n.id ? ' is-drop' : ''}`}
-          style={{ paddingLeft: depth * 22 }}
-          {...compositionDrop(n, dropOn === n.id, setDropOn, () => setCollapsed((c) => c.filter((x) => x !== n.id)))}
-        >
-          {layered
-            ? <button className="cr-tree-twist" aria-expanded={open} onClick={() => toggleGroup(n.id)}><span className={open ? '' : 'is-closed'}><IconChevron /></span></button>
-            : <span className="cr-tree-twist" />}
-          <button className="cr-tree-main" title={t('assets.locate')} onClick={() => focus(n)} onDoubleClick={() => setRenaming(n.id)} {...nodeDrag(n)}>
-            <Thumb node={n} />
-            {name(n)}
-            {n.data.job && <span className="cr-side-dot" />}
-          </button>
-          <span className={`cr-tree-acts${n.data.favorite ? ' has-star' : ''}`}>
-            <button
-              className={`cr-tree-star${n.data.favorite ? ' is-on' : ''}`}
-              title={t(n.data.favorite ? 'favs.unfavorite' : 'favs.favorite')}
-              onClick={() => star(n)}
-            >{n.data.favorite ? <IconStarFilled size={14} /> : <IconStar size={14} />}</button>
-            <button title={t('assets.more')} onClick={(e) => setMenu({ node: n, anchor: e.currentTarget })}><IconMore size={14} /></button>
-            <button title={t('assets.locate')} onClick={() => focus(n)}><IconLocate /></button>
-          </span>
-        </div>
-        {open && <LayerRows node={n} depth={depth} query={named(n) ? '' : q} onFocus={focus} />}
-      </div>
-    )
-  }
+  const nodeRow = (n: ReelNode, depth: number) => (
+    <div key={n.id} className={`cr-tree-row${n.selected ? ' is-active' : ''}`} style={{ paddingLeft: depth * 22 }}>
+      <span className="cr-tree-twist" />
+      <button className="cr-tree-main" title={t('assets.locate')} onClick={() => focus(n)} onDoubleClick={() => setRenaming(n.id)}>
+        <Thumb node={n} />
+        {name(n)}
+        {n.data.job && <span className="cr-side-dot" />}
+      </button>
+      <span className={`cr-tree-acts${n.data.favorite ? ' has-star' : ''}`}>
+        <button
+          className={`cr-tree-star${n.data.favorite ? ' is-on' : ''}`}
+          title={t(n.data.favorite ? 'favs.unfavorite' : 'favs.favorite')}
+          onClick={() => star(n)}
+        >{n.data.favorite ? <IconStarFilled size={14} /> : <IconStar size={14} />}</button>
+        <button title={t('assets.more')} onClick={(e) => setMenu({ node: n, anchor: e.currentTarget })}><IconMore size={14} /></button>
+        <button title={t('assets.locate')} onClick={() => focus(n)}><IconLocate /></button>
+      </span>
+    </div>
+  )
 
   const tile = (n: ReelNode) => (
     <button
@@ -245,7 +230,7 @@ export function AssetsDrawer() {
               </>
             )}
           </div>
-          <div className="cr-tree" {...listDrop}>
+          <div className="cr-tree">
             {branch(null, 0)}
             {filtering && shown === 0 && <div className="cr-side-empty">{t(!favs ? 'assets.noMatch' : q || kind !== 'all' || ratings.length ? 'favs.noMatch' : 'favs.empty')}</div>}
           </div>

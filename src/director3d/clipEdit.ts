@@ -28,7 +28,7 @@ export function duplicateClip(c: Composition, trackId: string, id: string): Comp
   return withClips(c, trackId, (clips) => {
     const m = clips.find((x) => x.id === id)!
     const length = m.end - m.start
-    const start = r2(Math.min(c.animation.duration - Math.min(length, 0.1), m.end))
+    const start = r2(m.end)
     const end = r2(Math.min(c.animation.duration, start + length))
     const rest = clips.filter((x) => (x.layer ?? 0) !== (m.layer ?? 0) || x.locked || x.end <= start || x.start >= end)
     return end - start < 0.05 ? clips : [...rest, { ...m, id: newId(), start, end }]

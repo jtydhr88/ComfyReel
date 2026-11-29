@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 
-import { api, readUserJson, writeUserJson } from '../platform/comfy/api'
+import { api } from '../platform/comfy/api'
+import { readPref, writePref } from '../platform/comfy/userStore'
 import { lang } from '../platform/i18n'
 
 declare global {
@@ -21,7 +22,7 @@ interface FontState {
 }
 
 const DIR = 'comfyreel/fonts'
-const PREFS = 'comfyreel/fonts.json'
+const PREFS = 'fonts'
 const RECENT_MAX = 8
 const COMMON = ['Microsoft YaHei', 'SimHei', 'SimSun', 'KaiTi', 'FangSong', 'PingFang SC', 'Arial', 'Georgia', 'Times New Roman', 'Courier New', 'Impact']
 const FONT_FILE = /\.(ttf|otf|woff2)$/i
@@ -48,7 +49,7 @@ async function listBundled(): Promise<Font[]> {
 let catalog: Promise<void> | null = null
 
 export function loadCatalog() {
-  catalog ??= Promise.all([listUploaded(), listBundled(), readUserJson(PREFS, { pinned: [] as string[], recent: [] as string[] })])
+  catalog ??= Promise.all([listUploaded(), listBundled(), readPref(PREFS, { pinned: [] as string[], recent: [] as string[] })])
     .then(([own, bundled, prefs]) => useFonts.setState({ fonts: [...own, ...bundled], pinned: prefs.pinned, recent: prefs.recent }))
     .catch((e) => { catalog = null; throw e })
   return catalog
@@ -102,7 +103,7 @@ export async function checkSystem() {
 
 const savePrefs = () => {
   const { pinned, recent } = useFonts.getState()
-  void writeUserJson(PREFS, { pinned, recent })
+  void writePref(PREFS, { pinned, recent })
 }
 
 export function togglePin(family: string) {

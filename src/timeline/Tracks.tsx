@@ -11,7 +11,9 @@ import { TrackHeads } from './TrackHeads'
 
 export const MIN_SCALE = 2
 export const MAX_SCALE = 500
+/** zoom per wheel notch; the zoom buttons and keys take a bigger step */
 export const ZOOM_STEP = 1.04
+export const BUTTON_ZOOM_STEP = 1.25
 const RULER = 28
 const CLIP_MIN_WIDTH = 20
 const HEAD = 72

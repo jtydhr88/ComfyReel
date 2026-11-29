@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { uploadFile } from '../../platform/comfy/api'
@@ -29,13 +29,6 @@ export function SceneImportDialog({ nodeId, onClose }: { nodeId: string; onClose
   const [over, setOver] = useState(false)
   const imageInput = useRef<HTMLInputElement>(null)
   const jsonInput = useRef<HTMLInputElement>(null)
-  const started = useRef(false)
-
-  useEffect(() => {
-    if (busy) started.current = true
-    else if (started.current && !state?.error) onClose()
-  }, [busy])
-
   const image = tab === 'local' ? local : tab === 'history' ? history : ''
   const people = tab !== 'json' && charactersOnly
   const ready = !busy && !uploading && (tab === 'json' ? !!json.trim() : !!image)
@@ -53,7 +46,7 @@ export function SceneImportDialog({ nodeId, onClose }: { nodeId: string; onClose
   const submit = () => {
     if (!ready) return
     setError('')
-    void importScene(nodeId, tab === 'json' ? { kind: 'json', text: json } : { kind: 'image', url: image, charactersOnly }, mode)
+    void importScene(nodeId, tab === 'json' ? { kind: 'json', text: json } : { kind: 'image', url: image, charactersOnly }, mode).then((ok) => { if (ok) onClose() })
   }
   const tabButton = (id: Tab) => (
     <button className={tab === id ? 'is-active' : ''} disabled={busy} onClick={() => { setTab(id); setError('') }}>{t(`d3i.tab.${id}`)}</button>

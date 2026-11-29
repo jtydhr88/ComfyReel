@@ -96,7 +96,8 @@ export function CodePanel() {
           <button onClick={() => setTrust(true)}>{t('d3c.trustRun')}</button>
         </div>
       )}
-      <textarea className="d3c-code" spellCheck={false} value={draft} placeholder="director.onFrame((dt) => { ... })" onChange={(e) => setDraft(e.target.value)}
+      <textarea className="d3c-code" spellCheck={false} value={draft} placeholder={`const a = director.find('${t('d3.characterLabel', 'A')}')
+director.onFrame((dt) => { a.rotation.y += dt })`} onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); save() } }} />
       {status === 'error' && error && <div className="d3c-error">{error}</div>}
       <button className="d3-primary" disabled={!draft.trim() && !saved?.code} onClick={save}>{t('d3c.saveRun')}</button>

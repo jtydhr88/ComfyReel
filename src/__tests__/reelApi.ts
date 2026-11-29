@@ -7,8 +7,8 @@ export interface ProjectRow { data: Json; rev: number; name: string; cover: stri
 export interface Reel {
   projects: Record<string, ProjectRow>
   versions: Record<string, Json[]>
-  studios: Record<string, Json>
-  studioVersions: Record<string, Json[]>
+  voices: Json[]
+  items: Record<string, Json[]>
   requests: { method: string; path: string; body?: Json }[]
 }
 
@@ -19,13 +19,32 @@ export function project(data: Json, rev = 0, extra: Partial<ProjectRow> = {}): P
 }
 
 export function serveReel(seed: Partial<Reel> = {}): Reel {
-  const reel: Reel = { projects: {}, versions: {}, studios: {}, studioVersions: {}, ...seed, requests: [] }
+  const reel: Reel = { projects: {}, versions: {}, voices: [], items: {}, ...seed, requests: [] }
   vi.mocked(fetch).mockImplementation(async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : input, location.origin)
     const method = init?.method ?? 'GET'
     const body = typeof init?.body === 'string' ? JSON.parse(init.body) as Json : undefined
     reel.requests.push({ method, path: url.pathname + url.search, body })
-    const [, kind, raw, sub, rawSub] = /^\/api\/comfyreel\/(projects|studios)(?:\/([^/]+))?(?:\/(versions|duplicate))?(?:\/([^/]+))?$/.exec(url.pathname) ?? []
+    const voice = /^\/api\/comfyreel\/voices(?:\/([^/]+))?$/.exec(url.pathname)
+    if (voice) {
+      if (method === 'POST') reel.voices.unshift({ id: `v${reel.voices.length + 1}`, ...body })
+      if (method === 'DELETE') reel.voices = reel.voices.filter((v) => v.id !== decodeURIComponent(voice[1]))
+      return method === 'POST' ? Response.json(reel.voices[0]) : Response.json(method === 'GET' ? { voices: reel.voices } : { ok: true })
+    }
+    const item = /^\/api\/comfyreel\/(subjects|asset-folders|palettes|camera-moves|materials|prompt-presets|opening-presets|templates)(?:\/([^/]+))?$/.exec(url.pathname)
+    if (item) {
+      const list = reel.items[item[1]] ??= []
+      if (method === 'POST') {
+        for (const x of body!.items as Json[]) {
+          const at = list.findIndex((y) => y.id === x.id)
+          if (at >= 0) list[at] = x
+          else list.unshift(x)
+        }
+      }
+      if (method === 'DELETE') reel.items[item[1]] = list.filter((x) => x.id !== decodeURIComponent(item[2]))
+      return Response.json(method === 'GET' ? { items: list } : { ok: true })
+    }
+    const [, kind, raw, sub, rawSub] = /^\/api\/comfyreel\/(projects)(?:\/([^/]+))?(?:\/(versions|duplicate))?(?:\/([^/]+))?$/.exec(url.pathname) ?? []
     const id = raw && decodeURIComponent(raw)
     const vid = rawSub && decodeURIComponent(rawSub)
     const missing = () => Response.json({ error: 'not found' }, { status: 404 })
@@ -70,21 +89,7 @@ export function serveReel(seed: Partial<Reel> = {}): Reel {
       if ('cover' in body!) Object.assign(row, { cover: body!.cover ?? '', customCover: body!.cover !== null || undefined })
       return Response.json(entry(id, row))
     }
-    if (kind === 'studios') {
-      if (!id) return Response.json({ studios: Object.values(reel.studios).map((s) => s.meta) })
-      if (sub === 'versions') {
-        const list = reel.studioVersions[id] ??= []
-        if (method === 'POST') list.unshift({ ...body, capturedAt: list.length + 1 })
-        return method === 'POST' ? Response.json(list[0]) : Response.json({ versions: list })
-      }
-      if (method === 'PUT') {
-        reel.studios[id] = { ...body, meta: { ...body!.meta, id, updated: 2 } }
-        return Response.json(reel.studios[id].meta)
-      }
-      if (method === 'DELETE') delete reel.studios[id]
-      return id in reel.studios ? Response.json(reel.studios[id]) : missing()
-    }
-    return new Response('[]', { status: url.pathname === '/api/userdata' ? 200 : 404 })
+    return new Response('', { status: 404 })
   })
   return reel
 }

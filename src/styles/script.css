@@ -1,6 +1,7 @@
 .cr-st-bar { height: 40px; flex-shrink: 0; display: flex; align-items: center; gap: var(--space-xs); padding: 0 16px; border-bottom: 1px solid var(--gray-2a); }
 .cr-st-bar button { display: flex; align-items: center; gap: var(--space-sm); height: 28px; padding: 0 10px; border-radius: var(--radius-sm); font-size: 12px; color: var(--muted); }
 .cr-st-bar button:hover { background: var(--chip-hover); color: var(--fg); }
+.cr-st-count { font-size: 12px; color: var(--accent); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cr-st-bar button.is-active { background: var(--surface-hover); color: var(--fg); }
 .cr-st-pop { width: 320px; max-height: 400px; overflow: auto; padding: var(--space-2xl); }
 .cr-st-panel { display: flex; flex-direction: column; gap: var(--space-xl); }

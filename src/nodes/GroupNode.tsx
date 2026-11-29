@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { capacity, fillSlot, gridOf, relayout, slotAt, type Board } from '../canvas/board'
 import { fitGroup } from '../canvas/commands'
+import { childrenOf } from '../canvas/derived'
 import { t } from '../platform/i18n'
 import { groupKind } from '../script/scriptBatch'
 import { useReel, type NodeOf } from '../canvas/store'
@@ -12,7 +13,7 @@ import { attempt, toast } from '../ui/Toast'
 import '../styles/canvas.css'
 
 function useRefit(id: string, on: boolean) {
-  const sizes = useReel((s) => s.nodes.filter((n) => n.parentId === id && n.measured?.width).map((n) => `${n.id}:${n.measured!.width}x${n.measured!.height}`).join(' '))
+  const sizes = useReel((s) => childrenOf(s.nodes, id).filter((n) => n.measured?.width).map((n) => `${n.id}:${n.measured!.width}x${n.measured!.height}`).join(' '))
   const seen = useRef(new Map<string, string>())
   useEffect(() => {
     const next = new Map(sizes ? sizes.split(' ').map((e) => e.split(':') as [string, string]) : [])
@@ -24,10 +25,10 @@ function useRefit(id: string, on: boolean) {
 
 function Slots({ id, board }: { id: string; board: Board }) {
   const key = useReel((s) => {
-    const cells = s.nodes.filter((n) => n.parentId === id)
+    const cells = childrenOf(s.nodes, id)
     return cells.some((n) => n.dragging) ? null : cells.map((n) => `${n.id}@${Math.round(n.position.x)},${Math.round(n.position.y)}`).sort().join(' ')
   })
-  const count = useReel((s) => s.nodes.filter((n) => n.parentId === id).length)
+  const count = useReel((s) => childrenOf(s.nodes, id).length)
   const { cols, rows } = gridOf(count, board)
   useEffect(() => { if (key !== null) relayout(id) }, [id, key])
   const add = () => {
@@ -53,7 +54,7 @@ function Slots({ id, board }: { id: string; board: Board }) {
 }
 
 function VideoStatus({ id }: { id: string }) {
-  const key = useReel((s) => s.nodes.filter((n) => n.parentId === id && n.type === 'video')
+  const key = useReel((s) => childrenOf(s.nodes, id).filter((n) => n.type === 'video')
     .map((n) => (n.data.job ? 'generating' : n.data.error ? 'failed' : n.data.outputs.length ? 'done' : 'pending')).join(' '))
   const states = key ? key.split(' ') : []
   return (

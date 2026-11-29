@@ -50,7 +50,9 @@ function textMaterial(x: TextItem) {
 
 const textTracks = (texts: TextItem[]) => [...new Set(texts.map((x) => x.track))].sort((a, b) => a - b).map((track) => texts.filter((x) => x.track === track).sort((a, b) => a.startTime - b.startTime))
 
-function jianyingDraft(p: Project, paths: Map<string, string>) {
+function jianyingDraft(full: Project, paths: Map<string, string>) {
+  // a 剪映 video segment plays its own sound, so the clips' sound is not repeated on audio tracks
+  const p = { ...full, audioItems: full.audioItems.filter((x) => !x.embedded) }
   const videos: object[] = []
   const audios: object[] = []
   const speeds: object[] = []
@@ -138,6 +140,10 @@ export function jianyingEntries(p: Project, paths: Map<string, string>): ZipEntr
     t('nle.jianyingReadmeUsage'),
     t('nle.jianyingReadmeCompat'),
     t('nle.jianyingReadmeRelink'),
+    '',
+    // in both languages whatever the interface language: the package may be handed on
+    '- Transitions are not carried into the 剪映 draft; add them in 剪映.',
+    '- 转场不会带进剪映草稿，请在剪映里添加。',
     '',
   ]
   return [

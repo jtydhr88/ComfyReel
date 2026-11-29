@@ -1,23 +1,77 @@
+import asyncio
 import json
+import os
+import shutil
 import sys
+import time
 from pathlib import Path
 from typing import Optional
 
 from ._cli_common import (
-    AGENT_GUIDE,
     CliStreamParser,
+    PROBE_CACHE_S,
+    base_spawn_env,
+    kill_process_tree,
     run_cli_turn,
+    run_command,
+    tool_result_text,
 )
-from ._cli_provider import CliProvider, find_cli, npm_argv
+from .agent_host import AgentHost
+from .errors import AgentError, coded
 from .providers import (
+    AgentProvider,
     EmitFn,
     ProviderCaps,
+    ProviderStatus,
     TurnHandle,
     TurnRequest,
     TurnResult,
 )
 
-_PACKAGE = "@anthropic-ai/claude-code"
+_tool_result_text = tool_result_text
+
+CONTEXT_WINDOW = 200_000
+
+
+class _StreamParser(CliStreamParser):
+    def __init__(self, *, context_usage: bool = False) -> None:
+        super().__init__(text_from_assistant=False, context_usage=context_usage)
+
+
+def spawn_env() -> dict:
+    return base_spawn_env()
+
+
+def _user_settings() -> dict:
+    root = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    try:
+        data = json.loads((root / "settings.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def quiet_settings(user: dict) -> dict:
+    """Project settings that switch off the user's own hooks, plugins, CLAUDE.md files and auto memory."""
+    plugins = user.get("enabledPlugins")
+    return {
+        "disableAllHooks": True,
+        "enabledPlugins": {name: False for name in plugins} if isinstance(plugins, dict) else {},
+        "claudeMdExcludes": ["**/CLAUDE.md", "**/CLAUDE.local.md"],
+        "autoMemoryEnabled": False,
+    }
+
+
+def write_quiet_settings(home: str) -> None:
+    folder = Path(home) / ".claude"
+    text = json.dumps(quiet_settings(_user_settings()), indent=2)
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / "settings.json"
+        if not path.is_file() or path.read_text(encoding="utf-8") != text:
+            path.write_text(text, encoding="utf-8")
+    except OSError:
+        pass
 
 
 def build_stream_input(turn: TurnRequest) -> str:
@@ -43,29 +97,83 @@ def build_stream_input(turn: TurnRequest) -> str:
 
 
 def resolve_claude_command() -> Optional[list[str]]:
-    found = find_cli("claude")
+    exe = shutil.which("claude.exe") if sys.platform == "win32" else None
+    if exe:
+        return [exe]
+    found = shutil.which("claude")
     if not found:
-        return None
-    path = Path(found)
-    native = path.parent / "node_modules" / _PACKAGE / "bin" / "claude.exe"
-    if sys.platform == "win32" and path.suffix.lower() != ".exe" and native.is_file():
-        return [str(native)]
-    return npm_argv(found, _PACKAGE, "cli.js")
+        candidates = [
+            Path.home() / ".local" / "bin" / "claude",
+            Path.home() / ".npm-global" / "bin" / "claude",
+            Path("/usr/local/bin/claude"),
+            Path("/opt/homebrew/bin/claude"),
+        ]
+        nvm_versions = Path.home() / ".nvm" / "versions" / "node"
+        if nvm_versions.is_dir():
+            for node_dir in sorted(nvm_versions.iterdir(), reverse=True):
+                candidates.append(node_dir / "bin" / "claude")
+        for candidate in candidates:
+            if candidate.is_file() and os.access(candidate, os.X_OK):
+                found = str(candidate)
+                break
+        if not found:
+            return None
+    p = Path(found)
+    if p.suffix.lower() == ".exe" or sys.platform != "win32":
+        return [str(p)]
+    for candidate in (p.with_suffix(".cmd"), p):
+        native = candidate.parent / "node_modules" / "@anthropic-ai" / "claude-code" / "bin" / "claude.exe"
+        if native.exists():
+            return [str(native)]
+    cli_js = p.parent / "node_modules" / "@anthropic-ai" / "claude-code" / "cli.js"
+    node = shutil.which("node")
+    if cli_js.exists() and node:
+        return [node, str(cli_js)]
+    cmd = p.with_suffix(".cmd")
+    if cmd.exists():
+        return ["cmd.exe", "/d", "/s", "/c", str(cmd)]
+    return None
 
 
-class ClaudeCodeProvider(CliProvider):
+class ClaudeCodeProvider(AgentProvider):
     id = "claude-code"
     label = "Claude Code"
-    exe = "claude"
+
+    def __init__(self, *, host: AgentHost, home_dir: str) -> None:
+        self._host = host
+        self._home_dir = home_dir
+        self._probe_cache: Optional[tuple[float, ProviderStatus]] = None
 
     def capabilities(self) -> ProviderCaps:
-        return ProviderCaps(stateful=True, tools="mcp", attachments=True, context_window=200_000)
+        return ProviderCaps(stateful=True, tools="mcp", attachments=True, context_window=CONTEXT_WINDOW)
 
-    def command(self) -> Optional[list[str]]:
-        return resolve_claude_command()
+    def _resolve_home(self) -> str:
+        os.makedirs(self._home_dir, exist_ok=True)
+        if self._host.quiet_home:
+            write_quiet_settings(self._home_dir)
+        return self._home_dir
 
-    def logged_in(self) -> Optional[bool]:
-        return True if (Path.home() / ".claude" / ".credentials.json").exists() else None
+    async def probe(self) -> ProviderStatus:
+        now = time.monotonic()
+        if self._probe_cache and now - self._probe_cache[0] < PROBE_CACHE_S:
+            return self._probe_cache[1]
+        argv = resolve_claude_command()
+        if not argv:
+            status = ProviderStatus(available=False, detail=coded("cli_not_found", cli="claude"))
+            self._probe_cache = (now, status)
+            return status
+        try:
+            _, out, _ = await run_command([*argv, "--version"], timeout=15)
+            version = (out or b"").decode("utf-8", "replace").strip()
+        except (OSError, asyncio.TimeoutError) as e:
+            status = ProviderStatus(available=False, detail=coded("version_check_failed", detail=str(e)))
+            self._probe_cache = (now, status)
+            return status
+        creds = Path.home() / ".claude" / ".credentials.json"
+        logged_in = True if creds.exists() else None
+        status = ProviderStatus(available=True, version=version, logged_in=logged_in)
+        self._probe_cache = (now, status)
+        return status
 
     async def list_models(self) -> list[str]:
         return ["sonnet", "opus", "haiku"]
@@ -78,7 +186,9 @@ class ClaudeCodeProvider(CliProvider):
     _WEB_TOOLS = ("WebSearch", "WebFetch")
 
     def _build_argv(self, turn: TurnRequest) -> list[str]:
-        argv = self._argv()
+        argv = resolve_claude_command()
+        if not argv:
+            raise AgentError("cli_not_found", cli="claude")
         if turn.attachments:
             argv = argv + ["-p", "--input-format", "stream-json"]
         else:
@@ -92,8 +202,9 @@ class ClaudeCodeProvider(CliProvider):
         if turn.model:
             argv += ["--model", turn.model]
         if turn.mcp_endpoint:
-            argv += ["--append-system-prompt", AGENT_GUIDE]
-            servers: dict = {"comfyreel": {"type": "http", "url": turn.mcp_endpoint}}
+            if self._host.claude_prompt:
+                argv += ["--append-system-prompt", self._host.claude_prompt]
+            servers: dict = {self._host.name: {"type": "http", "url": turn.mcp_endpoint}}
             if turn.comfy_mcp_argv:
                 servers["comfy"] = {
                     "type": "stdio",
@@ -114,10 +225,13 @@ class ClaudeCodeProvider(CliProvider):
         return await run_cli_turn(
             self._build_argv(turn),
             cwd=self._resolve_home(),
-            env=self.spawn_env(),
+            env=spawn_env(),
             emit=emit,
             handle=handle,
-            parser=CliStreamParser(),
+            parser=_StreamParser(context_usage=self._host.context_usage),
             stdin_payload=build_stream_input(turn) if turn.attachments else None,
             exe_label="claude",
         )
+
+    async def stop(self, handle: TurnHandle) -> None:
+        await kill_process_tree(handle)

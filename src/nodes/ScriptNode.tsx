@@ -1,8 +1,11 @@
 import type { NodeProps } from '@xyflow/react'
 import { useEffect } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 
 import { t } from '../platform/i18n'
+import { scriptMembers } from '../canvas/derived'
 import { BASE } from '../canvas/layout'
+import { freeSpot, sizeOfNew } from '../canvas/placement'
 import { isScreenplay, useEditing } from '../script/screenplay'
 import { blankScript } from '../script/script'
 import { Editor } from '../script/ui/Editor'
@@ -28,7 +31,15 @@ function seed(id: string, from: 'story' | 'video' | 'characters') {
   const { addNode, link, patch, setGraph } = useReel.getState()
   const x = node.position.x - BASE - GAP
   if (from === 'story') link(addNode('text', { x, y: node.position.y }, { text: t('shots.sampleStory') }), node.id)
-  else if (from === 'video') link(addNode('video', { x, y: node.position.y }, { name: t('shots.referenceVideo') }), node.id)
+  else if (from === 'video') {
+    // the empty video node takes its own width to the left of the script node, on a free spot
+    const id = addNode('video', { x, y: node.position.y }, { name: t('shots.referenceVideo') })
+    const [w, h] = sizeOfNew(nodeById(id)!)
+    const at = freeSpot({ x: node.position.x - w - GAP, y: node.position.y }, w, h, id)
+    const { nodes, edges } = useReel.getState()
+    setGraph(nodes.map((n) => (n.id === id ? { ...n, position: at } : n)), edges)
+    link(id, node.id)
+  }
   else [1, 2].forEach((i) => {
     const at = { x: x + BASE - Math.round(BASE * 3 / 4), y: node.position.y + (i - 1) * (BASE + ROW) }
     const settings = { ratio: '3:4', quality: 'standard', resolution: '1K', count: 1, duration: 5 } as const
@@ -43,7 +54,7 @@ function seed(id: string, from: 'story' | 'video' | 'characters') {
 export function ScriptNode(props: NodeProps<NodeOf<'script'>>) {
   const node = props as unknown as NodeOf<'script'>
   const patch = useReel((s) => s.patch)
-  const nodes = useReel((s) => s.nodes)
+  const nodes = useReel(useShallow((s) => scriptMembers(s.nodes, node.id)))
   const open = useEditing((s) => s.id === node.id)
   const setOpen = (on: boolean) => useEditing.setState({ id: on ? node.id : null })
   const script = node.data.script
@@ -90,7 +101,7 @@ export function ScriptNode(props: NodeProps<NodeOf<'script'>>) {
           <button className="cr-empty-action nodrag" onClick={() => { patch(node.id, { script: blankScript() }); setOpen(true) }}><IconScript size={16} />{t('shots.manual')}</button>
         </div>
       )}
-      {node.data.job && <Running node={node} />}
+      <Running node={node} />
       {node.data.error && <div className="cr-node-error" title={node.data.error}>{node.data.error}</div>}
       {open && script && <Editor node={node} onClose={() => setOpen(false)} />}
     </NodeShell>

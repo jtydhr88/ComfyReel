@@ -1,7 +1,7 @@
 import type { Edge, XYPosition } from '@xyflow/react'
 import { create } from 'zustand'
 
-import { readUserJson, writeUserJson } from '../platform/comfy/api'
+import { listItems, syncItems } from '../platform/comfy/userStore'
 import { t } from '../platform/i18n'
 import { shortId } from '../platform/id'
 import { currentOutput, edgeId, newNodeId, useReel, withData, type NodePatch, type ReelNode } from '../canvas/store'
@@ -18,19 +18,19 @@ export interface Template {
   updated: number
 }
 
-const FILE = 'comfyreel/templates.json'
 export const MAX_TAGS = 5
 export const PRESET_MIME = 'application/x-comfyreel-preset'
 
 export const useTemplates = create<{ list: Template[]; loaded: boolean }>(() => ({ list: [], loaded: false }))
 
 export async function loadTemplates() {
-  useTemplates.setState({ list: await readUserJson<Template[]>(FILE, []), loaded: true })
+  useTemplates.setState({ list: await listItems<Template>('templates'), loaded: true })
 }
 
 async function save(fn: (list: Template[]) => Template[]) {
-  const list = fn(await readUserJson<Template[]>(FILE, []))
-  await writeUserJson(FILE, list)
+  const before = await listItems<Template>('templates')
+  const list = fn(before)
+  await syncItems('templates', before, list)
   useTemplates.setState({ list, loaded: true })
 }
 

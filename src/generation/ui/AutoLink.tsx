@@ -1,8 +1,12 @@
+import { useRef } from 'react'
+
 import { setAutoLink, useAutoLink, type Hit } from '../autoLink'
 import { t } from '../../platform/i18n'
 import type { ReelNode } from '../../canvas/store'
 import { stroke } from '../../ui/icons'
-import { GenParams } from './GenParams'
+import { usePanIntoView } from '../../ui/panIntoView'
+import { GenParams, SeedParam } from './GenParams'
+import { LoraPicker } from './LoraPicker'
 import '../../styles/generation.css'
 
 export function AutoLinkTip({ hits, caret }: { hits: Hit[]; caret: number }) {
@@ -20,10 +24,15 @@ export const IconSliders = ({ size = 16 }: { size?: number }) => stroke(size, <>
 
 export function AdvancedSettings({ node }: { node: ReelNode }) {
   const on = useAutoLink((s) => s.on)
+  const ref = useRef<HTMLDivElement>(null)
+  usePanIntoView(ref, true)
   return (
-    <div className="cr-gen-adv">
+    <div ref={ref} className="cr-gen-adv">
       <h4>{t('autolink.advanced')}</h4>
       {node.type === 'image' && <GenParams node={node} />}
+      {node.type === 'image' && <LoraPicker node={node} />}
+      {node.type === 'video' && <SeedParam node={node} />}
+      {node.type === 'video' && <LoraPicker node={node} />}
       <div className="cr-gen-adv-row">
         <span>{t('autolink.label')}<i title={t('autolink.tip')}>?</i></span>
         <label className="cr-lens-switch"><input type="checkbox" checked={on} onChange={(e) => setAutoLink(e.target.checked)} /><span /></label>

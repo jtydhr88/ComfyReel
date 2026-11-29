@@ -143,8 +143,11 @@
 .cr-tl-footer { position: sticky; bottom: 0; margin-top: auto; padding: 10px 0 0; background: var(--ink); }
 .cr-tl-footer button { width: 100%; height: 36px; border-radius: var(--radius-lg); border: 1px solid #2e2f33; font-size: 13px; }
 .cr-tl-footer button:hover { background: var(--surface-hover); }
-.cr-tl-presets {display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-sm); }
+.cr-tl-preset-group { display: flex; flex-direction: column; gap: var(--space-xs); }
+.cr-tl-preset-group small { color: var(--muted); font-size: 11px; }
+.cr-tl-presets { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-sm); }
 .cr-tl-presets button { height: 36px; border-radius: var(--radius-md); background: var(--gray-2a); font-weight: 700; font-size: 16px; border: 1px solid transparent; }
+.cr-tl-presets button span { padding: 0 4px; line-height: 1.3; }
 .cr-tl-presets button.is-active { border-color: var(--white); }
 .cr-tl-cues { display: flex; flex-direction: column; gap: var(--space-sm); }
 .cr-tl-cue { position: relative; display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-md); border-radius: var(--radius-md); background: var(--surface); border: 1px solid transparent; }

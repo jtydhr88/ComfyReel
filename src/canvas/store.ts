@@ -16,7 +16,13 @@ import type { Role } from '../storyboard/storyboard'
 import type { AgentEditing, AiEditParams } from '../timeline/aiModes'
 import type { Timeline } from '../timeline/model'
 
-interface Job { id: string; started: number; result: string; queue?: string[] }
+/** `loras` are the source clip's video LoRAs, chained onto the MiniMax H3 models of every step. */
+export interface ChainPlan { kind: string; steps: number; data: unknown; loras?: { name: string; strength: number }[] }
+
+interface ChainState { plan: ChainPlan; done: string[][]; prompt?: string; result?: string }
+
+/** `target` is the node a smart edit export lands in, chosen when it starts. */
+export interface Job { id: string; started: number; result: string; queue?: string[]; chain?: ChainState; target?: string }
 
 type BaseData = {
   name: string
@@ -27,6 +33,12 @@ type BaseData = {
   text: string
   job: Job | null
   error: string
+  /** a name given by the app as a locale key and its arguments: shown in the current language until the user renames the node */
+  nameKey?: string[]
+  /** the machine's own text of a failure, behind a details toggle */
+  errorDetail?: string
+  /** other machines that have what a failed job missed */
+  retryOn?: string[]
   failedJob?: string
   genKey?: string
   aspect?: number
@@ -40,14 +52,16 @@ type BaseData = {
 
 type MediaData = { subject?: SubjectLink; key?: boolean | Role }
 
-type EditData = { timeline?: Timeline; aiEdit?: Partial<AiEditParams>; agentEditing?: AgentEditing }
+/** `exported` is the node holding this edit's newest export. */
+type EditData = { timeline?: Timeline; aiEdit?: Partial<AiEditParams>; agentEditing?: AgentEditing; exported?: string }
 
 type KindData = {
   text: { versions?: string[]; bg?: string }
-  image: MediaData & { capture?: [string, number] }
+  image: MediaData
   video: MediaData & { opening?: Opening; long?: [string, string][] }
   audio: MediaData & { clips?: boolean }
-  script: { script?: Script; accepted?: string }
+  /** cast: the screenplay's characters, scenes and props (JSON) a storyboard keeps to, sent to the model with the prompt but not shown in it */
+  script: { script?: Script; accepted?: string; cast?: string }
   group: { board?: Board; shotNumbers?: boolean; preset?: string }
   director3d: { composition?: Composition; cover?: string; coverRevision?: string; panorama?: DirectorPanorama }
   memo: { size?: [number, number]; bg?: string }
@@ -89,7 +103,6 @@ export interface Project {
   edges: Edge[]
   viewport: Viewport
   rev?: number
-  schema?: number
 }
 
 interface State extends Project {
@@ -102,7 +115,7 @@ interface State extends Project {
   onEdgesChange: (changes: EdgeChange[]) => void
   onConnect: (c: Connection) => void
   setViewport: (v: Viewport) => void
-  addNode: (kind: Kind, position: XYPosition, data?: NodePatch) => string
+  addNode: (kind: Kind, position: XYPosition, data?: NodePatch, id?: string) => string
   patch: (id: string, data: NodePatch) => void
   link: (source: string, target: string) => void
   setProgress: (promptId: string, value: number | null) => void
@@ -146,8 +159,8 @@ export const useReel = create<State>((set, get) => ({
     set({ edges: addEdge({ ...c, id: edgeId(c.source, c.target) }, get().edges) })
   },
   setViewport: (viewport) => set({ viewport }),
-  addNode: (kind, position, data = {}) => {
-    const id = newNodeId(kind)
+  addNode: (kind, position, data = {}, given) => {
+    const id = given && !get().nodes.some((n) => n.id === given) ? given : newNodeId(kind)
     const node = {
       id,
       type: kind,

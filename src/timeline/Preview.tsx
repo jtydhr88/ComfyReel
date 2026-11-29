@@ -4,7 +4,7 @@ import { loadFonts, useFonts } from '../fonts/library'
 import { useEdit } from './editStore'
 import { outputSize } from './export'
 import { fitRect, maskRect, matrixOf } from './layout'
-import { dbToGain, endOf, fadesOf, mainTrack, speedOf, videoEnd, type Clip, type Timeline } from './model'
+import { covers, dbToGain, endOf, fadesOf, mainTrack, speedOf, videoEnd, type Clip, type Timeline } from './model'
 import { motionAt } from './motion'
 import { sourceUrl } from './sources'
 import { activeTexts, drawText, shownTexts, wordAt } from './text'
@@ -127,7 +127,7 @@ export function Preview() {
         const el = els.get(c.id)?.el
         if (!(el instanceof HTMLVideoElement) || el.readyState < 2) return
         const [[s, , x], [, , y]] = matrixOf(c)
-        const r = fitRect(el.videoWidth, el.videoHeight, w, h)
+        const r = fitRect(el.videoWidth, el.videoHeight, w, h, covers(tl))
         ctx.save()
         ctx.globalAlpha = alpha
         ctx.translate(x, y)

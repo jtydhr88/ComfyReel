@@ -33,6 +33,12 @@ export const IconHand = ({ size = 18 }: P) => stroke(size, (
 ))
 export const IconUpload = ({ size = 18 }: P) => stroke(size, <path d="M10 13V3.5M6 7.5l4-4 4 4M4 13.5v1.5a1.5 1.5 0 001.5 1.5h9a1.5 1.5 0 001.5-1.5v-1.5" />)
 export const IconExpand = ({ size = 16 }: P) => stroke(size, <path d="M11.5 3.5h5v5M8.5 16.5h-5v-5M16.5 3.5L11 9M3.5 16.5L9 11" />)
+export const IconSliders = ({ size = 16 }: P) => stroke(size, <path d="M3.5 6h6M13.5 6h3M3.5 14h3M10.5 14h6M11.5 4v4M8.5 12v4" />)
+export const IconAgent = ({ size = 22 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+    <path d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19m-3 7.2a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8m6 0a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8M8.2 15h7.6a4.2 4.2 0 0 1-7.6 0" />
+  </svg>
+)
 export const IconSpark = ({ size = 16 }: P) => stroke(size, <path d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6zM15.5 13.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" />)
 export const IconFrame = ({ size = 16 }: P) => stroke(size, <rect x="3" y="5.5" width="14" height="9" rx="1.5" />)
 export const IconClock = ({ size = 16 }: P) => stroke(size, <><circle cx="10" cy="10" r="7" /><path d="M10 6v4l2.5 2" /></>)
@@ -92,6 +98,7 @@ export const IconLink = ({ size = 16 }: P) => stroke(size, <path d="M8.5 11.5l3-
 export const IconScissors = ({ size = 18 }: P) => stroke(size, <><circle cx="5.5" cy="5.5" r="2" /><circle cx="5.5" cy="14.5" r="2" /><path d="M7.3 6.5L16 14M7.3 13.5L16 6" /></>)
 export const IconFlow = ({ size = 16 }: P) => stroke(size, <><circle cx="5" cy="5" r="2" /><circle cx="15" cy="15" r="2" /><path d="M7 5h3a3 3 0 013 3v4.5" /></>)
 export const IconBoard = ({ size = 16 }: P) => stroke(size, <><rect x="3" y="3.5" width="14" height="13" rx="2" /><path d="M3 9h14M10 9v7.5" /></>)
+export const IconGlobe = ({ size = 18 }: P) => stroke(size, <><circle cx="10" cy="10" r="7" /><path d="M3 10h14M10 3c-2.2 2-3.2 4.4-3.2 7s1 5 3.2 7c2.2-2 3.2-4.4 3.2-7s-1-5-3.2-7z" /></>)
 export const IconCheck = ({ size = 14 }: P) => stroke(size, <path d="M4.5 10.5l3.5 3.5 7.5-8" />)
 export const IconPerson = ({ size = 18 }: P) => stroke(size, <><circle cx="10" cy="7" r="3.2" /><path d="M3.5 17c.8-3.4 3.4-5.2 6.5-5.2s5.7 1.8 6.5 5.2" /></>)
 export const IconLayers = ({ size = 18 }: P) => stroke(size, <path d="M10 3l7 3.8-7 3.8-7-3.8zM3 10.2l7 3.8 7-3.8M3 13.6l7 3.8 7-3.8" />)

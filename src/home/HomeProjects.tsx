@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { t } from '../platform/i18n'
-import { listTrash, restoreProject, TRASH_DAYS, type ProjectEntry } from '../canvas/projects'
+import { listTrash, purgeProject, restoreProject, TRASH_DAYS, type ProjectEntry } from '../canvas/projects'
+import { ask } from '../ui/ask'
 import { useEscape } from '../ui/escape'
 import { newProject } from './HomeFeatures'
 import { IconBack, IconClose, IconPlus, IconSearch, IconTrash } from '../ui/icons'
@@ -24,6 +25,13 @@ function TrashDialog({ onClose, onRestored }: { onClose: () => void; onRestored:
     toast(t('home2.restored', picked.length))
     refresh()
     onRestored()
+  }
+  const purge = async () => {
+    const names = (items ?? []).filter((p) => picked.includes(p.id)).map((p) => p.name)
+    if (!await ask({ title: t('home.purge'), message: t('home.purgeConfirm', names.length, names.slice(0, 3).join('、')), confirm: t('home.purge'), danger: true })) return
+    for (const id of picked) await purgeProject(id)
+    toast(t('home.purged', names.length))
+    refresh()
   }
   const left = (p: ProjectEntry) => Math.min(TRASH_DAYS, Math.max(0, Math.ceil((p.trashed! + TRASH_DAYS * DAY_MS - Date.now()) / DAY_MS)))
   const all = !!items?.length && picked.length === items.length
@@ -57,6 +65,7 @@ function TrashDialog({ onClose, onRestored }: { onClose: () => void; onRestored:
           </label>
           <span>{t('home.picked', picked.length)}</span>
           <span className="cr-gen-fill" />
+          <button className="cr-hist-act is-danger" disabled={!picked.length} onClick={() => void purge()}>{t('home.purge')}</button>
           <button className="cr-hist-act is-primary" disabled={!picked.length} onClick={() => void restore()}>{t('home.restore')}</button>
         </footer>
       </div>

@@ -1,17 +1,17 @@
-import { annotated, type PromptGraph } from '../platform/comfy/api'
 import { interrupt } from '../platform/comfy/queue'
+import { FPS, joinGraph, OVERLAP } from './continuation'
 import { groupNodes } from '../canvas/commands'
 import { focusOn } from '../canvas/focus'
 import { inputKey } from './generate'
 import { t } from '../platform/i18n'
 import { shortId } from '../platform/id'
-import { cancel, run, runBuilt, type JobKind } from './jobs'
+import { cancel, run, runBuilt, setSteps, type JobKind } from './jobs'
 import { BASE } from '../canvas/layout'
 import { ask } from '../platform/llm'
 import { fill } from '../platform/prompt'
 import longVideo from './prompts/long-video.md?raw'
 import { videoDims } from '../platform/media'
-import { AUTO_RATIO, modelsFor } from './models'
+import { AUTO_RATIO, modelsFor, ONE_PASS_MAX } from './models'
 import { defaultSettings } from './settings'
 import type { Built } from './ops'
 import { rightOf } from '../canvas/placement'
@@ -19,25 +19,56 @@ import { currentOutput, isKind, kindNode, nodeById, upstream, useReel, type Node
 
 const LONG_JOB = 'long-'
 export const LONG_RANGE = { min: 30, max: 300, default: 30 }
-export const LONG_RESOLUTIONS = ['480p', '720p', '1080p']
 const SEGMENT = 15
 const GAP = 80
 
-interface Segment { image: string; prompt: string; duration: number }
+export interface Segment { image: string; prompt: string; duration: number; cut: boolean }
 
-export const planSystem = (count: number, seconds: number) => fill(longVideo, { count, seconds, segment: SEGMENT })
+/** A stretch of the plan filmed as one take: a cut opens it from a keyframe, or it carries on the take before it (`cut` false). */
+export interface Take { cut: boolean; image: string; prompt: string; duration: number }
+
+/** How a continuing part is filmed and where its times count from: in one pass with the parts before it, or on its own run. */
+const CARRY = {
+  pass: [`such parts are filmed together in one continuous take of up to ${ONE_PASS_MAX} seconds,`, 'the start of the shot it belongs to (a part with "cut": false goes on counting from the part before)'],
+  part: ['such a part opens on the last frames of the part before it,', 'the start of that part'],
+}
+
+export const planSystem = (count: number, seconds: number, onePass = false) => {
+  const [carry, clock] = CARRY[onePass ? 'pass' : 'part']
+  return fill(longVideo, { count, seconds, segment: SEGMENT, carry, clock })
+}
+
+/**
+ * The takes of a plan: every part is a take, and a part that carries on the shot opens on the last frames of the take before. With
+ * `onePass` the parts of each continuous shot are joined into takes of up to ONE_PASS_MAX seconds, made in one sampling pass with
+ * context windows; a longer shot goes on in a further take, and every cut starts a new take from its keyframe.
+ */
+export function takesOf(plan: Segment[], onePass = false): Take[] {
+  const takes: Take[] = []
+  for (const s of plan) {
+    const last = takes[takes.length - 1]
+    if (onePass && last && !s.cut && last.duration + s.duration <= ONE_PASS_MAX) {
+      last.prompt = `${last.prompt}\n${s.prompt}`
+      last.duration += s.duration
+    } else takes.push({ cut: s.cut || !last, image: s.image, prompt: s.prompt, duration: s.duration })
+  }
+  return takes
+}
 
 async function planLong(node: NodeOf<'video'>): Promise<Segment[]> {
   const seconds = node.data.settings.duration
   const count = Math.ceil(seconds / SEGMENT)
-  const text = await ask(node.data.prompt.trim(), planSystem(count, seconds), upstream(node.id).filter((n) => n.type === 'image' && n.data.outputs.length).map((n) => n.data.outputs[0]).slice(0, 1))
+  const text = await ask(node.data.prompt.trim(), planSystem(count, seconds, !!node.data.settings.onePass), upstream(node.id).filter((n) => n.type === 'image' && n.data.outputs.length).map((n) => n.data.outputs[0]).slice(0, 1))
   const list: Segment[] = JSON.parse(text.slice(text.indexOf('['), text.lastIndexOf(']') + 1))
-  return list.filter((s) => s.prompt?.trim()).map((s) => ({
+  return list.filter((s) => s.prompt?.trim()).map((s, i) => ({
     image: (s.image || s.prompt).trim(),
     prompt: s.prompt.trim(),
     duration: Math.min(SEGMENT, Math.max(5, Math.round(Number(s.duration) || SEGMENT))),
+    cut: i === 0 || s.cut !== false,
   }))
 }
+
+const contentEnd = (s: Take) => (s.cut ? 0 : OVERLAP) + Math.round(s.duration * FPS)
 
 const longGroupRef = (id: string) => `${id}:long`
 
@@ -50,43 +81,42 @@ function expand(node: NodeOf<'video'>, plan: Segment[]): [string, string][] {
   const refs = upstream(node.id).filter((n) => n.type === 'image')
   const { ratio, resolution, quality } = node.data.settings
   const width = node.measured?.width ?? BASE
-  const origin = rightOf(node, 2 * width + GAP, plan.length * (BASE + GAP))
-  const pairs = plan.map((s, i): [string, string] => {
+  const takes = takesOf(plan, !!node.data.settings.onePass)
+  const origin = rightOf(node, 2 * width + GAP, takes.length * (BASE + GAP))
+  const pairs: [string, string][] = []
+  takes.forEach((s, i) => {
     const y = origin.y + i * (BASE + GAP)
-    const frame = addNode('image', { x: origin.x, y }, { name: `${t('long.keyframe')} ${i + 1}`, prompt: s.image, model: modelsFor('image')[0].id })
-    patch(frame, { settings: { ...defaultSettings('image'), ratio: ratio === 'auto' ? '16:9' : ratio, resolution: '1K' } })
-    refs.forEach((r) => link(r.id, frame))
     const video = addNode('video', { x: origin.x + width + GAP, y }, { name: `${node.data.name} · ${i + 1}`, prompt: s.prompt, model: node.data.model })
-    patch(video, { settings: { ...defaultSettings('video'), mode: 'image', ratio: 'auto', resolution, quality, duration: s.duration, count: 1 } })
+    const settings = { ...defaultSettings('video'), ratio: 'auto', resolution, quality, duration: s.duration, count: 1 }
+    if (!s.cut) {
+      patch(video, { settings: { ...settings, mode: refs.length ? 'reference' : 'videoRef', tail: contentEnd(takes[i - 1]) - OVERLAP } })
+      link(pairs[i - 1][1], video)
+      refs.forEach((r) => link(r.id, video))
+      pairs.push(['', video])
+      return
+    }
+    const frame = addNode('image', { x: origin.x, y }, { name: `${t('long.keyframe')} ${i + 1}`, prompt: s.image, model: modelsFor('image')[0].id })
+    // a fast long video gets fast keyframes too: a 25-step still ahead of each 6-step take cost more than the take
+    patch(frame, { settings: { ...defaultSettings('image'), ratio: ratio === 'auto' ? '16:9' : ratio, resolution: '1K', quality: quality === 'fast' ? 'low' : 'standard' } })
+    refs.forEach((r) => link(r.id, frame))
+    patch(video, { settings: { ...settings, mode: 'image', ...(s.duration > SEGMENT ? { oneTake: true } : {}) } })
     link(frame, video)
-    return [frame, video]
+    pairs.push([frame, video])
   })
-  const group = groupNodes(pairs.flat(), t('long.group'), longGroupRef(node.id))
+  const group = groupNodes(pairs.flat().filter(Boolean), t('long.group'), longGroupRef(node.id))
   const { nodes, edges, setGraph } = useReel.getState()
-  const hidden = new Set([group, ...pairs.flat()])
+  const hidden = new Set([group, ...pairs.flat().filter(Boolean)])
   setGraph(nodes.map((n) => (hidden.has(n.id) ? { ...n, hidden: true, selected: false } : n)), edges)
   return pairs
 }
 
-export async function stitchGraph(files: string[]): Promise<Built> {
-  const dims = await Promise.all(files.map(videoDims))
-  const [width, height] = dims[0]
-  const graph: PromptGraph = {
-    c: { class_type: 'ConcatenateVideo', inputs: { codec: 'auto' } },
-    s: { class_type: 'SaveVideo', inputs: { video: ['c', 0], filename_prefix: 'comfyreel/long', format: 'auto', codec: 'auto' } },
-  }
-  const uniform = dims.every(([w, h]) => w === width && h === height)
-  files.forEach((file, i) => {
-    graph[`l${i}`] = { class_type: 'LoadVideo', inputs: { file: annotated(file) } }
-    if (uniform) return void (graph.c.inputs[`videos.video${i}`] = [`l${i}`, 0])
-    Object.assign(graph, {
-      [`g${i}`]: { class_type: 'GetVideoComponents', inputs: { video: [`l${i}`, 0] } },
-      [`r${i}`]: { class_type: 'ImageScale', inputs: { image: [`g${i}`, 0], upscale_method: 'lanczos', width, height, crop: 'center' } },
-      [`v${i}`]: { class_type: 'CreateVideo', inputs: { images: [`r${i}`, 0], audio: [`g${i}`, 1], fps: [`g${i}`, 2] } },
-    })
-    graph.c.inputs[`videos.video${i}`] = [`v${i}`, 0]
-  })
-  return { graph, result: 's' }
+export async function stitchGraph(takes: NodeOf<'video'>[]): Promise<Built> {
+  const [width, height] = await videoDims(currentOutput(takes[0])!)
+  return joinGraph(takes.map((v) => ({
+    file: currentOutput(v)!,
+    skip: v.data.settings.tail !== undefined ? OVERLAP : 0,
+    frames: Math.round(v.data.settings.duration * FPS),
+  })), width, height)
 }
 
 const done = (n?: ReelNode) => !!n && !!currentOutput(n) && !n.data.job
@@ -113,26 +143,30 @@ function pump(id: string, job: string): Promise<boolean> {
         return resolve(false)
       }
       const pairs = pairsOf(owner)
-      const nodes = pairs.map(([f, v]) => [nodeById(f), nodeById(v)] as const)
-      if (nodes.some(([f, v]) => failed(v) || (failed(f) && !done(v)))) {
+      const nodes = pairs.map(([f, v]) => [f ? nodeById(f) : null, nodeById(v)] as const)
+      if (nodes.some(([f, v]) => failed(v) || (f !== null && failed(f) && !done(v)))) {
         stop()
         return resolve(false)
       }
-      const finished = nodes.filter(([, v]) => done(v)).length + nodes.filter(([f]) => done(f)).length
+      const steps = nodes.length + nodes.filter(([f]) => f !== null).length
+      const finished = nodes.filter(([, v]) => done(v)).length + nodes.filter(([f]) => f && done(f)).length
       if (finished !== shown) {
         shown = finished
-        useReel.getState().setProgress(job, (0.95 * finished) / (2 * nodes.length))
+        useReel.getState().setProgress(job, (0.95 * finished) / steps)
+        setSteps(job, [Math.min(finished + 1, steps), steps + 1])
       }
       if (nodes.every(([, v]) => done(v))) {
         stop()
         return resolve(true)
       }
-      for (const [f, v] of nodes) {
-        const next = !done(f) ? f! : !currentOutput(v!) ? v! : null
-        if (!next || next.data.job || started.has(next.id)) continue
+      const stills = nodes.every(([f]) => !f || done(f))
+      nodes.forEach(([f, v], i) => {
+        const ready = stills && (f ? done(f) : done(nodes[i - 1]?.[1]))
+        const next = f && !done(f) ? f : ready && !currentOutput(v!) ? v! : null
+        if (!next || next.data.job || started.has(next.id)) return
         started.add(next.id)
         void run(next.id)
-      }
+      })
     }
     const stop = useReel.subscribe(check)
     check()
@@ -143,9 +177,15 @@ async function finish(id: string, job: string) {
   const ok = await pump(id, job)
   const node = nodeById(id)
   useReel.getState().setProgress(job, null)
+  setSteps(job, null)
   if (node?.data.job?.id !== job) return
   if (!ok) return useReel.getState().patch(id, { job: null, error: t('long.failed') })
-  await runBuilt(id, await stitchGraph(pairsOf(node).map(([, v]) => currentOutput(nodeById(v)!)!)))
+  const pairs = pairsOf(node)
+  await runBuilt(id, await stitchGraph(pairs.map(([, v]) => nodeById(v) as NodeOf<'video'>)))
+  const stitch = nodeById(id)?.data.job?.id
+  // the stitch is the last step: pairs, their first frames, then this
+  const total = pairs.length + pairs.filter(([f]) => f !== null).length + 1
+  if (stitch) setSteps(stitch, [total, total])
 }
 
 const locked = (job: string, fn: () => Promise<void>, ifAvailable = false) => (navigator.locks
@@ -209,7 +249,7 @@ export function showProcess(id: string): boolean {
   return true
 }
 
-export const longSettings = { mode: 'long' as const, ratio: AUTO_RATIO, resolution: '720p', count: 1 }
+const longSettings = { mode: 'long' as const, ratio: AUTO_RATIO, count: 1 }
 
 export async function longPreset(node: ReelNode) {
   useReel.getState().patch(node.id, { model: modelsFor('video')[0].id, settings: { ...node.data.settings, ...longSettings, duration: LONG_RANGE.max } })

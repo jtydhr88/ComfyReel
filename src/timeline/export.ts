@@ -4,24 +4,25 @@ import { loadFonts } from '../fonts/library'
 import { t } from '../platform/i18n'
 import type { Built } from '../generation/ops'
 import { rightOf } from '../canvas/placement'
-import { snap } from '../platform/snap'
+import { cappedSize, largestOf, ratioSize } from './outSize'
 import { nodeById, useReel, type NodeOf } from '../canvas/store'
-import { dbToGain, fadesOf, mainClips, mainTrack, round, videoEnd, type TextItem, type Timeline } from './model'
+import { covers, dbToGain, fadesOf, mainClips, mainTrack, round, videoEnd, type TextItem, type Timeline } from './model'
 import { STILL } from './motion'
 import { syncedTimeline, sourceUrl } from './sources'
 import { drawText, shownTexts, textBox, wordsOf } from './text'
 
 export const EXPORT_HEIGHTS = [480, 720, 1080]
+
+export const shownHeight = (heights: number[], picked: number | null) => (picked !== null && heights.includes(picked) ? picked : heights[heights.length - 1])
 export const EXPORT_FORMATS = ['mp4', 'webm'] as const
 export type ExportFormat = (typeof EXPORT_FORMATS)[number]
 export const FPS = 30
 const TRANSITION_KIND: Record<string, string> = { fade: 'fade', dissolve: 'fade', fadeblack: 'black', fadewhite: 'white' }
 
-export function outputSize(tl: Timeline, short: number): [number, number] {
-  const largest = mainClips(tl).filter((c) => c.width && c.height).sort((a, b) => b.width * b.height - a.width * a.height)[0]
-  const [w, h] = largest ? [largest.width, largest.height] : [1920, 1080]
-  const side = Math.min(short, Math.min(w, h))
-  return w >= h ? [snap(side * w / h, 2), snap(side, 2)] : [snap(side, 2), snap(side * h / w, 2)]
+/** The cut's picture size: of the aspect the user chose, else of its largest clip; its short side at most `short`. */
+export const outputSize = (tl: Timeline, short: number): [number, number] => {
+  const largest = largestOf(mainClips(tl).map((c) => [c.width, c.height]))
+  return (tl.ratio && ratioSize(tl.ratio, largest, short)) || cappedSize(largest, short)
 }
 
 export function exportHeight(node: NodeOf<'video'>): number {
@@ -81,6 +82,7 @@ export async function timelineGraph(node: NodeOf<'video'>): Promise<Built> {
     src: src(c.sourceNodeId), start: c.startTime, duration: c.duration, offset: c.sourceOffset, speed: c.speed ?? 1, track: main - c.zIndex,
     ...(c.transform ? { transform: [[c.transform[0][0], 0, round(c.transform[0][2] * k)], [0, c.transform[1][1], round(c.transform[1][2] * k)]] } : {}),
     ...(c.maskShape ? { maskShape: c.maskShape } : {}),
+    fit: covers(tl) ? 'cover' : 'contain',
     muted: !!c.embedAudioMuted || !!tl.videoAudioMutedPerTrack[c.zIndex] || dbToGain(c.decibel) === 0,
     volume: tl.videoAudioVolume * dbToGain(c.decibel),
     ...(c.transitionIn && c.zIndex === main ? { transition: { type: TRANSITION_KIND[c.transitionIn.type], duration: c.transitionIn.duration } } : {}),
@@ -96,7 +98,7 @@ export async function timelineGraph(node: NodeOf<'video'>): Promise<Built> {
   const format = formats.get(node.id) ?? 'mp4'
   formats.delete(node.id)
   const spec = { width, height, fps: FPS, duration: end, format, video, audio, overlays: await overlays(tl, width, height, end) }
-  return { graph: { r: { class_type: 'ComfyReelTimeline', inputs: { timeline: JSON.stringify(spec), filename_prefix: 'comfyreel/edit' } } }, result: 'r' }
+  return { graph: { r: { class_type: 'ComfyReelTimeline', inputs: { timeline: JSON.stringify(spec), filename_prefix: 'comfyreel/edit' } } }, result: 'r', runOn: 'local' }
 }
 
 const local = new Set<string>()
@@ -107,7 +109,7 @@ export function exportAs(nodeId: string, format: ExportFormat, toDisk: boolean) 
   if (toDisk) local.add(nodeId)
 }
 
-export function finishRender(nodeId: string, file: string) {
+export function finishRender(nodeId: string, file: string, target?: string) {
   const node = nodeById(nodeId)
   if (!node) return
   if (local.delete(nodeId)) {
@@ -115,7 +117,8 @@ export function finishRender(nodeId: string, file: string) {
     return
   }
   const { addNode, link } = useReel.getState()
-  const id = addNode('video', rightOf(node), { outputs: [file], name: t('edit.resultName', node.data.name) })
+  const id = addNode('video', rightOf(node), { outputs: [file], name: t('edit.resultName', node.data.name) }, target)
   link(nodeId, id)
+  useReel.getState().patch(nodeId, { exported: id })
   return nodeById(id)
 }

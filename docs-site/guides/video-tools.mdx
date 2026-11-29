@@ -13,14 +13,15 @@ Select a video node to open its toolbar. Like the image tools, each tool writes 
 
 | Tool | Menu items | What it does |
 |---|---|---|
-| **Upscale** | | Creates an **Upscale** node; pick 1080p, 2K or 4K in its panel and press generate (4x-UltraSharp per frame, audio kept). Shown for videos up to 10 minutes. |
+| **Final** | **Final 720P**, **Final 1080P** | Shown on a video made with **Fast** quality (a draft). Makes a new video node with the draft's prompt, inputs and settings at **Standard** quality and the chosen resolution, with the draft connected as a reference clip: the final take keeps the draft's staging, action, camera path, cuts and timing. |
+| **Upscale** | | Creates an **Upscale** node; pick 1080p, 2K or 4K in its panel and press generate (4x-UltraSharp on every frame at its own size, scaled down to the size you picked; audio kept). Shown for videos up to 10 minutes. |
 | **Reshoot segment** | **Reshoot segment**, **Extend** | Reshoot up to five segments of 4.1 to 30 s picked on a filmstrip range bar (no segment picked reshoots the whole clip), or continue the shot from a 4 to 30 s reference range, optionally **Join with the original**. Both need a clip of at least 4 s and use MiniMax H3. |
-| **Shot breakdown** | **Shot breakdown**, **Trim**, **Crop frame**, **Motion capture** | See below. **Trim** keeps a time range (videos up to 10 minutes with a short side up to 1080 px), **Crop frame** crops the picture, **Motion capture** turns the video into a depth or body-pose control video at 480P or 720P (720P up to 30 s; videos up to 3 minutes; the choice is remembered). |
-| **Remove subtitles** | **Remove subtitles**, **Remove subtitles in area** | Cleans burned-in Chinese and English subtitles from the whole video (LTX 2.3 IC-LoRA). **Smart erase** asks you to confirm first; the area mode erases only inside boxes you draw. |
-| **Extract audio** | **Extract audio**, **Extract vocals**, **Extract background**, **Extract sound effects** | Splits into an audio track (`<name>_audio`) and a silent video (`<name>_silent`). Vocals, background and sound effects also create the silent video next to the separated audio (`<name>_vocals`, `<name>_background`, `<name>_SFX`). Sound effects take a description such as "dog barking" (SAM-Audio), optionally keeping the rest. Needs an audio track; vocal and sound-effect separation take videos up to 3 minutes. |
+| **Shot breakdown** | **Shot breakdown**, **Trim**, **Crop frame**, **Motion capture** | See below. **Trim** keeps a time range (videos up to 10 minutes with a short side up to 1080 px), **Crop frame** crops the picture and starts as soon as you press **Crop**, **Motion capture** turns the video into a depth or body-pose control video at 480P or 720P (720P up to 30 s; videos up to 3 minutes; the choice is remembered). |
+| **Remove subtitles** | **Remove subtitles**, **Remove subtitles in area** | Cleans burned-in Chinese and English subtitles from a video of any length (LTX 2.3 IC-LoRA). The clip is redrawn in pieces of up to 121 frames, one job each, and only the subtitle area is taken from the redrawn frames: the lower part of the frame where light text was, or the boxes you draw in the area mode. The rest of the picture, the frame count, the frame rate and the sound are the source's. **Smart erase** asks you to confirm first. |
+| **Extract audio** | **Extract audio**, **Extract vocals**, **Extract background**, **Extract sound effects** | Splits into an audio track (`<name>_audio`) and a silent video (`<name>_silent`). Vocals, background and sound effects give the separated audio (`<name>_vocals`, `<name>_background`, `<name>_SFX`). Sound effects take a description such as "dog barking" (SAM-Audio), optionally keeping the rest. Needs an audio track; vocal and sound-effect separation take videos up to 3 minutes. |
 | **Remove object** | **Video restyle**, **Remove object**, **Modify subject**, **Replace subject**, **Smart matting** | See below. |
 | **Creative Opening** | | A full-screen title-card editor, see below. |
-| Frame capture | **Capture current frame**, **Capture first frame**, **Capture last frame** | Saves a frame as a new image node (current frames are named `Screenshot mm:ss.mmm`). Repeated captures stack 30 px apart beside the source. |
+| Frame capture | **Capture current frame**, **Capture first frame**, **Capture last frame** | Saves a frame as a new image node (current frames are named `Screenshot mm:ss.mmm`). Each capture takes the next free spot beside the source. |
 
 ## Trim shortcuts
 
@@ -31,11 +32,11 @@ Select a video node to open its toolbar. Like the image tools, each tool writes 
 Mark the subjects on the first frame with **Click**, **Box** or **Brush** (up to 5 marks); they are tracked through the whole video with SAM 3.
 
 - **Remove object** erases only the marked subjects and fills in the background with LTX 2.3; every pixel outside the tracked mask is kept from the source.
-- **Modify subject** (describe the change for each mark) and **Replace subject** (upload a replacement image for each mark) use Wan 2.2 VACE, for clips up to 15 s.
+- **Modify subject** (describe the change for each mark) and **Replace subject** (upload a replacement image for each mark) use Wan 2.2 VACE, for clips up to 15 s. A click selects the object, or only the part your instruction names, and just that part changes; a box or brush marks an area such as a window or a wall, which MiniMax H3 redraws.
 - **Video restyle** regenerates the video from up to 3 material images while keeping its motion: **Motion transfer** keeps only the motion, **Element swap** swaps elements in the scene. Uses Wan 2.2 VACE, clips up to 15 s.
 - **Smart matting** keeps a subject (**Auto**, **Describe** or **Click**) on a **Transparent** background (a WEBM with alpha, the default), **Green screen**, **Black**, a **Colour** or an **Image**.
 
-The AI Director can also remove an object you name; it is located with SAM 3 and removed the same way.
+ComfyReel Agent can also remove an object you name; it is located with SAM 3 and removed the same way.
 
 ## Shot breakdown
 

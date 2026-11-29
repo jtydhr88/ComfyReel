@@ -1,5 +1,5 @@
 import { groupNodes } from '../canvas/commands'
-import { derive, deriveOp, linkUpstream } from '../canvas/derive'
+import { derive, deriveOp, linkUpstream, label } from '../canvas/derive'
 import { t } from '../platform/i18n'
 import { sizeFor } from '../canvas/layout'
 import { loadImage } from '../platform/media'
@@ -29,7 +29,7 @@ export async function imageToImage(node: ReelNode, picked: Picked) {
 
 export async function upscaleImage(node: ReelNode, picked: Picked) {
   const source = await placeImage(node, picked)
-  const id = deriveOp(source, { type: 'upscale', factor: 2 }, t('tools.upscale'), 'image', false)
+  const id = deriveOp(source, { type: 'upscale', factor: 2 }, label('tools.upscale'), 'image', false)
   wrap([node.id, id], t('try.upscaleImage'))
 }
 

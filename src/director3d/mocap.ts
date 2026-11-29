@@ -1,5 +1,5 @@
-import { annotated, api, uploadFile, viewUrl, type FileRef, type PromptGraph } from '../platform/comfy/api'
-import { queuePrompt, waitForFiles } from '../platform/comfy/queue'
+import { annotated, uploadFile, viewUrl, type FileRef, type PromptGraph } from '../platform/comfy/api'
+import { promptHistory, queuePrompt, waitForFiles } from '../platform/comfy/queue'
 import { snap } from '../platform/snap'
 import { frameCount, recordCanvas } from '../three/record'
 import { newId, vec, type CharacterTrack, type Composition } from './model'
@@ -63,7 +63,7 @@ export async function captureMotion(take: Take, onQueued?: (promptId: string) =>
   const id = await queuePrompt(mocapGraph(video, tag))
   onQueued?.(id)
   await waitForFiles(id, 'm9')
-  const file = ((await (await api(`/history/${id}`)).json())[id].outputs.m9 as { '3d': FileRef[] })['3d'][0]
+  const file = ((await promptHistory(id)).outputs.m9 as { '3d': FileRef[] })['3d'][0]
   const { glb, info } = patchGlb(await (await fetch(viewUrl(file))).arrayBuffer(), true)
   return { url: await uploadFile(glb, `mocap_${tag}.glb`), info }
 }

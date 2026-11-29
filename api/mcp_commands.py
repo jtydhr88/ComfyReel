@@ -1,17 +1,24 @@
 import asyncio
 import itertools
-import uuid
 
 from aiohttp import web
 from server import PromptServer
 
+from ..bot.command_relay import CommandRelay
 from ._common import json_body, routes
 
 COMMAND_EVENT = "comfyreel-mcp-command"
 CHANGED_EVENT = "comfyreel-canvas-changed"
 DEFAULT_TIMEOUT_S = 20.0
+# how often a command in flight checks that its page is still open
+PAGE_POLL_S = 2.0
 
-_pending: dict[str, tuple[asyncio.Future, str, str]] = {}
+
+class PageGone(ValueError):
+    """The page running a command closed before it answered."""
+
+RELAY = CommandRelay(COMMAND_EVENT, lambda event, data, sid: PromptServer.instance.send_sync(event, data, sid),
+                     changed_event=CHANGED_EVENT)
 _clients: dict[str, tuple[str, int]] = {}
 _ticks = itertools.count()
 
@@ -33,23 +40,25 @@ def owner(project: str, preferred: str = "") -> str | None:
 
 
 async def submit_command(action: str, payload: dict, project: str,
-                         timeout: float = DEFAULT_TIMEOUT_S, client: str = "") -> dict:
+                         timeout: float = DEFAULT_TIMEOUT_S, client: str = "", chat: str = "") -> dict:
+    """`chat`: the agent chat whose turn sends the command; the page cancels that turn's jobs when the turn is stopped."""
     sid = owner(project, client)
     if sid is None:
         raise ValueError(f"no ComfyReel page has the project {project or '(any)'} open — "
                          f"open it in a browser tab and try again")
-    command_id = uuid.uuid4().hex
-    future: asyncio.Future = asyncio.get_running_loop().create_future()
-    _pending[command_id] = (future, _clients[sid][0], sid)
+    task = asyncio.ensure_future(RELAY.submit({"action": action, "project": project, "args": payload, "chat": chat},
+                                              sid=sid, timeout=timeout, project=_clients[sid][0]))
     try:
-        PromptServer.instance.send_sync(COMMAND_EVENT, {"id": command_id, "action": action, "project": project, "args": payload}, sid)
-        return await asyncio.wait_for(future, timeout)
+        while not task.done():
+            await asyncio.wait({task}, timeout=PAGE_POLL_S)
+            if not task.done() and sid not in PromptServer.instance.sockets:
+                task.cancel()
+                raise PageGone(f"the ComfyReel page running {action!r} was closed before it answered")
+        return task.result()
     except asyncio.TimeoutError:
         raise ValueError(
             f"no ComfyReel page answered the {action!r} command within {timeout:.0f}s — "
             f"the project {project or '(any)'} must stay open in a browser tab")
-    finally:
-        _pending.pop(command_id, None)
 
 
 @routes.post("/comfyreel/mcp_client")
@@ -61,15 +70,5 @@ async def post_client(request: web.Request) -> web.Response:
 
 @routes.post("/comfyreel/mcp_command_result")
 async def post_command_result(request: web.Request) -> web.Response:
-    body = await json_body(request)
-    future, project, sid = _pending.get(str(body.get("command_id") or ""), (None, "", ""))
-    if future is None or future.done():
-        return web.json_response({"ok": False, "reason": "unknown or expired command"})
-    if body.get("changed"):
-        PromptServer.instance.send_sync(CHANGED_EVENT, {"project": project, "client_id": sid})
-    if body.get("ok"):
-        result = body.get("result")
-        future.set_result(result if isinstance(result, dict) else {"result": result})
-    else:
-        future.set_exception(ValueError(str(body.get("error") or "command failed in the ComfyReel page")))
-    return web.json_response({"ok": True})
+    out, status = RELAY.resolve(await json_body(request), "command failed in the ComfyReel page")
+    return web.json_response(out, status=status)

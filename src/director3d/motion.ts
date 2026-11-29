@@ -32,7 +32,7 @@ function loadTake(url: string): Promise<THREE.AnimationClip | null> {
 
 export async function motionLength(clip: MotionClip): Promise<number> {
   if (clip.motion === 'mocap') return (await loadTake(clip.source!))?.duration ?? 1
-  return (await loadLibrary()).get(MOTION_CLIPS[clip.motion])?.duration ?? 1
+  return (await loadLibrary().catch(() => new Map<string, THREE.AnimationClip>())).get(MOTION_CLIPS[clip.motion])?.duration ?? 1
 }
 
 interface Runtime { mixer: THREE.AnimationMixer; action: THREE.AnimationAction | null }
@@ -42,7 +42,7 @@ export class MotionDriver {
   private clips = new Map<string, THREE.AnimationClip>()
 
   async load(c?: Composition) {
-    this.clips = new Map([...(await loadLibrary()), ...this.clips])
+    this.clips = new Map([...(await loadLibrary().catch(() => new Map<string, THREE.AnimationClip>())), ...this.clips])
     const sources = c?.animation.characterTracks.flatMap((tr) => tr.motionClips.map((m) => m.source ?? '')).filter(Boolean) ?? []
     for (const url of new Set(sources)) {
       const clip = await loadTake(url)

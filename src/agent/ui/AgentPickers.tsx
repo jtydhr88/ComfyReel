@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react'
 
-import { defaultProvider, loadProviders, openChat, saveSettings, updateChat, useBot } from '../bot'
+import { defaultProvider, loadProviders, openChat, providerDetail, saveSettings, updateChat, useBot } from '../bot'
 import { useAgentMode, type Mode } from '../modes'
 import { setPrefs } from '../prefs'
 import { t } from '../../platform/i18n'
 import { IconCheck, IconChevron, IconChevronRight, IconHand, IconSpark } from '../../ui/icons'
 import { IconAuto } from './directorIcons'
 import { Popover } from '../../ui/Popover'
+import { openAgentSettings } from '../../ui/agentSettings'
 
 export function AgentPicker() {
   const ref = useRef<HTMLButtonElement>(null)
@@ -35,7 +36,7 @@ export function AgentPicker() {
         {providers.map((p) => (
           <button key={p.id} disabled={!p.available} className={`cr-model-item${p.id === providerId ? ' is-active' : ''}`} onClick={() => pick(p.id)}>
             <span className="cr-model-icon"><IconSpark /></span>
-            <span className="cr-model-text"><b>{p.label}</b><small>{p.available ? p.version || t('bot.available') : p.detail || t('bot.unavailable')}</small></span>
+            <span className="cr-model-text"><b>{p.label}</b><small>{p.available ? p.version || t('bot.available') : providerDetail(p) || t('bot.unavailable')}</small></span>
           </button>
         ))}
         {options.length > 0 && (
@@ -48,7 +49,7 @@ export function AgentPicker() {
             ))}
           </>
         )}
-        <button className="cr-agent-pick-settings" onClick={() => { setOpen(false); useBot.setState({ settingsOpen: true }) }}>{t('bot.settings')}</button>
+        <button className="cr-agent-pick-settings" onClick={() => { setOpen(false); openAgentSettings() }}>{t('bot.settings')}</button>
       </Popover>
     </>
   )

@@ -16,7 +16,7 @@ if str(_REPO.parent) not in sys.path:
     sys.path.insert(0, str(_REPO.parent))
 
 BASE = Path(tempfile.mkdtemp(prefix="comfyreel-tests-"))
-atexit.register(shutil.rmtree, BASE, True)  # one per pytest run; left behind, these piled up in %TEMP%
+atexit.register(shutil.rmtree, BASE, True)
 SENT: list[tuple[str, dict]] = []
 
 
@@ -98,11 +98,17 @@ def _install_stubs() -> None:
 
     ps = _PromptServer()
     ps.routes = web.RouteTableDef()
+    ps.address = "127.0.0.1"
     ps.port = 8188
     ps.sockets = {}
     ps.user_manager = _UserManager()
     ps.prompt_queue = _Queue()
     ps.send_sync = lambda event, data, sid=None: SENT.append((event, data))
+
+    async def send_bytes(event, data, sid=None):
+        SENT.append((event, {"bytes": bytes(data), "sid": sid}))
+
+    ps.send_bytes = send_bytes
     _PromptServer.instance = ps
     _make_module("server", PromptServer=_PromptServer)
 
@@ -110,7 +116,8 @@ def _install_stubs() -> None:
 _install_stubs()
 
 from ComfyReel import api
-from ComfyReel.api import bot_asks, chat_store
+from ComfyReel.api import chat_store
+from ComfyReel.bot import bot_asks
 from ComfyReel.api.bot_turns import ACTIVE_TURNS, QUEUED
 from ComfyReel.api.settings import SETTINGS_SPEC
 from ComfyReel.bot import register_provider

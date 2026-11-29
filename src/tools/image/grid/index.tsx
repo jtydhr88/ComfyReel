@@ -1,11 +1,16 @@
 import { t } from '../../../platform/i18n'
 import type { Entry, ToolDef } from '../../ui/tools'
+import { gridFor } from '../gridDetect'
 import { GridBar, GridLayer, GridPicker, openGrid } from '../ui/GridSplit'
 
 const GRIDS: [number, number][] = [[2, 2], [3, 3], [4, 4], [5, 5]]
 
 export default {
   entries: [
+    {
+      bar: 'image', slot: 'split', order: -1,
+      item: (c) => ({ label: t('tb.split.auto'), title: t('tb.split.autoTip'), act: () => void gridFor(c.node, c.src).then(([cols, rows]) => openGrid(c.node.id, cols, rows)) }),
+    },
     ...GRIDS.map(([cols, rows], i): Entry => ({
       bar: 'image',
       slot: 'split',

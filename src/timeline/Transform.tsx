@@ -4,7 +4,7 @@ import { t } from '../platform/i18n'
 import { useEdit } from './editStore'
 import { outputSize } from './export'
 import { baseRect, clampScale, hits, matrix, matrixOf, placedRect, visibleVideos } from './layout'
-import { type Rect, type TextItem, type Timeline } from './model'
+import { covers, type Rect, type TextItem, type Timeline } from './model'
 import { activeTexts, shownTexts, textBox } from './text'
 
 type Handle = 'tl' | 'tr' | 'br' | 'bl'
@@ -39,7 +39,7 @@ function guidesFor(tl: Timeline, id: string, time: number, ow: number, oh: numbe
   const out = { x: [0, ow / 2, ow], y: [0, oh / 2, oh] }
   for (const c of visibleVideos(tl, time)) {
     if (c.id === id) continue
-    const r = placedRect(c, ow, oh)
+    const r = placedRect(c, ow, oh, covers(tl))
     out.x.push(r.left, r.left + r.width / 2, r.left + r.width)
     out.y.push(r.top, r.top + r.height / 2, r.top + r.height)
   }
@@ -122,7 +122,7 @@ export function Transform() {
     const item = texts.find((x) => x.id === id)
     const c = tl.clips.find((x) => x.id === id)
     const p = toOutput(e)
-    const geo = item ? measure(item) : { box: placedRect(c!, ow, oh), origin: baseRect(c!, ow, oh), scale: matrixOf(c!)[0][0] }
+    const geo = item ? measure(item) : { box: placedRect(c!, ow, oh, covers(tl)), origin: baseRect(c!, ow, oh, covers(tl)), scale: matrixOf(c!)[0][0] }
     setPlaying(false)
     drag.current = { id, text: !!item, handle, x: e.clientX, y: e.clientY, unit: p.unit, base: tl, start: geo.box, origin: geo.origin, scale: geo.scale, moved: false }
     ref.current!.setPointerCapture(e.pointerId)
@@ -138,7 +138,7 @@ export function Transform() {
       useEdit.setState({ panel: tl.subtitles.includes(word) ? 'subtitle' : 'text' })
       return begin(e, word.id, null)
     }
-    const hit = visible.filter((c) => hits(c, ow, oh, p.x, p.y)).pop()
+    const hit = visible.filter((c) => hits(c, ow, oh, p.x, p.y, covers(tl))).pop()
     if (!hit) return select([])
     select([hit.id])
     useEdit.setState({ panel: 'clip' })
@@ -190,7 +190,7 @@ export function Transform() {
     if (next) commit(next)
   }
 
-  const target = text ? { id: text.id, box: measure(text).box } : clip && { id: clip.id, box: placedRect(clip, ow, oh) }
+  const target = text ? { id: text.id, box: measure(text).box } : clip && { id: clip.id, box: placedRect(clip, ow, oh, covers(tl)) }
   const circle = !text && clip?.maskShape === 'circle'
   return (
     <div ref={ref} className="cr-tl-transform nodrag" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>

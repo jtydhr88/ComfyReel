@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { cancelTurnJobs, forgetTurn } from './turnJobs'
 
 import { api } from '../platform/comfy/api'
 import { t } from '../platform/i18n'
@@ -35,6 +36,13 @@ export interface BotBlock {
   mode?: string
   chat_id?: string
   title?: string
+  old?: Record<string, string>
+  reasons?: string[]
+  episode?: number
+  total?: number
+  interim?: boolean
+  code?: string
+  params?: Record<string, string | number>
 }
 export interface BotMessage { id: string; chat_id: string; role: 'user' | 'assistant'; blocks: BotBlock[]; status: string; created_at: number; usage?: { context_tokens?: number } | null }
 export interface BotChat {
@@ -61,12 +69,13 @@ export interface ProviderInfo {
   models: string[]
   model_options?: ModelOption[]
   context_window?: number
+  detail_code?: string
+  detail_params?: Record<string, string | number>
 }
 export type BotSettings = Record<string, string | boolean>
 
 interface BotState {
   open: boolean
-  settingsOpen: boolean
   enabled: boolean | null
   providers: ProviderInfo[]
   settings: BotSettings
@@ -76,11 +85,13 @@ interface BotState {
   newProvider: string
   newRunMode: 'auto' | 'ask'
   draft: string
+  stopping: string | null
+  /** Queued messages a stop holds back until the user sends or deletes them. */
+  held: string[]
 }
 
 export const useBot = create<BotState>(() => ({
   open: false,
-  settingsOpen: false,
   enabled: null,
   providers: [],
   settings: {},
@@ -90,6 +101,8 @@ export const useBot = create<BotState>(() => ({
   newProvider: '',
   newRunMode: 'ask',
   draft: '',
+  stopping: null,
+  held: [],
 }))
 
 const get = useBot.getState
@@ -105,10 +118,20 @@ export const toolLabel = (name?: string) => {
 let project = ''
 let me = ''
 
+/** The user's-language text for a kit error code, filled with its params; the English fallback for unknown codes. */
+export function errorText(code: string | undefined, params: Record<string, unknown> | undefined, fallback: string): string {
+  const key = `bot.error.${code}`
+  const text = code ? t(key) : key
+  if (text === key) return fallback
+  return text.replace(/\{(\w+)\}/g, (m, name: string) => (params && name in params ? String(params[name]) : m))
+}
+
+export const providerDetail = (p: ProviderInfo) => errorText(p.detail_code, p.detail_params, p.detail)
+
 async function json<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await api(path, init)
   const body = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(body.error ?? `${path} failed: ${res.status}`)
+  if (!res.ok) throw new Error(errorText(body.code, body.params, body.error ?? `${path} failed: ${res.status}`))
   return body as T
 }
 
@@ -154,6 +177,7 @@ function upsertChat(chat: BotChat) {
 async function ensureChat(): Promise<BotChat> {
   const current = currentChat()
   if (current) return current
+  if (!get().newProvider && !get().providers.length) await loadProviders()
   const provider = get().newProvider || defaultProvider()
   if (!provider) throw new Error(t('bot.noAgent'))
   const { chat } = await json<{ chat: BotChat }>('/comfyreel/bot/chats', send({ project, provider, run_mode: get().newRunMode }))
@@ -173,7 +197,9 @@ export async function sendMessage(text: string, refs: Ref[], context = '', skill
 
 export async function stopTurn() {
   const chat = currentChat()
-  if (chat?.busy) await json(`/comfyreel/bot/chats/${chat.id}/stop`, { method: 'POST' })
+  if (!chat?.busy) return
+  set({ stopping: chat.id })
+  await json(`/comfyreel/bot/chats/${chat.id}/stop`, { method: 'POST' }).catch(() => set({ stopping: null }))
 }
 
 export async function compactChat(id: string) {
@@ -200,7 +226,10 @@ export async function saveBlocks(m: BotMessage, blocks: BotBlock[]) {
   await json(`/comfyreel/bot/chats/${m.chat_id}/messages/${m.id}`, send({ blocks }, 'PATCH'))
 }
 
-export const voteMessage = (m: BotMessage, value: number) => saveBlocks(m, [...m.blocks.filter((b) => b.type !== 'vote'), ...(value ? [{ type: 'vote', value }] : [])])
+export function voteMessage(m: BotMessage, value: number, reasons: string[] = [], text = '') {
+  const vote: BotBlock = { type: 'vote', value, ...(reasons.length ? { reasons } : {}), ...(text ? { text } : {}) }
+  return saveBlocks(m, [...m.blocks.filter((b) => b.type !== 'vote'), ...(value ? [vote] : [])])
+}
 
 export async function updateChat(id: string, patch: Partial<Pick<BotChat, 'title' | 'run_mode'>>) {
   upsertChat((await json<{ chat: BotChat }>(`/comfyreel/bot/chats/${id}`, send(patch, 'PATCH'))).chat)
@@ -219,19 +248,36 @@ function patchMessage(chatId: string, messageId: string, fn: (m: BotMessage) => 
 
 const append = (m: BotMessage, block: BotBlock): BotMessage => ({ ...m, blocks: [...m.blocks, block] })
 
+function grow(m: BotMessage, type: string, text: string): BotMessage {
+  const last = m.blocks.at(-1)
+  return last?.type === type ? { ...m, blocks: [...m.blocks.slice(0, -1), { ...last, text: (last.text ?? '') + text }] } : append(m, { type, text })
+}
+
+/** The text written since the last tool step was a working note: the agent called another tool after it. */
+export function markInterim(m: BotMessage): BotMessage {
+  const blocks = [...m.blocks]
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    if (blocks[i].type === 'text') blocks[i] = { ...blocks[i], interim: true }
+    else if (blocks[i].type !== 'thinking') break
+  }
+  return { ...m, blocks }
+}
+
 const reducers: Record<string, (e: any) => void> = {
   chat_created: (e) => upsertChat(e.chat),
   chat_updated: (e) => upsertChat(e.chat),
   chat_deleted: (e) => {
     set({ chats: get().chats.filter((c) => c.id !== e.chat_id) })
-    if (get().chatId === e.chat_id) void openChat(null)
+    if (get().chatId === e.chat_id) openChat(null).catch(() => {})
   },
   messages_logged: (e) => {
     if (get().chatId === e.chat_id) set({ messages: [...get().messages, ...e.messages] })
   },
   messages_deleted: (e) => {
+    set({ held: get().held.filter((id) => !e.message_ids.includes(id)) })
     if (get().chatId === e.chat_id) set({ messages: get().messages.filter((m) => !e.message_ids.includes(m.id)) })
   },
+  queue_held: (e) => set({ held: [...get().held, ...e.message_ids] }),
   compact_start: (e) => {
     set({ chats: get().chats.map((c) => (c.id === e.chat_id ? { ...c, busy: true } : c)) })
     if (get().chatId === e.chat_id) set({ messages: [...get().messages, e.message] })
@@ -240,16 +286,17 @@ const reducers: Record<string, (e: any) => void> = {
     if (get().chatId === e.chat_id) set({ messages: [...get().messages, e.user_message] })
   },
   turn_start: (e) => {
+    set({ held: get().held.filter((id) => id !== e.user_message.id) })
     set({ chats: get().chats.map((c) => (c.id === e.chat_id ? { ...c, busy: true } : c)) })
     if (get().chatId !== e.chat_id) return
     set({ messages: [...get().messages.filter((m) => m.id !== e.user_message.id), e.user_message, e.assistant_message] })
   },
-  turn_delta: (e) => patchMessage(e.chat_id, e.message_id, (m) => {
-    const last = m.blocks.at(-1)
-    return last?.type === 'text' ? { ...m, blocks: [...m.blocks.slice(0, -1), { ...last, text: (last.text ?? '') + e.text }] } : append(m, { type: 'text', text: e.text })
-  }),
+  turn_delta: (e) => patchMessage(e.chat_id, e.message_id, (m) => grow(m, 'text', e.text)),
+  turn_interim: (e) => patchMessage(e.chat_id, e.message_id, markInterim),
+  turn_thinking: (e) => patchMessage(e.chat_id, e.message_id, (m) => grow(m, 'thinking', e.text)),
   turn_tool_use: (e) => patchMessage(e.chat_id, e.message_id, (m) => append(m, { type: 'tool_use', name: e.name, input: e.input, id: e.id })),
   turn_tool_result: (e) => patchMessage(e.chat_id, e.message_id, (m) => append(m, { type: 'tool_result', name: e.name, text: e.text, status: e.status, id: e.id, duration_ms: e.duration_ms })),
+  turn_notice: (e) => patchMessage(e.chat_id, e.message_id, (m) => append(m, { type: 'notice', level: e.level, code: e.code, text: e.text })),
   turn_ask: (e) => patchMessage(e.chat_id, e.message_id, (m) => append(m, { type: 'ask', status: 'pending', ...e })),
   turn_ask_resolved: (e) => patchMessage(e.chat_id, e.message_id, (m) => ({
     ...m,
@@ -258,10 +305,16 @@ const reducers: Record<string, (e: any) => void> = {
       : b)),
   })),
   turn_done: (e) => {
+    if (get().stopping === e.chat_id) set({ stopping: null })
+    // a stopped turn takes back the jobs it and its sub-agents queued; a finished one leaves them running
+    if (e.status === 'stopped' || e.status === 'aborted') cancelTurnJobs(e.chat_id)
+    else forgetTurn(e.chat_id)
     set({ chats: get().chats.map((c) => (c.id === e.chat_id ? { ...c, busy: false, failed: e.status === 'error', ...(e.title ? { title: e.title } : {}) } : c)) })
-    if (get().chatId === e.chat_id) void openChat(e.chat_id)
+    if (get().chatId === e.chat_id) openChat(e.chat_id).catch(() => {})
   },
 }
+
+export const handleBotEvent = (e: { event: string }) => reducers[e.event]?.(e)
 
 export async function refreshBot() {
   const [, settings] = await Promise.all([loadProviders(), json<BotSettings>('/comfyreel/settings')])
@@ -272,6 +325,7 @@ export async function refreshBot() {
 
 export function startBot(projectId: string) {
   project = projectId
-  void refreshBot()
-  return onComfyEvent('comfyreel-bot', (e: { event: string }) => reducers[e.event]?.(e))
+  // with the server down the panel stays as it is; the next reconnect or settings change loads it again
+  refreshBot().catch(() => {})
+  return onComfyEvent('comfyreel-bot', handleBotEvent)
 }

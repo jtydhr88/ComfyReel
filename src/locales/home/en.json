@@ -11,13 +11,16 @@
   "home.nav.trash": "Trash",
   "home.trashEmpty": "Trash is empty",
   "home.restore": "Restore",
+  "home.purge": "Delete forever",
+  "home.purgeConfirm": "Delete the {0} selected projects ({1}) forever? This cannot be undone.",
+  "home.purged": "{0} items deleted forever",
   "home.more": "More",
   "home.open": "Open",
   "home.rename": "Rename",
   "home.duplicate": "Duplicate",
   "home.features": "Features",
   "home.feature.script": "Original and adapted scripts",
-  "home.feature.director": "AI director",
+  "home.feature.director": "Directing",
   "home.feature.characters": "Character studio",
   "home.feature.edit": "Smart edit",
   "home.back": "Back",
@@ -43,5 +46,6 @@
   "home2.noMatch": "No matching results",
   "home2.restored": "{0} items restored",
   "home2.selectAll": "Select all",
-  "home2.clear": "Clear"
+  "home2.clear": "Clear",
+  "home.backToComfyUI": "Back to ComfyUI"
 }

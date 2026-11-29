@@ -1,3 +1,6 @@
+import { fillPrompt, toolPrompt } from '../../generation/toolPrompts'
+import { RELIGHT_PROMPT, RELIGHT_REF_PROMPT } from './prompts'
+
 const RING = ['front', 'front-right', 'right', 'back-right', 'back', 'back-left', 'left', 'front-left']
 
 export const LIGHT_DIRECTIONS = [...RING, ...RING.map((d) => `high-${d}`), ...RING.map((d) => `low-${d}`), 'top', 'bottom']
@@ -38,11 +41,11 @@ export const LOOKS: LightLook[] = [
   { id: 'overexposedFilm', prompt: 'Kodak film texture, overexposed bright film look', brightness: 100, art: 'radial-gradient(circle at 50% 35%, #fff8e8, #f1d6b0 45%, #c9a27c)' },
   { id: 'blueBacklight', direction: 'low-back', color: '#2d34fa', art: 'radial-gradient(circle at 50% 100%, #4a5bff, #141a5c 55%, #05061a)' },
   { id: 'rembrandt', direction: 'high-front-left', art: 'linear-gradient(120deg, #e9c79a, #6b4a2c 45%, #120c08 70%)' },
-  { id: 'cyberpunk', prompt: 'Blade Runner 2049 style lighting with a minimalist background', art: 'linear-gradient(135deg, #ff3fa4, #2a0f45 50%, #00e0ff)' },
+  { id: 'cyberpunk', prompt: 'hazy night light from saturated magenta and cyan neon, deep shadows, minimalist background', art:'linear-gradient(135deg, #ff3fa4, #2a0f45 50%, #00e0ff)' },
   { id: 'sunsetPsychedelic', swatch: true, art: 'radial-gradient(circle at 50% 30%, #ffb03a, #e8421f 40%, #1f5f63 85%)' },
   { id: 'mysteryDark', prompt: 'Venetian blind lighting, mysterious and elegant', brightness: 10, art: 'repeating-linear-gradient(160deg, #3a3326 0 6px, #0d0b08 6px 14px)' },
   { id: 'goldenHour', prompt: 'turn the light and shadow into a golden hour look', art: 'linear-gradient(180deg, #ffd27a, #e08a3c 55%, #4b2a17)' },
-  { id: 'nolanColdGray', prompt: 'Nolan-style cold gray color grading', art: 'linear-gradient(180deg, #a9b3ba, #59636b 55%, #1d2327)' },
+  { id: 'nolanColdGray', prompt: 'cold desaturated steel-grey color grading with soft overcast light and dense blacks', art: 'linear-gradient(180deg, #a9b3ba, #59636b 55%, #1d2327)' },
 ]
 
 const HUES: [number, string][] = [[15, 'red'], [40, 'orange'], [65, 'golden yellow'], [160, 'green'], [200, 'cyan'], [255, 'blue'], [290, 'purple'], [335, 'magenta'], [360, 'red']]
@@ -69,13 +72,8 @@ export function relightPrompt(op: Relight, extra: string): string {
   if (op.rim) parts.push(`a bright rim light from ${from(op.rim).replace(/^an? (high |low )?key light from /, '')} outlining the subject`)
   const level = op.brightness === undefined ? '' : LEVELS[Math.round(op.brightness / 25)]
   const look = [op.prompt, extra].filter(Boolean).join('. ')
-  const lead = op.ref
-    ? 'Image 2 is an abstract swatch of the target lighting colors, not a scene. ' +
-      `Relight image 1 so its light color, color temperature, brightness and mood match image 2${parts.length ? `, with ${parts.join(', ')}` : ''}, ` +
-      'with realistic shadows and highlights.'
-    : `Relight this image${parts.length ? ` with ${parts.join(', ')}` : ''}, with realistic shadows and highlights.`
-  const keep = op.ref
-    ? 'Keep the background, setting, composition, people, faces and outfits of image 1 exactly the same.'
-    : 'Keep the composition, people, faces, outfits and content unchanged.'
-  return `${lead}${level ? ` Make the overall lighting ${level}.` : ''}${look ? ` Lighting look: ${look}.` : ''} ${keep}`
+  const light = parts.length ? `${op.ref ? ',' : ''} with ${parts.join(', ')}` : ''
+  const after = `${level ? ` Make the overall lighting ${level}.` : ''}${look ? ` Lighting look: ${look}.` : ''}`
+  const template = op.ref ? toolPrompt('relight.ref', RELIGHT_REF_PROMPT) : toolPrompt('relight', RELIGHT_PROMPT)
+  return fillPrompt(template, { light, look: after })
 }

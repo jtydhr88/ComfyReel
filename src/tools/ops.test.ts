@@ -1,12 +1,33 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { canvas, classes, expectWired, media, named, node } from '../__tests__/graph'
+import { canvas, classes, expectBuilt, expectWired, media, named, node } from '../__tests__/graph'
 import type { Inputs } from '../generation/generate'
 import { samGraph } from '../generation/ops'
 import { anglePrompt } from './image/angles/op'
 import { AGENT_TOOLS, agentOp, opGraph, opMissing, opOutput, OPS, readsPrompt, type Op } from './ops'
 
 vi.mock('./video/findTarget', () => ({ findTarget: async () => [[0.1, 0.2, 0.3, 0.4]] }))
+vi.mock('./video/clipEdit/derive', async (load) => ({
+  ...(await load<object>()),
+  grabFrameAt: async () => media('frame.png', 1280, 720),
+  maskBits: async () => new Uint8Array(4).fill(1),
+  uploadHole: async () => media('hole.png', 1280, 720),
+  areaOf: async () => ({ region: media('region.png'), footprint: media('foot.png'), front: [], moving: false, share: 0.3 }),
+}))
+vi.mock('../platform/comfy/queue', async (load) => ({
+  ...(await load<object>()),
+  queuePrompt: async () => 'prompt',
+  waitForFiles: async () => [media('part.png', 1280, 720)],
+}))
+vi.mock('./image/layerPixels', () => ({
+  // one 2x1 layer showing the source's left pixel
+  readPictures: async (srcs: string[]) => ({
+    pictures: srcs.map((_, i) => ({ data: new Uint8ClampedArray(i ? [9, 9, 9, 255, 9, 9, 9, 255] : [9, 9, 9, 255, 0, 0, 0, 0]), w: 2, h: 1 })),
+    natural: srcs.map(() => [4, 2]),
+  }),
+  uploadMask: async () => 'comfyreel/mask.png [input]',
+  uploadCrop: async () => ({ src: 'comfyreel/layer.png [input]', aspect: 1 }),
+}))
 
 const IMAGE = media('a.png', 1024, 768)
 const VIDEO = media('a.mp4', 1280, 720, 6)
@@ -50,9 +71,10 @@ const VIDEO_OPS: Case[] = [
   ['remove subtitles', { type: 'removeSubtitles' }],
   ['remove object', { type: 'removeObject', target: 'the cup' }],
   ['remove subtitles in boxes', { type: 'removeSubtitles', boxes: [[0, 600, 1280, 100]] }],
-  ['extend', { type: 'extend', frame: media('last.png'), seconds: 5, join: true }],
-  ['extend without join', { type: 'extend', frame: media('last.png'), seconds: 5, join: false }],
-  ['reshoot', { type: 'reshoot', segments: [{ start: 1, end: 3, first: media('f.png'), last: media('l.png') }] }],
+  ['extend', { type: 'extend', seconds: 5, join: true }],
+  ['extend without join', { type: 'extend', seconds: 5, join: false }],
+  ['reshoot', { type: 'reshoot', segments: [{ start: 1, end: 3 }] }],
+  ['free reshoot', { type: 'reshoot', segments: [{ start: 0, end: 6 }], free: true }],
   ['crop video', { type: 'cropVideo', x: 0.1, y: 0.1, w: 0.5, h: 0.5 }],
   ['matting by points', { type: 'matting', target: '', points: [[0.5, 0.5]], color: '#00b140' }],
   ['matting by text', { type: 'matting', target: 'person', points: [], image: media('bg.png') }],
@@ -62,6 +84,11 @@ const VIDEO_OPS: Case[] = [
   ['video switch', { type: 'videoSwitch', images: [media('s.png')], text: 'a robot', control: 'depth' }],
   ['subject edit', { type: 'subjectEdit', marks: [{ points: [[0.4, 0.5]], text: 'a cat', image: media('cat.png') }] }],
   ['subject remove', { type: 'subjectEdit', marks: [{ points: [], box: [0.1, 0.1, 0.2, 0.2], text: '' }], remove: true }],
+  ['edit the reference frame', { type: 'firstFrame', text: '改成夜晚', at: 0, frame: media('frame.png') }],
+  ['edit a marked part of the reference frame', { type: 'firstFrame', text: '把外套改成红色', at: 3, frame: media('frame.png'), mask: MASK }],
+  ['apply a part edit', { type: 'clipEdit', mode: 'part', text: 'x', at: 0, frame: media('frame.png'), parts: [{ points: [[0.5, 0.5]], text: 'x' }] }],
+  ['apply an area edit on H3', { type: 'clipEdit', mode: 'area', engine: 'h3', text: 'x', at: 10, frame: media('frame.png'), look: 'Snow.' }],
+  ['apply a whole-clip edit', { type: 'clipEdit', mode: 'whole', text: 'x', at: 0 }],
 ]
 
 const AUDIO_OPS: Case[] = [
@@ -77,7 +104,8 @@ const CASES = [...IMAGE_OPS, ...VIDEO_OPS, ...AUDIO_OPS]
 
 describe('opGraph wiring', () => {
   it.each(CASES)('%s', async (_, op, over) => {
-    expectWired(await opGraph(op, inputs(over), 'extra words', node('image')))
+    const target = node('image')
+    await expectBuilt(await opGraph(op, inputs(over), 'extra words', target), target)
   })
 
   it('builds a smart edit from its connected video', async () => {
@@ -92,7 +120,8 @@ describe('opGraph wiring', () => {
   it.each(Object.entries(AGENT_TOOLS))('agent tool %s builds from default params', async (name) => {
     const [op, kind] = agentOp(name, name === 'scene' ? { scene: 'storyboard' } : {})
     expect(kind).toBe(opOutput(op))
-    expectWired(await opGraph(op, inputs({ audios: [AUDIO] }), '', node(kind)))
+    const target = node(kind)
+    await expectBuilt(await opGraph(op, inputs({ audios: [AUDIO] }), '', target), target)
   })
 })
 
@@ -133,6 +162,18 @@ describe('opGraph details', () => {
     expect(classes(many.graph)).toContain('ImageBatch')
   })
 
+  it('takes the traces around an erased thing from the redrawn picture too', async () => {
+    const plain = await opGraph({ type: 'erase', mask: MASK }, inputs(), '', node('image'))
+    expect(plain.graph.t6).toBeUndefined()
+    expect(plain.graph.m9.inputs).toMatchObject({ destination: ['f4', 0], source: ['m1', 0] })
+    const built = await opGraph({ type: 'erase', mask: MASK, traces: true }, inputs(), '', node('image'))
+    expectWired(built)
+    expect(String(named(built.graph, 'prompt').inputs.prompt)).toContain('shadow, reflection or glow')
+    expect(built.graph.f1.inputs.mask).toEqual(['t6', 0])
+    expect(built.graph.tb1.inputs).toMatchObject({ image1: built.graph.m5.inputs.source, image2: built.graph.m5.inputs.destination, blend_mode: 'difference' })
+    expect(built.graph.td1.inputs).toMatchObject({ image1: built.graph.m5.inputs.destination, image2: built.graph.m5.inputs.source })
+  })
+
   it('names the target in the erase prompt', async () => {
     const { graph } = await opGraph({ type: 'erase', mask: MASK, target: 'cup' }, inputs(), '', node('image'))
     expect(String(named(graph, 'prompt').inputs.prompt)).toContain('The cup was erased')
@@ -143,10 +184,23 @@ describe('opGraph details', () => {
     expect(named(graph, 'latent').inputs).toMatchObject({ width: 2048, height: 1024 })
   })
 
+  it('completes a picture at its own aspect and size', async () => {
+    const { graph } = await opGraph({ type: 'scene', scene: 'scene_completion' }, inputs({ images: [IMAGE] }), '', node('image'))
+    expect(Object.values(graph).some((n) => n.class_type === 'EmptySD3LatentImage' || n.class_type === 'EmptyLatentImage')).toBe(false)
+    expect(graph.u1).toBeUndefined()
+  })
+
   it('builds even video upscale sizes', async () => {
     const { graph } = await opGraph({ type: 'videoUpscale', long: 1000 }, inputs(), '', node('image'))
-    expect(graph.v6.inputs.width).toBe(1000)
-    expect(graph.v6.inputs.height).toBe(562)
+    expect(graph.v5.inputs.width).toBe(1000)
+    expect(graph.v5.inputs.height).toBe(562)
+  })
+
+  it('gives the upscale model the video frames at their own size, a few at a time in a node that can be cancelled', async () => {
+    const { graph } = await opGraph({ type: 'videoUpscale', long: 1920 }, inputs(), '', node('image'))
+    expect(graph.v3).toBeUndefined()
+    expect(graph.v5).toMatchObject({ class_type: 'ComfyReelUpscaleFrames', inputs: { images: ['v2', 0], per_batch: 4 } })
+    expect(graph.v7.inputs.images).toEqual(['v5', 0])
   })
 
   it('adds the source audio to matting when present', async () => {

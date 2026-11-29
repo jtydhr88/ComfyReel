@@ -2,13 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { t } from '../../platform/i18n'
-import { IconClose, IconShot, IconTrash } from '../../ui/icons'
+import { IconClose, IconImage, IconShot, IconTrash, IconVideo } from '../../ui/icons'
 import { cameraPose, NO_TARGET, rotationOf } from '../cameraPose'
+import { frameCamera, setLens, shotToGeneration } from '../commands'
 import { captureShot, commit, patchEntity, sendShots } from '../edit'
 import { IconFullscreen, IconSend } from '../icons'
+import { fovToFocal, LENSES, nearestLens } from '../lens'
 import { updateEntity } from '../ops'
 import type { Camera, EntityRef, Screenshot } from '../model'
 import { MotionTab } from '../MotionTab'
+import { PreciseToggle } from '../precise'
 import { scene, useDirector } from '../store'
 import { Field, Select, SliderRow, Tabs, TextField, Vec3Field } from './fields'
 import '../../styles/director3d.css'
@@ -105,6 +108,12 @@ function Attrs({ camera }: { camera: Camera }) {
       <Field label={<>{t('d3.fov')}<span className="d3-help" title={t('d3.fovHint')}>?</span></>}>
         <SliderRow value={camera.fov} min={10} max={120} step={0.5} digits={1} wide onChange={(fov, transient) => set({ fov }, transient)} />
       </Field>
+      <Field label={t('d3.focalLength', Math.round(fovToFocal(camera.fov)))}>
+        <div className="d3-lens-chips">
+          {LENSES.map((mm) => <button key={mm} className={nearestLens(camera.fov) === mm ? 'is-on' : ''} onClick={() => setLens(camera.id, mm)}>{mm}</button>)}
+        </div>
+      </Field>
+      <button className="d3-wide-btn" title={t('d3.applyViewHint')} onClick={() => frameCamera(camera.id)}>{t('d3.applyView')}<kbd>C</kbd></button>
       <div className="d3-section-title">{t('d3.cameraShot')}</div>
       <button className="d3-wide-btn" onClick={() => void captureShot(camera.id)}><IconShot size={16} />{t('d3.captureCamera')}</button>
     </div>
@@ -140,9 +149,10 @@ function Shots({ camera }: { camera: Camera }) {
   const [full, setFull] = useState<Screenshot | null>(null)
   const remove = (ids: string[]) => commit(updateEntity<Camera>(scene(), { kind: 'camera', id: camera.id }, { screenshots: camera.screenshots.filter((s) => !ids.includes(s.id)) }))
   const name = (s: Screenshot) => t('d3.shotName', camera.label, s.label.replace(/^\D+/, ''))
+  const generate = (s: Screenshot, video: boolean) => void shotToGeneration(camera.id, s.id, video ? 'video' : 'image')
   return (
     <div className="d3-shots">
-      <div className="d3-section-title">{t('d3.cameraShots', camera.label)}</div>
+      <div className="d3-section-title">{t('d3.cameraShots', camera.label)}<PreciseToggle /></div>
       {!camera.screenshots.length && <div className="d3-empty-hint">{t('d3.noShots')}</div>}
       <div className="d3-shot-grid">
         {camera.screenshots.map((s) => (
@@ -150,6 +160,8 @@ function Shots({ camera }: { camera: Camera }) {
             <img src={s.imageUrl} onClick={() => setFull(s)} />
             <div className="d3-shot-acts">
               <button title={t('d3.sendToCanvas')} aria-label={t('d3.sendShot', name(s))} onClick={() => sendShots(camera.id, [s])}><IconSend /></button>
+              <button title={t('d3g.toImage')} aria-label={t('d3g.toImage')} onClick={() => generate(s, false)}><IconImage size={14} /></button>
+              <button title={t('d3g.toVideo')} aria-label={t('d3g.toVideo')} onClick={() => generate(s, true)}><IconVideo size={14} /></button>
               <button title={t('d3.delete')} onClick={() => remove([s.id])}><IconTrash size={14} /></button>
               <button title={t('d3m.shot.fullscreen')} aria-label={t('d3m.shot.fullscreenView', name(s))} onClick={() => setFull(s)}><IconFullscreen /></button>
             </div>

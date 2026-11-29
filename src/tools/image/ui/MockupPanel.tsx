@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 
 import { derive } from '../../../canvas/derive'
 import { t } from '../../../platform/i18n'
-import { bakeToFile, findSurface } from '../mockup'
+import { bakeToFile, designMask, findSurface } from '../mockup'
 import { MockupRenderer, type Placement } from '../mockupGl'
 import { currentOutput, useReel, type ReelNode } from '../../../canvas/store'
 import { pickFiles } from '../../../ui/files'
@@ -63,7 +63,8 @@ export function MockupPanel({ node, src }: { node: ReelNode; src: string }) {
     try {
       const url = await bakeToFile({ photo: src, ...surface!, design }, at)
       const [w, h] = renderer.current!.size
-      derive(node, 'image', blend ? { op: { type: 'mockup', baked: url }, name: t('mockup.blendName') } : { outputs: [url], aspect: w / h, name: t('mockup.nodeName') }, blend)
+      const op = blend ? { type: 'mockup' as const, baked: url, mask: await designMask(src, url) } : null
+      derive(node, 'image', op ? { op, name: t('mockup.blendName') } : { outputs: [url], aspect: w / h, name: t('mockup.nodeName') }, blend)
       close()
     } finally {
       setBusy(false)

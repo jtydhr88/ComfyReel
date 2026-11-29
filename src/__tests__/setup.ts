@@ -6,6 +6,10 @@ const workflow = (name: string) => WORKFLOWS[`../../workflows/${name}`]
 
 vi.stubGlobal('fetch', vi.fn(async (input: string | URL) => {
   const url = new URL(input, location.origin)
+  if (url.pathname === '/api/comfyreel/media-info') {
+    const { w, h, d, audio } = dims(url.searchParams.get('url') ?? '')
+    return Response.json({ width: w, height: h, fps: [24, 1], frames: Math.round(d * 24), duration: d, audio })
+  }
   const name = url.pathname.match(/^\/comfyreel\/workflows\/(.+)$/)?.[1]
   const graph = name && workflow(decodeURIComponent(name))
   return graph ? new Response(JSON.stringify(graph), { headers: { 'Content-Type': 'application/json' } }) : new Response('', { status: 404 })

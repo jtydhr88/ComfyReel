@@ -1,7 +1,11 @@
 import type { Attachment } from './attachment'
-import type { Lens } from './lens'
+import type { Direction } from '../direction/direction'
+import type { Keyframe } from './keyframes'
+import type { LoraPick } from './loras'
 import type { Kind, VideoMode } from './models'
+import type { Shot } from './shots'
 import { lang } from '../platform/i18n'
+import { defaultResolution, defaultVideoResolution } from './defaults'
 
 interface Framed {
   ratio: string
@@ -12,18 +16,37 @@ interface Framed {
 
 export interface ImageSettings extends Framed {
   background?: string
-  lens?: Lens
+  direction?: Direction
   seed?: number
   steps?: number
   size?: [number, number]
+  loras?: LoraPick[]
 }
 
 export interface VideoSettings extends Framed {
   duration: number
   mode?: VideoMode
+  tail?: number
   cameras?: string[]
   effect?: string
   attachment?: Attachment
+  direction?: Direction
+  seed?: number
+  shots?: Shot[]
+  keyframes?: Keyframe[]
+  loras?: LoraPick[]
+  /** An exact frame size, in place of what the ratio and resolution give. */
+  size?: [number, number]
+  /** The draft video node this one is the final cut of. */
+  finalOf?: string
+  /** First and last frame mode: the second picture is the first frame. */
+  swapFrames?: boolean
+  /** How firmly a connected motion control (depth or pose video) steers the video, 0.1 to 1. */
+  controlStrength?: number
+  /** A long-video take of one continuous shot longer than a single run: made in one pass with context windows, up to 30 s. */
+  oneTake?: boolean
+  /** Long video: film the continuing parts of each shot together in one pass with context windows instead of part by part. */
+  onePass?: boolean
 }
 
 export interface SpeechSettings {
@@ -55,10 +78,6 @@ interface LayoutSettings {
   ratio: string
 }
 
-interface StyleSettings {
-  style?: string
-}
-
 type NoSettings = Record<never, never>
 
 export interface SettingsOf {
@@ -70,15 +89,15 @@ export interface SettingsOf {
   group: LayoutSettings
   director3d: LayoutSettings
   memo: NoSettings
-  style: StyleSettings
+  style: Direction
 }
 
 export type Settings = SettingsOf[Kind]
 
 const DEFAULTS: { [K in Kind]: () => SettingsOf[K] } = {
   text: () => ({}),
-  image: () => ({ ratio: '16:9', quality: 'standard', resolution: '2K', count: 1 }),
-  video: () => ({ ratio: '16:9', quality: 'standard', resolution: '1K', count: 1, duration: 5 }),
+  image: () => ({ ratio: '16:9', quality: 'standard', resolution: defaultResolution(), count: 1 }),
+  video: () => ({ ratio: '16:9', quality: 'standard', resolution: defaultVideoResolution(), count: 1, duration: 5 }),
   audio: () => ({ duration: 30, voice: lang === 'zh' ? 'zf_xiaoxiao' : 'af_heart' }),
   script: () => ({ ratio: '16:9' }),
   group: () => ({ ratio: '16:9' }),
@@ -107,12 +126,12 @@ const SPEECH = ['voice', 'voiceRef', 'speed', 'emotion', 'intensity', 'pitch', '
 
 export const SETTING_KEYS: { [K in Kind]: readonly (keyof SettingsOf[K])[] } = {
   text: [],
-  image: [...FRAMED, 'background', 'lens', 'seed', 'steps', 'size'],
-  video: [...FRAMED, 'duration', 'mode', 'cameras', 'effect', 'attachment'],
+  image: [...FRAMED, 'background', 'direction', 'seed', 'steps', 'size', 'loras'],
+  video: [...FRAMED, 'duration', 'mode', 'cameras', 'effect', 'attachment', 'direction', 'seed', 'shots', 'keyframes', 'loras', 'swapFrames'],
   audio: [...SPEECH, 'duration', 'lyrics'],
   script: ['ratio', 'preset'],
   group: ['ratio'],
   director3d: ['ratio'],
   memo: [],
-  style: ['style'],
+  style: ['style', 'lighting', 'styling', 'palette', 'composition', 'rhythm', 'camera'],
 }

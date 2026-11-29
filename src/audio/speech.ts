@@ -54,6 +54,15 @@ export function withVolume(graph: PromptGraph, save: string, volume: number) {
   graph[save].inputs.audio = ['volume', 0]
 }
 
+/** Generated sound effects come out far quieter than voices (about -33 to -41 dB against -18): they and music are brought to a set level. */
+export const SFX_LEVEL_DB = -20
+export const MUSIC_LEVEL_DB = -18
+
+export function withLoudness(graph: PromptGraph, save: string, targetDb: number) {
+  graph.loudness = { class_type: 'ComfyReelLoudness', inputs: { audio: graph[save].inputs.audio, target_db: targetDb, peak_db: -1 } }
+  graph[save].inputs.audio = ['loudness', 0]
+}
+
 export const indexTemperature = (stability: number) => Math.round(120 - stability * 80) / 100
 
 const MOODS: Record<string, string> = { Happy: '开心', Angry: '生气', Sad: '伤心', Fear: '害怕', Hate: '厌恶', Low: '低落', Surprise: '惊讶', Neutral: '平静' }

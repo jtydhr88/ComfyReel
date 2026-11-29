@@ -1,17 +1,23 @@
 import * as THREE from 'three'
 
 import { cameraPose } from './cameraPose'
+import { isLight, updateLight } from './lighting'
 import { formatOf, loadModel, loadScene } from './loaders'
 import { cameraMarker, disposeObject, emptyMarker, jointDot, makeLabel, selectionRing, updateFrustum } from './markers'
 import type { BoneAdjustments, Camera, Character, Composition, EmptyObject, JointAngles, Prop, Vec3 } from './model'
 import { bodyPreset, DEFAULT_PROP_COLOR } from './presets'
 import { buildProp } from './props'
 import { loadHuman, Rig } from './rig'
+import { seatUnder } from './seating'
 
 const D2R = THREE.MathUtils.DEG2RAD
 
 interface Entry { id: string; key: string; group: THREE.Group }
-interface CharacterEntry extends Entry { rig: Rig | null; label: THREE.Sprite | null; ring: THREE.Mesh; angles: JointAngles; bones?: BoneAdjustments; color: string; posed: boolean }
+interface CharacterEntry extends Entry {
+  rig: Rig | null; label: THREE.Sprite | null; ring: THREE.Mesh; angles: JointAngles; bones?: BoneAdjustments; color: string; posed: boolean
+  /** The seat top under a sitting character, in its own units. */
+  seat?: number
+}
 interface CameraEntry extends Entry { camera: THREE.PerspectiveCamera; marker: THREE.Group; label: THREE.Sprite }
 
 const place = (o: THREE.Object3D, p: Vec3, r?: Vec3, s?: Vec3, k = 1) => {
@@ -107,12 +113,15 @@ export class SceneSync {
 
   private updateCharacter(entry: CharacterEntry, e: Character) {
     place(entry.group, e.position, e.rotation, e.scale, e.uniformScale)
+    const top = seatUnder(e, this.composition?.props ?? [])
+    const seat = top === undefined ? undefined : (top - e.position.y) / entry.group.scale.y
     entry.group.visible = e.visible
     entry.color = e.color
     entry.rig?.setColor(e.color)
-    if (entry.angles !== e.jointAngles || entry.bones !== e.boneAdjustments) {
+    if (entry.angles !== e.jointAngles || entry.bones !== e.boneAdjustments || entry.seat !== seat) {
       entry.angles = e.jointAngles
       entry.bones = e.boneAdjustments
+      entry.seat = seat
       this.repose(entry)
     }
     entry.group.traverse((o) => { o.castShadow = (o as THREE.Mesh).isMesh && e.shadowEnabled })
@@ -135,7 +144,7 @@ export class SceneSync {
   }
 
   private repose(entry: CharacterEntry) {
-    if (entry.posed) entry.rig?.pose(entry.angles, entry.bones)
+    if (entry.posed) entry.rig?.pose(entry.angles, entry.bones, entry.seat)
     else entry.rig?.adjust(entry.bones)
   }
 
@@ -172,6 +181,7 @@ export class SceneSync {
     place(entry.group, e.position, e.rotation, e.scale, e.uniformScale)
     entry.group.visible = e.visible
     ;(entry.group.userData.material as THREE.MeshStandardMaterial).color.set(e.color ?? DEFAULT_PROP_COLOR)
+    if (isLight(e.assetId)) updateLight(entry.group, e, this.root.scale.x)
   }
 
   private makeEmpty(e: EmptyObject, key: string): Entry {

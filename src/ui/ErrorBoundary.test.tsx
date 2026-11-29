@@ -4,13 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { t } from '../platform/i18n'
 import { ErrorBoundary } from './ErrorBoundary'
+import { isStaleBuild, useStale } from './stale'
 
 let host: HTMLDivElement
 let root: Root
 let broken = true
+let message = 'settings is undefined'
 
 function Card() {
-  if (broken) throw new Error('settings is undefined')
+  if (broken) throw new Error(message)
   return <p>card</p>
 }
 
@@ -23,6 +25,7 @@ beforeEach(() => {
   document.body.append(host)
   root = createRoot(host)
   broken = true
+  message = 'settings is undefined'
 })
 
 afterEach(() => {
@@ -51,5 +54,16 @@ describe('ErrorBoundary', () => {
     act(() => button(t('crash.close')).click())
     expect(onClose).toHaveBeenCalledOnce()
     expect(host.textContent).toBe('card')
+  })
+
+  it('offers a reload instead of the raw error when a lazy part of a rebuilt app fails to load', () => {
+    message = 'Failed to fetch dynamically imported module: http://x/assets/Editor-abc.js'
+    act(() => root.render(<ErrorBoundary kind="overlay"><Card /></ErrorBoundary>))
+    expect(host.textContent).toContain(t('stale.text'))
+    expect(host.textContent).not.toContain('assets/Editor')
+    expect(button(t('stale.reload'))).toBeDefined()
+    expect(useStale.getState().stale).toBe(true)
+    expect(isStaleBuild(new TypeError('Importing a module script failed.'))).toBe(true)
+    expect(isStaleBuild(new Error('settings is undefined'))).toBe(false)
   })
 })

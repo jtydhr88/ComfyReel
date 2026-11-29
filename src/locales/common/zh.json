@@ -12,7 +12,6 @@
   "shell.multi": "多选",
   "shell.pickedCount": "已选 {0} 项",
   "shell.importCharacter": "导入已有角色",
-  "shell.aiTag": "AI生成",
   "shell.minimize": "最小化",
   "shell.restore": "还原",
   "shell.category.all": "推荐",
@@ -32,5 +31,11 @@
   "crash.close": "关闭",
   "sync.saveFailed": "保存失败，正在自动重试，保存成功前请不要关闭页面",
   "sync.retryNow": "立即重试",
-  "sync.saved": "已保存"
+  "sync.saved": "已保存",
+  "sync.unsaved": "未保存",
+  "lang.title": "语言",
+  "lang.zh": "中文",
+  "lang.en": "English",
+  "stale.text": "ComfyReel 有新版本了",
+  "stale.reload": "重新加载"
 }

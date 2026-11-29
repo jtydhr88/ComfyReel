@@ -37,7 +37,9 @@ function sections(): [string, [string, Part[]][]][] {
     ['keys.create', [
       ['keys.group', ['Ctrl/Alt', PLUS, 'G']],
       ['keys.ungroup', ['Ctrl/Alt', PLUS, 'Shift', PLUS, 'G']],
+      ['keys.mergeGroups', ['Ctrl', PLUS, 'Alt', PLUS, 'G']],
       ['keys.connect', ['Ctrl', PLUS, 'L']],
+      ['keys.cancelConnect', ['Esc']],
       ['keys.duplicate', ['Ctrl', PLUS, 'D']],
       ['keys.generate', ['Ctrl', PLUS, 'Enter']],
       ['keys.newNode', ['Tab']],

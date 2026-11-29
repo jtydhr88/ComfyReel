@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { compactChat, useBot, type BotMessage } from '../bot'
+import { compactChat, errorText, useBot, type BotMessage } from '../bot'
 import { t } from '../../platform/i18n'
 import '../../styles/agent.css'
 
@@ -30,7 +30,7 @@ export function ContextMeter() {
   const remaining = Math.round((1 - ratio) * 100)
   const label = t('agent.context.remaining', remaining)
   return (
-    <button className="cr-context" title={`${label} · ${t('agent.context.compress')}`} aria-label={label} disabled={chat!.busy || !messages.length} onClick={() => void compactChat(chat!.id)}>
+    <button className="cr-agent-context" title={`${label} · ${t('agent.context.compress')}`} aria-label={label} disabled={chat!.busy || !messages.length} onClick={() => void compactChat(chat!.id)}>
       <svg width={12} height={12} viewBox="0 0 12 12" fill="none" aria-hidden>
         <circle cx={6} cy={6} r={5.25} stroke="currentColor" strokeWidth={1.5} opacity={0.25} />
         <circle cx={6} cy={6} r={5.25} stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeDasharray={RING} strokeDashoffset={RING * (1 - ratio)} transform="rotate(-90 6 6)" />
@@ -43,7 +43,7 @@ export function CompactNote({ m }: { m: BotMessage }) {
   const [open, setOpen] = useState(false)
   const b = m.blocks[0]
   if (b.status === 'running') return <div className="cr-compact"><span className="cr-spinner cr-spinner-xs" /><span>{t('agent.context.compressing')}</span></div>
-  if (b.status === 'error') return <div className="cr-compact is-error"><span>{t('agent.context.failed')}</span><small>{b.text}</small></div>
+  if (b.status === 'error') return <div className="cr-compact is-error"><span>{t('agent.context.failed')}</span><small>{errorText(b.code, b.params, b.text ?? '')}</small></div>
   return (
     <div className="cr-compact">
       <button onClick={() => setOpen(!open)}><span>{t('agent.context.compressed')}</span></button>

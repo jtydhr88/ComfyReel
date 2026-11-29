@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 
 import { cameraName, camerasDeferred, loadCameraPresets, syncCameras, useCameraPanel, useCameraPresets } from '../cameraPresets'
 import { t } from '../../platform/i18n'
-import { SPEECH_MODELS } from '../models'
+import { likeOf, SPEECH_MODELS } from '../models'
 import { currentOutput, isKind, upstream, useReel, type ReelNode } from '../../canvas/store'
 import { IconClose, IconExpand } from '../../ui/icons'
 import { applyLinks, autoLinks, useAutoLink, type Hit } from '../autoLink'
@@ -15,15 +15,15 @@ import '../../styles/generation.css'
 
 export function promptMax(node: ReelNode): number | undefined {
   if (node.type === 'video') return 2000
-  if (node.type === 'audio') return SPEECH_MODELS.includes(node.data.model) ? 50000 : 4000
+  if (node.type === 'audio') return SPEECH_MODELS.includes(likeOf(node.data.model)) ? 50000 : 4000
 }
 
 function placeholder(node: ReelNode): string {
   const preset = presetOf(node.data.op)
   if (preset) return t(`preset.hint.${preset}`)
   if (node.type === 'text') return t('rich.placeholder')
-  if (node.type === 'audio' && node.data.model === 'stable-audio') return t('gen.placeholder.sfx')
-  return t(node.type === 'audio' && SPEECH_MODELS.includes(node.data.model) ? 'gen.placeholder.speech' : `gen.placeholder.${node.type}`)
+  if (node.type === 'audio' && likeOf(node.data.model) === 'stable-audio') return t('gen.placeholder.sfx')
+  return t(node.type === 'audio' && SPEECH_MODELS.includes(likeOf(node.data.model)) ? 'gen.placeholder.speech' : `gen.placeholder.${node.type}`)
 }
 
 const camerasOf = (node: ReelNode) => (isKind(node, 'video') && node.data.settings.cameras) || []
@@ -50,12 +50,14 @@ function context(node: ReelNode): PromptContext {
   }
 }
 
-function PromptArea({ node, area, className, onSubmit }: { node: ReelNode; area: RefObject<HTMLDivElement | null>; className: string; onSubmit: () => void }) {
+interface AreaProps { node: ReelNode; area: RefObject<HTMLDivElement | null>; className: string; onSubmit: () => void; hint?: string; disabled?: boolean }
+
+function PromptArea({ node, area, className, onSubmit, hint, disabled }: AreaProps) {
   const nodes = useReel((s) => s.nodes)
   useReel((s) => s.edges)
   useCameraPresets((s) => s.custom)
   const [mention, setMention] = useState<{ start: number; query: string } | null>(null)
-  const [active, setActive] = useState(-1)
+  const [active, setActive] = useState(0)
   const [caret, setCaret] = useState(0)
   const shown = useRef<string | null>(null)
   const linking = useAutoLink((s) => s.on)
@@ -85,7 +87,7 @@ function PromptArea({ node, area, className, onSubmit }: { node: ReelNode; area:
     const sign = text.lastIndexOf('@', at - 1)
     const query = sign >= 0 ? text.slice(sign + 1, at) : ''
     setMention(sign >= 0 && !/\s/.test(query) ? { start: sign, query } : null)
-    setActive(-1)
+    setActive(0)
   }
   const edited = () => {
     const el = area.current!
@@ -115,12 +117,12 @@ function PromptArea({ node, area, className, onSubmit }: { node: ReelNode; area:
       <div
         ref={area}
         className={`${className} cr-prompt-edit nodrag nowheel`}
-        contentEditable
+        contentEditable={!disabled}
         suppressContentEditableWarning
         role="textbox"
         aria-multiline
         data-empty={!value}
-        data-placeholder={placeholder(node)}
+        data-placeholder={hint ?? placeholder(node)}
         onInput={edited}
         onKeyUp={() => setCaret(selection()[0])}
         onMouseUp={() => setCaret(selection()[0])}
@@ -138,15 +140,16 @@ function PromptArea({ node, area, className, onSubmit }: { node: ReelNode; area:
         onDrop={(e) => e.preventDefault()}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing) return
-          if (mention && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); setActive(e.key === 'ArrowDown' ? Math.min(active + 1, picks.length - 1) : Math.max(-1, active - 1)) }
-          else if (e.key === 'Enter' && mention && picks[active]) { e.preventDefault(); pick(picks[active].node) }
+          if (mention && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); setActive(e.key === 'ArrowDown' ? Math.min(active + 1, picks.length - 1) : Math.max(0, active - 1)) }
+          else if ((e.key === 'Enter' || e.key === 'Tab') && mention && picks[active]) { e.preventDefault(); pick(picks[active].node) }
           else if (e.key === 'Escape' && mention) { e.stopPropagation(); setMention(null) }
           else if (e.key === 'Tab' && hits.length) {
             e.preventDefault()
             const [from] = selection()
             link(e.shiftKey ? hits : [hits.filter((h) => h.start < from).pop() ?? hits[0]], from)
           }
-          else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); onSubmit() }
+          // Stop here: the submit can disable this box at once, and the canvas's own Ctrl+Enter would then run the selected node as well.
+          else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopPropagation(); onSubmit() }
           else if (e.key === 'Enter') {
             e.preventDefault()
             const [from, to] = selection()
@@ -160,18 +163,18 @@ function PromptArea({ node, area, className, onSubmit }: { node: ReelNode; area:
   )
 }
 
-export function PromptBox({ node, area, onSubmit }: { node: ReelNode; area: RefObject<HTMLDivElement | null>; onSubmit: () => void }) {
+export function PromptBox({ node, area, onSubmit, hint, disabled }: Omit<AreaProps, 'className'>) {
   const [expanded, setExpanded] = useState(false)
   const big = useRef<HTMLDivElement>(null)
   return (
     <div className="cr-gen-promptwrap">
-      <PromptArea node={node} area={area} className="cr-gen-prompt" onSubmit={onSubmit} />
+      <PromptArea node={node} area={area} className="cr-gen-prompt" onSubmit={onSubmit} hint={hint} disabled={disabled} />
       <button className="cr-gen-expand" title={t('gen.expand')} onClick={() => { setExpanded(true); setTimeout(() => big.current?.focus()) }}><IconExpand /></button>
       {expanded && createPortal(
         <div className="cr-dialog-mask" onKeyDown={(e) => { if (e.key === 'Escape') setExpanded(false) }} onPointerDown={(e) => { if (e.target === e.currentTarget) setExpanded(false) }}>
           <div className="cr-dialog cr-prompt-dialog">
             <header>{node.data.name}<button onClick={() => setExpanded(false)}><IconClose size={16} /></button></header>
-            <PromptArea node={node} area={big} className="cr-gen-prompt cr-prompt-big" onSubmit={() => { setExpanded(false); onSubmit() }} />
+            <PromptArea node={node} area={big} className="cr-gen-prompt cr-prompt-big" hint={hint} disabled={disabled} onSubmit={() => { setExpanded(false); onSubmit() }} />
           </div>
         </div>,
         document.body,

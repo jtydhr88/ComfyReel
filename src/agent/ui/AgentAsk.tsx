@@ -4,6 +4,8 @@ import { create } from 'zustand'
 import { answerAsk, useBot, type AskAnswer, type AskOption, type BotBlock } from '../bot'
 import { t } from '../../platform/i18n'
 import { PlanAsk } from './AgentCards'
+import { EPISODE_KIND, EpisodeCard, EpisodeRecord } from './AgentEpisode'
+import { GenReview, REVIEW_KIND, ReviewRecord } from './AgentReview'
 import { IconCheck, IconChevron, IconChevronRight } from '../../ui/icons'
 import '../../styles/agent.css'
 
@@ -142,6 +144,8 @@ function Form({ b }: { b: BotBlock }) {
 }
 
 export function AskCard({ b }: { b: BotBlock }) {
+  if (b.kind === REVIEW_KIND) return <GenReview key={b.ask_id} b={b} onDismiss={() => dismiss(b)} />
+  if (b.kind === EPISODE_KIND) return <EpisodeCard key={b.ask_id} b={b} onDismiss={() => dismiss(b)} />
   if (approvalOf(b)) return <Approval key={b.ask_id} b={b} />
   if (b.kind === 'plan') {
     return (
@@ -176,6 +180,8 @@ function RecordItem({ b, title, q, a }: { b: BotBlock; title: string; q: Choice;
 
 export function AskRecord({ b }: { b: BotBlock }) {
   const [open, setOpen] = useState(false)
+  if (b.kind === REVIEW_KIND) return <ReviewRecord b={b} />
+  if (b.kind === EPISODE_KIND) return <EpisodeRecord b={b} />
   if (b.status === 'pending') return <div className="cr-pask-row is-live">{t('pask.asking')}</div>
   return (
     <div className="cr-pask-record">

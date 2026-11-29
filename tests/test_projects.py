@@ -26,6 +26,8 @@ async def test_save_creates_the_project_and_derives_its_list_entry(bot_client):
     stored = await _json(await bot_client.get("/comfyreel/projects/p1"))
     assert stored == {**_project("One", "/a.png", "/b.png", current=1), "rev": 1}
     assert (await bot_client.get("/comfyreel/projects/nope")).status == 404
+    optional = await bot_client.get("/comfyreel/projects/nope", params={"optional": "1"})
+    assert optional.status == 200 and await optional.json() is None
 
 
 async def test_a_stale_revision_is_rejected_with_409(bot_client):
@@ -111,23 +113,3 @@ async def test_projects_are_scoped_by_user(bot_client):
     assert (await bot_client.get("/comfyreel/projects/p1", headers=ALICE)).status == 404
     await _save(bot_client, "p1", _project("Alice"), 0, ALICE)
     assert (await _json(await bot_client.get("/comfyreel/projects/p1")))["name"] == "Mine"
-
-
-async def test_studios_save_list_and_keep_twelve_versions(bot_client, monkeypatch):
-    from ComfyReel.api import studio_store
-    studio = {"meta": {"id": "x", "name": "Street", "cover": "", "created": 5, "updated": 5}, "config": {"version": 1, "spec": None}}
-    meta = await _json(await bot_client.put("/comfyreel/studios/s1", json=studio))
-    assert meta["id"] == "s1" and meta["name"] == "Street" and meta["created"] == 5 and meta["updated"] > 5
-    assert (await _json(await bot_client.get("/comfyreel/studios")))["studios"] == [meta]
-    assert await _json(await bot_client.get("/comfyreel/studios/s1")) == {**studio, "meta": meta}
-    clock = iter(range(1, 100))
-    monkeypatch.setattr(studio_store, "now_ms", lambda: next(clock))
-    for i in range(studio_store.KEEP_VERSIONS + 2):
-        await bot_client.post("/comfyreel/studios/s1/versions", json={"title": f"v{i}", "settings": {}, "spec": {}})
-    versions = (await _json(await bot_client.get("/comfyreel/studios/s1/versions")))["versions"]
-    assert len(versions) == studio_store.KEEP_VERSIONS and versions[0] == {"title": "v13", "settings": {}, "spec": {}, "capturedAt": 14}
-    assert (await bot_client.put("/comfyreel/studios/s2", json={"config": {}})).status == 400
-    assert (await bot_client.post("/comfyreel/studios/nope/versions", json={"title": "x"})).status == 404
-    await bot_client.delete("/comfyreel/studios/s1")
-    assert (await bot_client.get("/comfyreel/studios/s1")).status == 404
-    assert (await _json(await bot_client.get("/comfyreel/studios/s1/versions")))["versions"] == []

@@ -1,9 +1,14 @@
 import { create } from 'zustand'
 
-import { readUserJson, writeUserJson } from '../platform/comfy/api'
+import { listItems, readPref, syncItems, writePref } from '../platform/comfy/userStore'
 import { t } from '../platform/i18n'
 import { shortId } from '../platform/id'
 import { CAMERA_PROMPTS, type VideoMode } from './models'
+
+const PREVIEWS = import.meta.glob<string>('../assets/camera/*.webp', { eager: true, query: '?url', import: 'default' })
+
+/** Looping preview of a built-in camera move, rendered with the 3D director's mannequin scene. */
+export const cameraPreview = (key: string): string | undefined => PREVIEWS[`../assets/camera/${key}.webp`]
 
 export const CAMERA_ANGLES: Record<string, string> = {
   birdEye: 'high-angle shot looking down on the subject',
@@ -16,19 +21,21 @@ interface CustomMove { id: string; name: string; prompt: string }
 
 interface Saved { custom: CustomMove[]; favorites: string[] }
 
-const FILE = 'comfyreel/camera-presets.json'
+const FAVORITES = 'camera-favorites'
 
 export const useCameraPresets = create<Saved & { loaded: boolean }>(() => ({ custom: [], favorites: [], loaded: false }))
 
 export async function loadCameraPresets() {
   if (useCameraPresets.getState().loaded) return
-  useCameraPresets.setState({ ...(await readUserJson<Saved>(FILE, { custom: [], favorites: [] })), loaded: true })
+  const [custom, favorites] = await Promise.all([listItems<CustomMove>('camera-moves'), readPref<string[]>(FAVORITES, [])])
+  useCameraPresets.setState({ custom, favorites, loaded: true })
 }
 
 function save(patch: Partial<Saved>) {
+  const before = useCameraPresets.getState().custom
   useCameraPresets.setState(patch)
-  const { custom, favorites } = useCameraPresets.getState()
-  void writeUserJson(FILE, { custom, favorites })
+  if (patch.custom) void syncItems('camera-moves', before, patch.custom)
+  if (patch.favorites) void writePref(FAVORITES, patch.favorites)
 }
 
 export const CUSTOM = 'custom:'
@@ -68,7 +75,7 @@ export async function cameraPrompt(key: string): Promise<string> {
 export const CAMERA_MAX = 6
 export const CAMERA_TOKEN = /\{\{CameraPreset\s+(\d+)\}\}/g
 
-const DEFERRED = new Set<VideoMode | undefined>(['frames', 'videoEdit'])
+const DEFERRED = new Set<VideoMode | undefined>(['frames', 'keyframes'])
 
 export const camerasDeferred = (mode: VideoMode | undefined) => DEFERRED.has(mode)
 

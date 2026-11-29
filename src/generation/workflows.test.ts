@@ -12,9 +12,8 @@ import { withTalking } from './talking'
 import { editImage } from '../charstudio/edit'
 import { createCharacter, useCreation } from '../charstudio/create'
 import { completeViews } from '../library/subjectViews'
-import { redrawLayer } from '../tools/image/layers'
 import { titleCardGraph, titleMotionGraph } from '../opening/opening'
-import { layersGraph } from '../tools/image/layers/op'
+import { layersGraph } from '../tools/image/layersGraph'
 
 const queued: PromptGraph[] = []
 
@@ -68,14 +67,19 @@ describe('workflow files', () => {
   })
 })
 
-const calls = [...code.matchAll(/loadNamed\((REF_GRAPH|'[\w.-]+\.api\.json'), ((?:'\w+'(?:, )?)+)\)/g)].map((m) => ({
+const quoted = (list: string) => list.split(', ').map((s) => s.slice(1, -1))
+const literal = [...code.matchAll(/loadNamed\((REF_GRAPH|'[\w.-]+\.api\.json'), ((?:'\w+'(?:, )?)+)\)/g)].map((m) => ({
   file: m[1] === 'REF_GRAPH' ? REF_GRAPH : m[1].slice(1, -1),
-  names: m[2].split(', ').map((s) => s.slice(1, -1)),
+  names: quoted(m[2]),
 }))
+const takeIds = quoted(/const IDS = \[([^\]]+)\] as const/.exec(code)?.[1] ?? '')
+const eitherFile = [...code.matchAll(/loadNamed\(\w+\.length \? '([\w.-]+\.api\.json)' : '([\w.-]+\.api\.json)', \.\.\.IDS\)/g)]
+const calls = [...literal, ...eitherFile.flatMap((m) => [m[1], m[2]].map((file) => ({ file, names: takeIds })))]
 
 describe('named nodes', () => {
   it('finds every loadNamed call in the code', () => {
-    expect(calls.length).toBe((code.match(/loadNamed\(/g) ?? []).length)
+    expect(literal.length + eitherFile.length).toBe((code.match(/loadNamed\(/g) ?? []).length)
+    expect(takeIds.length).toBeGreaterThan(1)
   })
 
   it.each(calls.map((c) => [`${c.file} ${c.names.join(' ')}`, c] as const))('%s exist', (_, { file, names }) => {
@@ -116,6 +120,15 @@ describe('shared builders', () => {
     expect(named(built.graph, 'video').inputs.audio).toEqual(['tb', 0])
   })
 
+  it('makes a talking clip exactly as long as its voice', async () => {
+    const built = await i2vGraph(IMAGE, null, 'talk', [1344, 768], 5, true)
+    await withTalking(built, media('voice.wav', 1280, 720, 5.18), [5, 15])
+    expect(named(built.graph, 'seconds').inputs.value).toBeCloseTo(124 / 24)
+    expect(built.graph.tc.inputs.length).toBe(124)
+    expect(named(built.graph, 'video').inputs.images).toEqual(['tc', 0])
+    expect(built.graph.tb.inputs.duration).toBeCloseTo(124 / 24)
+  })
+
   it('splices the cutout nodes in front of the save node', async () => {
     const built = await editGraph(IMAGE, 'x')
     const decoded = named(built.graph, 'save').inputs.images
@@ -137,7 +150,6 @@ describe('shared builders', () => {
     ['character from text', () => createCharacter({ prompt: 'a knight', fallback: 'k', description: '' })],
     ['character from image', () => createCharacter({ prompt: 'a knight', fallback: 'k', description: '', image: IMAGE })],
     ['subject views', () => completeViews(IMAGE)],
-    ['layer redraw', () => redrawLayer(IMAGE, 'red hat')],
   ])('queues a wired %s graph', async (_, run) => {
     await run()
     expect(useCreation.getState().error).toBe('')

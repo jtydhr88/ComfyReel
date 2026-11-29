@@ -11,6 +11,9 @@
   "home.nav.trash": "回收站",
   "home.trashEmpty": "回收站是空的",
   "home.restore": "恢复",
+  "home.purge": "彻底删除",
+  "home.purgeConfirm": "彻底删除选中的 {0} 个项目（{1}）？删除后无法恢复。",
+  "home.purged": "已彻底删除 {0} 项",
   "home.more": "更多",
   "home.open": "打开",
   "home.rename": "重命名",
@@ -43,5 +46,6 @@
   "home2.noMatch": "未找到匹配结果",
   "home2.restored": "已恢复 {0} 项",
   "home2.selectAll": "全选",
-  "home2.clear": "清空"
+  "home2.clear": "清空",
+  "home.backToComfyUI": "返回 ComfyUI"
 }

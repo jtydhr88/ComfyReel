@@ -35,12 +35,25 @@ void main() {
 
 const NAMES = ['photo', 'depth', 'mask', 'design'] as const
 
-export function compile(gl: WebGL2RenderingContext, type: number, src: string) {
+function compile(gl: WebGL2RenderingContext, type: number, src: string) {
   const s = gl.createShader(type)!
   gl.shaderSource(s, src)
   gl.compileShader(s)
   if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? 'shader failed')
   return s
+}
+
+export function quadProgram(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
+  const program = gl.createProgram()!
+  gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, vertex))
+  gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, fragment))
+  gl.linkProgram(program)
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
+  const at = gl.getAttribLocation(program, 'pos')
+  gl.enableVertexAttribArray(at)
+  gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0)
+  return program
 }
 
 export function medianLuma(photo: HTMLImageElement, mask: HTMLImageElement) {
@@ -71,16 +84,7 @@ export class MockupRenderer {
     const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true, premultipliedAlpha: false })
     if (!gl) throw new Error('WebGL2 is not available')
     this.gl = gl
-    const program = gl.createProgram()!
-    gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, VERTEX))
-    gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, FRAGMENT))
-    gl.linkProgram(program)
-    this.program = program
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
-    const at = gl.getAttribLocation(program, 'pos')
-    gl.enableVertexAttribArray(at)
-    gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0)
+    this.program = quadProgram(gl, VERTEX, FRAGMENT)
   }
 
   async load(sources: MockupSources) {

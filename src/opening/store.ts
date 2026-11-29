@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 
 import { shortId } from '../platform/id'
+import { defaultVideoResolution } from '../generation/defaults'
 import { kindNode, useReel } from '../canvas/store'
 import type { TextItem } from '../timeline/model'
 
@@ -17,6 +18,8 @@ export interface OpeningVersion {
   title?: string
   preset?: string
   first?: string
+  /** The video resolution a motion title runs at. */
+  resolution?: string
   status?: 'loading' | 'failed'
   job?: string
   result?: string
@@ -54,16 +57,19 @@ interface EditorState {
   activeText: string | null
   overlay: Overlay | null
   draftOf: string | null
+  resolution: string
 }
 
 const IDLE: EditorState = {
   nodeId: null, video: '', duration: 0, step: 'keyframe', recapture: null, keyframeSec: 0, title: '', tool: 'select', tab: null, selected: null,
-  designPreset: 'default', motionPreset: 'default', blend: false, segment: null, motionRef: null, texts: [], activeText: null, overlay: null, draftOf: null,
+  designPreset: 'default', motionPreset: 'default', blend: false, segment: null, motionRef: null, texts: [], activeText: null, overlay: null, draftOf: null, resolution: '',
 }
 
 export const useOpening = create<EditorState>(() => IDLE)
 
-export const openingOf = (nodeId: string): Opening => kindNode(nodeId, 'video')?.data.opening ?? { title: '', keyframeSec: 0, versions: [] }
+const NO_OPENING: Opening = Object.freeze({ title: '', keyframeSec: 0, versions: Object.freeze([]) as unknown as OpeningVersion[] })
+
+export const openingOf = (nodeId: string): Opening => kindNode(nodeId, 'video')?.data.opening ?? NO_OPENING
 
 export function editOpening(fn: (o: Opening) => Opening) {
   const { nodeId, title, keyframeSec } = useOpening.getState()
@@ -80,7 +86,9 @@ export const isReady = (v?: OpeningVersion | null) => !!v && !v.status && !!v.ur
 export function openEditor(nodeId: string, video: string) {
   const o = openingOf(nodeId)
   const last = newest(stripOf(o.versions)) ?? newest(o.versions)
-  useOpening.setState({ ...IDLE, nodeId, video, title: o.title, keyframeSec: o.keyframeSec, step: o.versions.length ? 'editor' : 'keyframe', selected: last?.id ?? null })
+  useOpening.setState({
+    ...IDLE, nodeId, video, title: o.title, keyframeSec: o.keyframeSec, step: o.versions.length ? 'editor' : 'keyframe', selected: last?.id ?? null, resolution: defaultVideoResolution(),
+  })
 }
 
 export const closeEditor = () => useOpening.setState(IDLE)

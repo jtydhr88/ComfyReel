@@ -1,5 +1,5 @@
-import { annotated, api, uploadFile, viewUrl, type FileRef, type PromptGraph } from '../platform/comfy/api'
-import { queuePrompt, waitForFiles, waitForText } from '../platform/comfy/queue'
+import { annotated, uploadFile, viewUrl, type FileRef, type PromptGraph } from '../platform/comfy/api'
+import { promptHistory, queuePrompt, waitForFiles, waitForText } from '../platform/comfy/queue'
 import { imageDims } from '../platform/media'
 import type { Character, Composition, SamSkinnedMesh, Vec3 } from './model'
 import { facingYaw } from './ops'
@@ -84,7 +84,7 @@ export async function reconstructBodies(image: string, boxes: (Box | null)[]): P
   if (!last) return boxes.map(() => null)
   const id = await queuePrompt(graph)
   await waitForFiles(id, last)
-  const outputs = (await (await api(`/history/${id}`)).json())[id].outputs as Record<string, { '3d'?: FileRef[] }>
+  const outputs = (await promptHistory(id)).outputs as Record<string, { '3d'?: FileRef[] }>
   return Promise.all(saves.map(async (node, i) => {
     const file = node && outputs[node]?.['3d']?.[0]
     if (!file) return null

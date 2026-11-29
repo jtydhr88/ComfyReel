@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { t } from '../platform/i18n'
-import { duplicateProject, NAME_MAX, openProjectTab, projectImages, renameProject, setCover, trashProject, type ProjectEntry } from '../canvas/projects'
+import { duplicateProject, fitName, NAME_MAX, openProjectTab, projectImages, renameProject, setCover, trashProject, type ProjectEntry } from '../canvas/projects'
 import { ask } from '../ui/ask'
 import { useEscape } from '../ui/escape'
 import { pickFiles } from '../ui/files'
@@ -47,7 +47,7 @@ interface Props { p: ProjectEntry; vertical?: boolean; onChanged: () => void }
 
 async function duplicate(p: ProjectEntry, onChanged: () => void) {
   toast(t('home2.copying'))
-  const copy = await duplicateProject(p.id, (name) => t('home2.copyName', name))
+  const copy = await duplicateProject(p.id, (name) => fitName(name, (base) => t('home2.copyName', base)))
   onChanged()
   if (copy && await ask({ title: t('home2.copiedTitle'), message: t('home2.copiedMessage', copy.name), confirm: t('home2.openNew'), cancel: t('home2.later') })) openProjectTab(copy.id)
 }

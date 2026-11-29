@@ -5,7 +5,8 @@ import { queuePrompt, waitForFiles } from '../platform/comfy/queue'
 import { t } from '../platform/i18n'
 import { addSubject, defaultImage, type Subject } from '../library/library'
 import { defaultSettings } from '../generation/settings'
-import { editGraph, t2iGraph, withCutout } from '../generation/workflows'
+import { withCutout } from '../generation/workflows'
+import { editBase, t2iBase } from '../generation/base'
 import { AGES } from './appearance'
 import { parseProfile } from './parse'
 import { imageSize } from '../generation/size'
@@ -31,8 +32,8 @@ const rolePrompt = (traits: string, reference: boolean) => (reference
   : `Character reference photo: ${traits} ${POSE}`)
 
 async function generate(prompt: string, reference?: string): Promise<string> {
-  const size = imageSize({ ...defaultSettings('image'), ratio: '3:4', resolution: '2K' })
-  const { graph: g, result } = reference ? await editGraph(reference, prompt, [], size) : await t2iGraph(prompt, size)
+  const size = imageSize({ ...defaultSettings('image'), ratio: '3:4' })
+  const { graph: g, result } = reference ? await editBase({ image: reference, prompt, size, tool: 'charCreateRef' }) : await t2iBase({ prompt, size, tool: 'charCreate' })
   g[result].inputs.filename_prefix = 'comfyreel/character'
   await withCutout(g, result)
   const id = await queuePrompt(g)

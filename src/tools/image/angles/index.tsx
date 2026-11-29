@@ -1,4 +1,4 @@
-import { deriveOp } from '../../../canvas/derive'
+import { deriveOp, label } from '../../../canvas/derive'
 import { t } from '../../../platform/i18n'
 import { useTool } from '../../mode'
 import { IconAngles } from '../../ui/icons'
@@ -12,7 +12,7 @@ export default {
   modes: {
     angles: {
       panel: part(() => import('../ui/ImagePanels').then(({ AnglePanel }) => ({ node, src }) => (
-        <AnglePanel src={src} onApply={(o) => { useTool.getState().close(); deriveOp(node, o, t('tools.angles'), 'image') }} />
+        <AnglePanel src={src} onApply={(o) => { useTool.getState().close(); deriveOp(node, o, label('tools.angles'), 'image') }} />
       ))),
     },
   },

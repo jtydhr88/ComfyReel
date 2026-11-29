@@ -1,17 +1,21 @@
-import { useEffect, useState } from 'react'
+import { useEscape } from '../../ui/escape'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
-import { refreshBot, saveSettings, useBot, type BotSettings } from '../bot'
+import { providerDetail, refreshBot, saveSettings, useBot, type BotSettings } from '../bot'
+import { keepEdits } from '../draft'
 import { notifySupported, setPrefs, usePrefs, type Autonomy } from '../prefs'
 import { t } from '../../platform/i18n'
+import { closeAgentSettings, useAgentSettings } from '../../ui/agentSettings'
 import { IconClose } from '../../ui/icons'
 import '../../styles/agent.css'
 
-const SWITCHES = ['enable-mcp', 'enable-bot', 'bot-enable-comfy-mcp', 'bot-web-search']
-const FIELDS = ['bot-local-llm-url', 'bot-comfy-mcp-command']
+const SWITCHES = ['enable-mcp', 'enable-bot', 'bot-enable-comfy-mcp', 'bot-web-search', 'bot-external-runs']
+const FIELDS = ['bot-local-llm-url', 'bot-comfy-mcp-command', 'bot-hermes-ssh-host', 'bot-hermes-profile']
 const AUTONOMY: Autonomy[] = ['low', 'balanced', 'high']
 
 export async function enableNotify(on: boolean) {
-  if (on && Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') return
+  if (on && Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') return setPrefs({ notifyTip: false })
   setPrefs({ notify: on, notifyTip: false })
 }
 
@@ -24,18 +28,34 @@ function Switch({ title, desc, checked, disabled, onChange }: { title: string; d
   )
 }
 
+/** Global Agent settings dialog, mounted once in App; open it with openAgentSettings(). */
 export function BotSettingsDialog() {
-  const { settingsOpen, settings, providers } = useBot()
+  const settingsOpen = useAgentSettings((s) => s.open)
+  const { settings, providers } = useBot()
   const prefs = usePrefs()
   const [draft, setDraft] = useState<BotSettings>({})
   const [error, setError] = useState('')
-  useEffect(() => { if (settingsOpen) void refreshBot() }, [settingsOpen])
-  useEffect(() => setDraft(settings), [settings])
+  const edited = useRef(new Set<string>())
+  useEffect(() => {
+    if (!settingsOpen) return
+    edited.current = new Set()
+    void refreshBot()
+  }, [settingsOpen])
+  useEffect(() => setDraft((d) => keepEdits(settings, d, edited.current)), [settings])
+  const edit = (key: string, value: string | boolean) => {
+    edited.current.add(key)
+    setDraft((d) => ({ ...d, [key]: value }))
+  }
+  useEscape(closeAgentSettings, settingsOpen)
   if (!settingsOpen) return null
-  const close = () => useBot.setState({ settingsOpen: false })
-  const save = () => void saveSettings(draft).then(refreshBot).then(close).catch((e) => setError(e instanceof Error ? e.message : String(e)))
+  const close = closeAgentSettings
+  const picked = edited.current.has('bot-provider')
+  const saved = () => { if (picked) useBot.setState({ newProvider: '' }) }
+  const save = () => void saveSettings(draft).then(saved).then(refreshBot).then(close).catch((e) => setError(e instanceof Error ? e.message : String(e)))
+  const chosen = String(draft['bot-provider'] ?? '')
+  const current = providers.find((p) => p.id === chosen && p.available)?.id ?? providers.find((p) => p.available)?.id
   const denied = notifySupported() && Notification.permission === 'denied'
-  return (
+  return createPortal(
     <div className="cr-dialog-mask" onClick={close}>
       <div className="cr-dialog cr-bot-settings" onClick={(e) => e.stopPropagation()}>
         <header><b>{t('director.settingsTitle')}</b><button onClick={close}><IconClose size={16} /></button></header>
@@ -62,24 +82,28 @@ export function BotSettingsDialog() {
           <Switch title={t('director.sound')} desc={t('director.soundDesc')} checked={prefs.sound} onChange={(on) => setPrefs({ sound: on })} />
           <h4>{t('bot.agents')}</h4>
           {SWITCHES.map((key) => (
-            <label key={key} className="cr-check"><input type="checkbox" checked={!!draft[key]} onChange={(e) => setDraft({ ...draft, [key]: e.target.checked })} />{t(`bot.setting.${key}`)}</label>
+            <label key={key} className="cr-check"><input type="checkbox" checked={!!draft[key]} onChange={(e) => edit(key, e.target.checked)} />{t(`bot.setting.${key}`)}</label>
           ))}
+          <h4>{t('bot.defaultAgent')}</h4>
+          <small className="cr-autonomy-desc">{t('bot.defaultAgentDesc')}</small>
           {providers.map((p) => (
-            <div key={p.id} className="cr-form-row">
+            <label key={p.id} className={`cr-form-row cr-default-agent${p.available ? '' : ' is-disabled'}`}>
+              <input type="radio" name="cr-default-agent" checked={p.id === current} disabled={!p.available} onChange={() => edit('bot-provider', p.id)} />
               <span>{p.label}</span>
-              <small title={p.detail}>{p.available ? p.version || t('bot.available') : p.detail || t('bot.unavailable')}</small>
-            </div>
+              <small title={providerDetail(p)}>{p.available ? p.version || t('bot.available') : providerDetail(p) || t('bot.unavailable')}</small>
+            </label>
           ))}
           {FIELDS.map((key) => (
             <label key={key} className="cr-form-field">
               <span>{t(`bot.setting.${key}`)}</span>
-              <input className="cr-side-search" value={String(draft[key] ?? '')} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} />
+              <input className="cr-side-search" value={String(draft[key] ?? '')} onChange={(e) => edit(key, e.target.value)} />
             </label>
           ))}
           {error && <div className="cr-notice is-error">{error}</div>}
           <button className="cr-nt-apply" onClick={save}>{t('bot.save')}</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

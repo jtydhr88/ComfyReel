@@ -7,6 +7,19 @@ import { GAP, rightOf, ROW } from './placement'
 import { nodeById, useReel, type NodePatch, type ReelNode } from './store'
 import type { Picked } from '../ui/files'
 import { admitRef } from '../generation/refs'
+import { t } from '../platform/i18n'
+
+/** A node name: plain text, or a locale key with its arguments, which the node shows in the current language until renamed. */
+export type Label = string | string[]
+
+/** Locale key and arguments of a name the node shows in the current language. */
+export const label = (key: string, ...args: string[]): string[] => [key, ...args]
+
+/** The name fields of a node for a label. */
+export const named = (name: Label) => (typeof name === 'string' ? { name } : { name: t(name[0], ...name.slice(1)), nameKey: name })
+
+/** A node's name as shown: an app-given name in the current language, or the name the user gave it. */
+export const shownName = (data: { name: string; nameKey?: string[] }) => (data.nameKey ? t(data.nameKey[0], ...data.nameKey.slice(1)) : data.name)
 
 function expectedSize(source: ReelNode, kind: MediaKind, aspect?: number): [number, number] {
   if (kind === 'audio') return [BASE, BASE]
@@ -23,8 +36,8 @@ export function derive(source: ReelNode, kind: MediaKind, data: NodePatch, start
   return id
 }
 
-export function deriveOp(source: ReelNode, op: Op, name: string, kind: MediaKind = 'image', start = true): string {
-  return derive(source, kind, { op, name }, start)
+export function deriveOp(source: ReelNode, op: Op, name: Label, kind: MediaKind = 'image', start = true): string {
+  return derive(source, kind, { op, ...named(name) }, start)
 }
 
 export function linkUpstream(target: ReelNode, picked: Picked[]): boolean {

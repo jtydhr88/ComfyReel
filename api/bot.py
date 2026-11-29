@@ -2,12 +2,13 @@ import json
 
 from aiohttp import web
 
-from ..bot import AgentProvider, get_provider, list_providers
+from ..bot import AgentProvider, bot_asks, get_provider, list_providers
+from ..bot.errors import code_of, coded
 from ..bot.providers import ProviderStatus
-from . import bot_asks, bot_compact, bot_workspace, chat_store, skills
+from . import bot_compact, bot_workspace, chat_store, skills
 from . import bot_send as send_core
 from ._common import error, json_body, request_user, routes
-from .bot_turns import ACTIVE_TURNS, QUEUED, broadcast
+from .bot_turns import ACTIVE_TURNS, QUEUED, RUNNER, broadcast
 from .mcp_commands import note_client
 from .settings import bot_disabled, bot_enabled
 
@@ -40,8 +41,16 @@ async def bot_status(request: web.Request) -> web.Response:
         options = provider.model_options()
         if options:
             entry["model_options"] = options
+        code, params = code_of(st.detail)
+        if code:
+            entry.update(detail_code=code, detail_params=params)
         out.append(entry)
     return web.json_response({"enabled": True, "user": user, "providers": out})
+
+
+def _coded_error(text: str, status: int) -> web.Response:
+    code, params = code_of(text)
+    return web.json_response({"error": str(text), "code": code, "params": params}, status=status)
 
 
 def _owned_chat(request: web.Request) -> dict:
@@ -155,7 +164,7 @@ async def bot_send(request: web.Request) -> web.Response:
         return error("text or refs required", 400)
     provider = _chat_provider(chat)
     if any(r["kind"] in send_core.MEDIA_KINDS for r in refs) and not provider.capabilities().attachments:
-        return error(f"{provider.label} cannot take images; pick another agent or remove the references", 400)
+        return _coded_error(coded("agent_no_images", agent=provider.label), 400)
     try:
         attachments, lines = await send_core.prepare_attachments(refs)
         skill = skills.read_skill(request_user(request), str(body["skill"])) if body.get("skill") else None
@@ -224,25 +233,12 @@ async def bot_stop(request: web.Request) -> web.Response:
     if not bot_enabled():
         return bot_disabled()
     chat = _owned_chat(request)
-    state = ACTIVE_TURNS.get(chat["id"])
-    if state is None:
+    if chat["id"] not in ACTIVE_TURNS:
         return error("no active turn", 409)
-    queued = [item["user_msg"]["id"] for item in QUEUED.get(chat["id"], [])]
-    if queued:
-        _drop_queued(chat["id"], queued)
-    bot_asks.cancel_chat_asks(chat["id"])
-    provider = _chat_provider(chat)
-    for child in list(state.children):
-        await provider.stop(child)
-    await provider.stop(state.handle)
+    bot_asks.cancel_chat_asks(chat["id"], include_run_approvals=True)
+    _chat_provider(chat)
+    await RUNNER.stop_turn(chat["id"])
     return web.json_response({"ok": True})
-
-
-def _drop_queued(chat_id: str, message_ids: list[str]) -> None:
-    QUEUED[chat_id] = [item for item in QUEUED.get(chat_id, []) if item["user_msg"]["id"] not in message_ids]
-    for mid in message_ids:
-        chat_store.delete_message(chat_id, mid)
-    broadcast("messages_deleted", {"chat_id": chat_id, "message_ids": message_ids})
 
 
 @routes.delete("/comfyreel/bot/chats/{cid}/queue/{mid}")
@@ -253,7 +249,7 @@ async def bot_drop_queued(request: web.Request) -> web.Response:
     mid = request.match_info["mid"]
     if not any(item["user_msg"]["id"] == mid for item in QUEUED.get(chat["id"], [])):
         return error("message is not queued", 409)
-    _drop_queued(chat["id"], [mid])
+    RUNNER.drop_queued(chat["id"], [mid])
     return web.json_response({"ok": True})
 
 
@@ -262,15 +258,13 @@ async def bot_send_queued_now(request: web.Request) -> web.Response:
     if not bot_enabled():
         return bot_disabled()
     chat = _owned_chat(request)
-    queue = QUEUED.get(chat["id"], [])
-    item = next((i for i in queue if i["user_msg"]["id"] == request.match_info["mid"]), None)
-    state = ACTIVE_TURNS.get(chat["id"])
-    if item is None or state is None:
+    mid = request.match_info["mid"]
+    if not any(item["user_msg"]["id"] == mid for item in QUEUED.get(chat["id"], [])):
         return error("message is not queued", 409)
-    queue.remove(item)
-    queue.insert(0, item)
-    bot_asks.cancel_chat_asks(chat["id"])
-    await _chat_provider(chat).stop(state.handle)
+    if chat["id"] in ACTIVE_TURNS:
+        bot_asks.cancel_chat_asks(chat["id"], include_run_approvals=True)
+    _chat_provider(chat)
+    await RUNNER.send_queued(chat["id"], mid)
     return web.json_response({"ok": True})
 
 
@@ -318,7 +312,7 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
         answer = bot_asks.parse_answer(ask.spec, body)
     except ValueError as e:
         return error(str(e), 422)
-    if bot_asks.resolve_ask(ask.id, "answered", answer) is None:
+    if bot_asks.resolve_ask(ask.id, "answered", **answer) is None:
         return error("ask not found or already resolved", 409)
     return web.json_response({"ok": True}, status=202)
 

@@ -16,6 +16,17 @@ Add a **Director** node and click **Open director**. The left rail switches betw
 - **Scene edit** lists every object with hide and lock; **Templates** start from a scene preset. Copy, paste, group and transform objects in the viewport.
 - Props: primitives, library props (bench, chair, car, tree, street lamp…), image boards from canvas images and your own GLB files.
 - Environments: a panorama sky from a connected image, **Panorama to 3D** (a ground-snapped mesh from the panorama, MoGe), Gaussian splat environments, or **AI scene import** that builds a scene from an image.
+- **Panorama → AI** generates a 360° picture from a reference image and connects it as the background when it finishes. Generated panoramas close their left and right edges, so the wrap point is invisible when you look around.
+- **Help → Getting started** walks through the six steps from an empty stage to a video.
+
+## Lights
+
+<Frame>
+  <img src="/images/director-lights.webp" alt="Camera view of a stage lit by a warm spotlight, with a 35 mm lens selected" />
+</Frame>
+
+- **Add character → Lights** places a **Bulb** or a **Spotlight**. Each light has a color, a strength and, for spotlights, a beam width. Move and aim lights with the handles and animate them on the timeline like any prop. The light markers show in the editor only; shots and videos show just the light they cast.
+- With nothing selected, **Scene lighting** in the right panel sets the sun's strength, color, direction and height, plus fill and ambient light. **Reset** goes back to the default setup.
 
 ## Characters and poses
 
@@ -31,13 +42,29 @@ Add a **Director** node and click **Open director**. The left rail switches betw
 
 Select a camera to see its **Properties** (preview, position, follow target, rotation, look-at, FOV), **Motion** and **Shots**. Use shot presets, aspect guides and camera-move presets (orbit, push in, pull out, crane, dolly, zoom orbit, follow…), or describe a move and let the agent generate it from the current view. **Shots** captures screenshots straight to the canvas.
 
+- **Lens** picks a full-frame focal length (14 to 135 mm) and sets the field of view to match.
+- Frame a view in **Director view**, select a camera and press **C** (or **Move this camera to the current view**) to put the camera there.
+- Hover a shot for **Render as a picture**: the shot goes to the canvas with an image node that turns the stand-in figures into real people and keeps the framing. An **Outline sheet** of the shot goes into it as the second picture, so every person and prop keeps its size and place. **Render, then animate from it** adds a video node that starts from that picture.
+
 ## Animation timeline
 
 <Frame>
   <img src="/images/director-timeline.webp" alt="The animation timeline with tracks for a character and a camera" />
 </Frame>
 
-**Animation timeline** opens keyframe tracks per character and camera: auto key, drawn motion paths, speed curves, action clips (split, reverse, play rate, source in and out), clip layers, loops and locks. **Export video to canvas** records the selected camera as a video node with the duration and frame rate from export settings.
+**Animation timeline** opens keyframe tracks per character and camera: auto key, drawn motion paths, speed curves, action clips (split, reverse, play rate, source in and out), clip layers, loops and locks. **Export video to canvas** records the selected camera as a video node with the duration and frame rate from export settings. The arrow at the right end minimizes the timeline to its control bar.
+
+**Motion reference** turns the whole move into a video you can generate from:
+
+<Frame>
+  <img src="/images/director-motion.webp" alt="Canvas with the depth move, the first frame, its rendered picture and the video node that follows the move" />
+</Frame>
+
+1. It renders the camera and every moving figure as a depth video (near is bright, far is dark) and adds it to the canvas.
+2. It renders the first frame, adds an image node that turns it into a finished picture, and a video node that starts from that picture.
+3. The video node follows the depth video, so the generated shot keeps your camera move and the actors' paths. Run the picture, then the video.
+
+The video length is the longest of 5, 8, 10 or 15 seconds that fits the timeline.
 
 ## Phone virtual camera
 
@@ -53,12 +80,4 @@ Select a camera, open **Motion** and start the **Virtual Camera**: scan the QR c
   <img src="/images/director-code.webp" alt="The Code panel with Save and run" />
 </Frame>
 
-**Code** runs your own JavaScript in the director as `function(director, THREE)`: add effects to `director.group`, read `director.composition()` and register `director.onFrame(fn)`. Code only runs after you trust the project; the AI Director can read and write it through the `director_code` tool.
-
-## 3D Studio
-
-<Frame>
-  <img src="/images/studio3d.webp" alt="3D Studio: build a set from one sentence" />
-</Frame>
-
-**3D Studio** on the home page is a standalone previs workspace. Describe the scene, what the characters do and how the camera moves, and the agent builds a 3D animatic. It has its own projects with saved versions, monitors, editable camera paths (keyframes, draggable waypoints, look-at target, move presets), an annotation overlay, reference images, GLB import and export, image and video export, and **Send to canvas**.
+**Code** runs your own JavaScript in the director as `function(director, THREE)`: add effects to `director.group`, read `director.composition()` and register `director.onFrame(fn)`. Code only runs after you trust the project; ComfyReel Agent can read and write it through the `director_code` tool.

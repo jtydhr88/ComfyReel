@@ -4,3 +4,5 @@ __pycache__/
 .worktrees/
 assets/scene3d/
 assets/fonts/
+coverage/
+e2e/.out/

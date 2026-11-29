@@ -1,6 +1,6 @@
 import { useState, type MouseEvent } from 'react'
 
-import { deriveOp } from '../../../canvas/derive'
+import { deriveOp, label } from '../../../canvas/derive'
 import { t } from '../../../platform/i18n'
 import { GREEN } from '../matting/graph'
 import type { ReelNode } from '../../../canvas/store'
@@ -55,7 +55,7 @@ export function MattingPanel({ node, src }: { node: ReelNode; src: string }) {
       target: subject === 'text' ? target.trim() : '',
       points: subject === 'click' ? points : [],
       ...(backdrop === 'image' ? { image } : backdrop === 'transparent' ? {} : { color: backdrop === 'black' ? '#000000' : backdrop === 'color' ? color : GREEN }),
-    }, t('pav.mattingName', node.data.name), 'video')
+    }, label('pav.mattingName', node.data.name), 'video')
   }
   return (
     <Panel title={t('media.matting')} className="cr-tp-video">

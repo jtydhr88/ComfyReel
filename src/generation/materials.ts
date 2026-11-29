@@ -1,17 +1,16 @@
 import { create } from 'zustand'
 
-import { api, readUserJson, writeUserJson, type PromptGraph } from '../platform/comfy/api'
+import { listItems, readPref, syncItems, writePref } from '../platform/comfy/userStore'
 import { t } from '../platform/i18n'
 import { shortId } from '../platform/id'
-import { STYLES } from './models'
+import { LOOKS, lookPreview } from '../direction/looks'
 
 export type MaterialKind = 'style' | 'effect'
 
-export interface Material { id: string; kind: MaterialKind; name: string; prompt: string; lora?: string; strength?: number; base?: string; builtin?: boolean }
+export interface Material { id: string; kind: MaterialKind; name: string; prompt: string; lora?: string; strength?: number; base?: string; builtin?: boolean; preview?: string; group?: string }
 
 interface Saved { custom: Material[]; favorites: string[]; recent: string[] }
 
-const FILE = 'comfyreel/materials.json'
 const RECENT_MAX = 24
 
 const EFFECTS: Record<string, string> = {
@@ -31,25 +30,36 @@ const EFFECTS: Record<string, string> = {
   glitch: 'VHS glitch look: CRT frame, scan lines, chromatic aberration and Y2K colours',
   filmBurn: 'film burn light leaks and grain flicker over the shot, vintage 16mm look',
   dreamGlow: 'dreamy soft glow, blooming highlights and drifting light particles',
+  barrelRoll: 'the camera rolls a full turn around its lens axis while moving forward, a dizzying spin',
+  lightning: 'stormy night lit by sudden lightning flashes that freeze the scene in hard white light, rain in the air',
+  rain: 'heavy rain falls through the frame, wet streaks and splashes, cool overcast light',
+  snow: 'soft snow drifts down through the frame, quiet blue winter light',
+  spotlight: 'a single spotlight sweeps across the dark scene and comes to rest on the subject',
+  impactShake: 'a heavy impact jolts the camera with a short violent shake and a flash, then everything settles',
+  topDownSpin: 'top-down overhead shot that slowly spins while rising away from the subject',
+  miniature: 'tilt-shift miniature look: blurred top and bottom of the frame, saturated colours, sped-up motion',
 }
 
+const EFFECT_PREVIEWS = import.meta.glob<string>('../assets/effects/*.webp', { eager: true, query: '?url', import: 'default' })
+
 const builtins: Material[] = [
-  ...Object.entries(STYLES).map(([id, prompt]) => ({ id, kind: 'style' as const, name: '', prompt, builtin: true })),
-  ...Object.entries(EFFECTS).map(([id, prompt]) => ({ id: `fx:${id}`, kind: 'effect' as const, name: '', prompt, builtin: true })),
+  ...LOOKS.map(({ id, prompt, group }) => ({ id, kind: 'style' as const, name: '', prompt, builtin: true, preview: lookPreview(id), group })),
+  ...Object.entries(EFFECTS).map(([id, prompt]) => ({ id: `fx:${id}`, kind: 'effect' as const, name: '', prompt, builtin: true, preview: EFFECT_PREVIEWS[`../assets/effects/${id}.webp`] })),
 ]
 
-export const useMaterials = create<Saved & { loras: string[] }>(() => ({ custom: [], favorites: [], recent: [], loras: [] }))
+export const useMaterials = create<Saved>(() => ({ custom: [], favorites: [], recent: [] }))
 
 export async function loadMaterials() {
-  const saved = await readUserJson<Saved>(FILE, { custom: [], favorites: [], recent: [] })
-  const res = await api('/models/loras')
-  useMaterials.setState({ ...saved, loras: res.ok ? await res.json() : [] })
+  const [custom, favorites, recent] = await Promise.all([listItems<Material>('materials'), readPref<string[]>('material-favorites', []), readPref<string[]>('material-recent', [])])
+  useMaterials.setState({ custom, favorites, recent })
 }
 
 function save(patch: Partial<Saved>) {
+  const before = useMaterials.getState().custom
   useMaterials.setState(patch)
-  const { custom, favorites, recent } = useMaterials.getState()
-  void writeUserJson(FILE, { custom, favorites, recent })
+  if (patch.custom) void syncItems('materials', before, patch.custom)
+  if (patch.favorites) void writePref('material-favorites', patch.favorites)
+  if (patch.recent) void writePref('material-recent', patch.recent)
 }
 
 export const allMaterials = () => [...builtins, ...useMaterials.getState().custom]
@@ -76,14 +86,4 @@ export function toggleMaterialFavorite(id: string) {
 
 export function markUsed(id: string) {
   save({ recent: [id, ...useMaterials.getState().recent.filter((r) => r !== id)].slice(0, RECENT_MAX) })
-}
-
-export function withLora(graph: PromptGraph, style: Material | undefined, model: string): PromptGraph {
-  if (!style?.lora || (style.base && style.base !== model)) return graph
-  let consumer = Object.values(graph).find((n) => n.class_type === 'KSampler')
-  if (!consumer) return graph
-  while (graph[(consumer.inputs.model as [string, number])[0]].inputs.model) consumer = graph[(consumer.inputs.model as [string, number])[0]]
-  graph.style_lora = { class_type: 'LoraLoaderModelOnly', inputs: { model: consumer.inputs.model, lora_name: style.lora, strength_model: style.strength ?? 1 } }
-  consumer.inputs.model = ['style_lora', 0]
-  return graph
 }

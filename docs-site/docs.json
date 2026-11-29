@@ -54,7 +54,9 @@
                 "pages": [
                   "index",
                   "guides/getting-started",
-                  "guides/models"
+                  "guides/models",
+                  "guides/comfyui-instances",
+                  "guides/custom-workflows"
                 ]
               },
               {
@@ -62,6 +64,7 @@
                 "pages": [
                   "guides/canvas",
                   "guides/generate",
+                  "guides/direction",
                   "guides/image-tools",
                   "guides/video-tools",
                   "guides/audio",
@@ -93,7 +96,9 @@
                 "pages": [
                   "zh/index",
                   "zh/guides/getting-started",
-                  "zh/guides/models"
+                  "zh/guides/models",
+                  "zh/guides/comfyui-instances",
+                  "zh/guides/custom-workflows"
                 ]
               },
               {
@@ -101,6 +106,7 @@
                 "pages": [
                   "zh/guides/canvas",
                   "zh/guides/generate",
+                  "zh/guides/direction",
                   "zh/guides/image-tools",
                   "zh/guides/video-tools",
                   "zh/guides/audio",
@@ -110,7 +116,7 @@
                 ]
               },
               {
-                "group": "资产与 AI 导演",
+                "group": "资产与 ComfyReel Agent",
                 "pages": [
                   "zh/guides/characters-assets",
                   "zh/guides/agent",

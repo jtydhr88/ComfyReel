@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { deriveOp } from '../../../canvas/derive'
+import { deriveOp, label } from '../../../canvas/derive'
 import { t } from '../../../platform/i18n'
 import type { ReelNode } from '../../../canvas/store'
 import { IconKeyboard, IconMagnet, stroke } from '../../../ui/icons'
@@ -67,7 +67,7 @@ export function TrimVideoPanel({ node, src }: { node: ReelNode; src: string }) {
   useLoop(node.id, range, loop)
   const [start, end] = range
   const ready = length > 0 && end > start
-  const confirm = () => { close(); deriveOp(node, { type: 'trimVideo', start, duration: end - start }, t('pav.clipName'), 'video') }
+  const confirm = () => { close(); deriveOp(node, { type: 'trimVideo', start, duration: end - start }, label('pav.clipName'), 'video') }
   const keys = useRef({ range, confirm, close, ready })
   keys.current = { range, confirm, close, ready }
   useEffect(() => {

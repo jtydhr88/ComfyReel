@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { gatherInputs, modeGraph } from '../generate'
+import { controlOf, modeGraph, plannedCounts } from '../generate'
 import { t } from '../../platform/i18n'
-import { LONG_RANGE, longSettings } from '../longVideo'
-import { AUTO_RATIO, missingIn, modelOf, VIDEO_MODES, type VideoMode } from '../models'
+import { LONG_RANGE } from '../longVideo'
+import { AUTO_RATIO, missingIn, modelOf, recheckModels, unreachableNames, useModelCheck, VIDEO_MODES, type VideoMode } from '../models'
 import { defaultSettings } from '../settings'
 import { useReel, type NodeOf } from '../../canvas/store'
 import { effectiveMode, modeBlocked, modeIgnored } from '../videoModes'
 import { IconChevron, IconImage, IconMic } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 import { IconModeEdit, IconModeFrames, IconModeImages, IconModeRef, IconModeTalk, IconModeText, IconModeVideo } from './icons'
+import { IconKeyframes } from './Keyframes'
 import { IconLong } from './LongVideo'
+import { clipToEdit, editRegion } from '../../tools/video/regionEdit'
 import '../../styles/generation.css'
 
 const MENU: VideoMode[] = ['text', 'reference', ...VIDEO_MODES.filter((m) => m !== 'text' && m !== 'reference' && m !== 'audioRef')]
@@ -22,18 +24,20 @@ const ICONS: Record<VideoMode, typeof IconImage> = {
   frames: IconModeFrames,
   imageRef: IconModeImages,
   videoRef: IconModeVideo,
-  videoEdit: IconModeEdit,
   audioRef: IconMic,
   talking: IconModeTalk,
+  keyframes: IconKeyframes,
   long: IconLong,
 }
+
+const ONE_RUN: VideoMode[] = ['long', 'keyframes']
 
 export function ModePicker({ node }: { node: NodeOf<'video'> }) {
   const patch = useReel((s) => s.patch)
   const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
-  const { images, videos, audios } = gatherInputs(node)
-  const counts = { images: images.length, videos: videos.length, audios: audios.length }
+  const counts = plannedCounts(node)
+  const control = controlOf(node)
   const s = node.data.settings
   const mode = effectiveMode(s.mode, counts)
   const pick = (next: VideoMode) => {
@@ -41,23 +45,36 @@ export function ModePicker({ node }: { node: NodeOf<'video'> }) {
     const entering = next === 'long' && s.mode !== 'long'
     const leaving = next !== 'long' && s.mode === 'long'
     const base = defaultSettings('video')
-    const duration = entering ? LONG_RANGE.default : leaving ? base.duration : s.duration
-    patch(node.id, { settings: { ...s, mode: next, ratio, duration, ...(entering ? { count: 1, resolution: longSettings.resolution } : leaving ? { resolution: base.resolution } : {}) } })
+    const keyed = next === 'keyframes' && s.mode !== 'keyframes' ? Math.max(s.duration, (counts.images - 1) * 3) : s.duration
+    const duration = entering ? LONG_RANGE.default : leaving ? base.duration : keyed
+    const single = ONE_RUN.includes(next) && !ONE_RUN.includes(s.mode ?? 'text')
+    patch(node.id, { settings: { ...s, mode: next, ratio, duration, ...(single ? { count: 1 } : {}) } })
   }
   useEffect(() => { if (mode !== s.mode && (s.mode || !node.data.outputs.length)) pick(mode) }, [mode, s.mode])
+  useModelCheck((c) => c.at)
   const Icon = ICONS[mode]
-  const graphs = modelOf(node.data.model)?.graphs ?? []
+  const model = modelOf(node.data.model)
+  const graphs = model?.graphs ?? []
   const warning = modeIgnored(mode, counts)
+  const offline = unreachableNames()
+  const clip = clipToEdit(node)
+  const toggle = () => {
+    if (!open) recheckModels()
+    setOpen(!open)
+  }
   return (
     <>
-      <button ref={ref} className={`cr-gen-pick${open ? ' is-open' : ''}`} title={warning ?? ''} onClick={() => setOpen(!open)}>
-        <Icon />{t(`gen.mode.${mode}`)}{warning && <i className="cr-mode-warn">!</i>}<IconChevron />
+      <button ref={ref} className={`cr-gen-pick${open ? ' is-open' : ''}`} title={warning ?? t(`gen.mode.${mode}`)} onClick={toggle}>
+        <Icon /><span className="cr-gen-pick-text">{t(`gen.mode.${mode}`)}</span>{control && <em className="cr-mode-control">{t('gen.withControl', t(`vt.motion.${control.data.op?.type === 'motion' ? control.data.op.kind : 'depth'}`))}</em>}
+        {warning && <i className="cr-mode-warn">!</i>}<IconChevron />
       </button>
       <Popover anchor={ref.current} open={open} onClose={() => setOpen(false)} className="cr-mode-menu">
         <div className="cr-mode-title">{t('gen.modeTitle')}</div>
+        {offline.length > 0 && <div className="cr-mode-offline">{t('models.unreachable', offline.join(t('vm.and')))}</div>}
         {MENU.map((m) => {
-          const missing = missingIn(modeGraph(m, graphs))
-          const blocked = missing.length ? t('models.notInstalled', missing[0]) : modeBlocked(m, counts)
+          const missing = graphs.length ? missingIn(modeGraph(m, graphs)) : []
+          const blocked = model?.modes && !model.modes.includes(m) ? t('customWorkflows.modeNotIn', model.label)
+            : missing.length ? t('models.notInstalled', missing[0]) : modeBlocked(m, counts)
           const ignored = !blocked && modeIgnored(m, counts)
           const ItemIcon = ICONS[m]
           return (
@@ -66,6 +83,11 @@ export function ModePicker({ node }: { node: NodeOf<'video'> }) {
             </button>
           )
         })}
+        <div className="cr-mode-sep" />
+        <button disabled={!clip} title={t(clip ? 'gen.mode.editTip' : 'gen.mode.editNeed')} onClick={() => { setOpen(false); editRegion(node) }}>
+          <IconModeEdit />{t('gen.mode.edit')}
+        </button>
+        <small className="cr-mode-note">{t(clip ? 'gen.mode.editTip' : 'gen.mode.editNeed')}</small>
       </Popover>
     </>
   )

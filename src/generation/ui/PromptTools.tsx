@@ -8,6 +8,7 @@ import { FILLERS } from '../../audio/speech'
 import { useReel, type ReelNode } from '../../canvas/store'
 import { Popover } from '../../ui/Popover'
 import { toast } from '../../ui/Toast'
+import { toastLlmError } from '../../ui/agentSettings'
 import translatePrompt from '../prompts/translate.md?raw'
 import { IconTranslate } from './icons'
 import { insertAtCaret, promptMax } from './PromptBox'
@@ -44,7 +45,7 @@ export function TranslateButton({ node }: { node: ReelNode }) {
       const out = await translate(node, prompt)
       if (out !== prompt) useReel.getState().patch(node.id, { prompt: out })
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), true)
+      toastLlmError(e, String(e))
     } finally {
       setBusy(false)
     }

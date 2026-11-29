@@ -1,17 +1,17 @@
 ---
-title: "AI Director"
+title: "ComfyReel Agent"
 description: "Chat with an agent that writes, shoots and edits on your canvas."
 ---
 
-The **AI Director** is a tool-using agent that runs on your machine and works on the open canvas: it reads it, adds and links nodes, writes scripts, generates, applies image and video tools, cuts timelines and builds 3D scenes. Open it with the **AI Director** button at the bottom.
+The **ComfyReel Agent** is a tool-using agent that runs on your machine and works on the open canvas: it reads it, adds and links nodes, writes scripts, generates, applies image and video tools, cuts timelines and builds 3D scenes. Open it with the **ComfyReel Agent** button at the bottom.
 
 <Frame>
-  <img src="/images/agent-panel.webp" alt="The AI Director docked on the right, next to a smart edit node" />
+  <img src="/images/agent-panel.webp" alt="ComfyReel Agent docked on the right, next to a smart edit node" />
 </Frame>
 
 ## Turn it on
 
-The agent is off by default. Open **AI Director settings** (the sliders icon in the chat header) and, under **Agents on this machine**, turn on **Enable MCP: let the agent read and edit the canvas** and **Enable the agent: use Claude Code, Codex, Qwen Code, DeepSeek Harness or a local LLM on this machine**.
+The agent is off by default. Open **ComfyReel Agent settings** (the sliders icon in the chat header) and, under **Agents on this machine**, turn on **Enable MCP: let the agent read and edit the canvas** and **Enable the agent: use Claude Code, Codex, Qwen Code, DeepSeek Harness, Hermes or a local LLM on this machine**.
 
 <Frame>
   <img src="/images/agent-machine.webp" alt="Agents on this machine: Enable MCP, Enable the agent, and the detected agents" />
@@ -23,6 +23,7 @@ The agent is off by default. Open **AI Director settings** (the sliders icon in 
 | Codex | `codex` on PATH, logged in |
 | Qwen Code | `qwen` on PATH with a model configured |
 | DeepSeek Harness | `dsh` on PATH, signed in |
+| Hermes | `hermes` on PATH, or Hermes Agent on another machine reached over SSH, set in **Hermes SSH host**; **Hermes profile** picks the profile it runs with |
 | Local LLM | any OpenAI-compatible endpoint with tool calling, set in **Local LLM URL (OpenAI compatible)**; set `COMFYREEL_LOCAL_LLM_API_KEY` before starting ComfyUI if it needs a key |
 
 Pick the agent and its model per chat. ComfyReel never stores credentials; each agent uses its own login.
@@ -34,7 +35,7 @@ Text nodes, scripts, prompt translation and optimization, edit text, shot breakd
 ## Settings
 
 <Frame>
-  <img src="/images/agent-settings.webp" alt="AI Director settings: automatic generation, autonomy level and notifications" />
+  <img src="/images/agent-settings.webp" alt="ComfyReel Agent settings: automatic generation, autonomy level and notifications" />
 </Frame>
 
 - **Generate images/videos/audio/scripts automatically**: off means the agent asks before each generation. It applies to new chats; switch the current chat at the bottom of the input box, which also becomes your default.
@@ -44,27 +45,35 @@ Text nodes, scripts, prompt translation and optimization, edit text, shot breakd
 
 ## Chatting
 
-- **Creation modes**: **All-round**, **Original script** (with hot presets and script settings), **Story adaptation** and **Directing**. A request that fits another mode can be handed over to a new chat in that mode.
-- Starters on a new chat: continue from the canvas, write an original script from a preset, adapt an uploaded story, improve prompts in bulk, plus scenario cards (one-click short drama and micro film, production workflow, novel adaptation, camera language, music MV, ad recreation, nine-grid storyboard).
+- **Creation modes**: **All-round**, **Original script** (with story starters and script settings: genre, tone, lead types, time and place, story engine, look and structure), **Story adaptation** and **Directing**. A request that fits another mode can be handed over to a new chat in that mode.
+- Starters on a new chat: pick up from the canvas, start a script from story settings, adapt an uploaded story, break down a reference video, plus job cards (teaser from a logline, cast and location bible, pilot episode, single-location short, chapter adaptation, coverage for one scene, animatic, 15-second product spot, visuals for a song, shot review). In Directing mode the starters plan blocking and camera or check shot continuity.
 - **Add attachment**: images, videos, audio, PDF, Word (.docx), text and Markdown files up to 20 MB each, with **Upload from computer** or **Add from library**. Text in PDF and Word files is read locally and given to the agent; attached audio and media can be placed on the canvas as nodes.
 - @ mention canvas nodes or subjects, and use **Voice input** (transcribed locally).
-- **Skill**: type `/` to pick a skill. Built-in skills cover an explainer video, batch ad variants, a beat-synced montage, a short drama, a character sheet and a product showcase. The skill library lets you view, create (from the canvas or the chat), edit with AI optimize and a diff view, import, favorite and delete skills, including multi-file skills.
+- **Skill**: type `/` to pick a skill. Built-in skills cover an explainer video, batch ad variants, a beat-synced montage, a short drama, a character sheet, a product showcase, a noir mystery short, a nature documentary scene, a sitcom cold open, a fantasy trailer, a food commercial, a travel reel, a horror short, an animated ad for kids' products, a lyric video and an interview with cutaways, grouped by category in the skill library. The skill library lets you view, create (from the canvas or the chat), edit with AI optimize and a diff view, import, favorite and delete skills, including multi-file skills.
 - **Director roles**: custom style-rule personas you create, import (.md), switch and edit.
-- While it works, messages you send are queued (**Send now** pushes one into the running turn); the stop button shows when the input is empty.
+- While it works, messages you send are queued (**Send now** pushes one into the running turn); the stop button shows when the input is empty and ends the turn within a second or two, even in the middle of a long tool call.
+- When the agent reasons before answering, its thinking streams into a block that folds away once the reply starts; open **How it thought** to read it again.
 - Questions replace the input box with a card: single or multiple choice, an **Other** answer or free text. Several questions page with **Continue**; **Required** ones must be answered before **Submit**, and **Ignore** dismisses the card. The answers stay in the chat under **Asked**.
-- Before a generation in ask mode, an approval card offers **Cancel** or **Generate**, **View prompt** and **Auto-confirm in this chat**. Plans show as a card to **Carry out** or **Revise**, and a bar above the input shows the current step and progress.
+- With automatic generation off, the agent's generations arrive as a review card: one row per node with its prompt, which you can edit, and a box to include or leave out each one. **Generate all**, **Generate N picked** or **Skip all**; **Auto-confirm in this chat** stops asking for the rest of the chat. The agent hears which ones ran, which you skipped and which prompts you changed. Tools and batch generations still ask with a single **Generate** / **Cancel** card.
+- Plans show as a card to **Carry out** or **Revise**, and a bar above the input shows the current step and progress. When steps name their nodes, the card adds a table of those nodes with their live state (not generated, generating, done, failed): pick by **Not generated**, **Images** or **Videos**, click a name to find it on the canvas, and **Generate** the picked ones yourself.
+- Asked to improve prompts, the agent proposes them on a card: old and new prompt per node, **Use** one, **Use all**, and **Undo** to put the old prompt back.
+- In a multi-episode screenplay, the agent stops after each episode with a card showing the episode and a short summary: **Write episode N** (with optional notes for it), **Write the rest straight through**, or **Stop here**.
+- **Final cut**: the agent can lay a script's shot videos into a smart edit node in shot order, with voice-overs under their shots, optional music and transitions. The card shows the length, any shots still waiting for a video, **Locate** and **Open editor**; export from the edit node.
+- **Other canvases**: the agent can list, read and search your other canvases, create a new one and offer it on a card with **Open here** and **New tab**. It edits only the canvas its chat belongs to.
 - Finished tool calls of the same kind collapse into one line.
+- **Results of this chat** (the grid icon in the header) gathers every image, video and audio the chat produced, filtered by kind; click one to find it on the canvas.
+- Thumbs up or down rate a reply; thumbs down opens a few reasons and a note. Ratings are saved with the chat on your machine.
 - **Chat history** lists saved chats by relative time, with search; rename them inline or delete them after a confirmation. Unnamed chats are called **Untitled chat** with their creation time.
 - With Claude Code, a context meter shows how full the session is; compress it manually or automatically into a summary that seeds a fresh session.
 
 ## What it can do
 
-The agent works through the [MCP tools](/guides/mcp): read the canvas and look at results, add, edit, link, group and delete nodes, generate and wait, apply image and video tools, write scripts and run script batches, write screenplays section by section, read and edit smart edit timelines (clips, subtitles, transitions), analyze videos and extract frames, build 3D Director scenes and their code, use the subject library, keep notes in a per-project workspace, and run self-contained tasks in parallel sub-agents.
+The agent works through the [MCP tools](/guides/mcp): read the canvas and look at results, add, edit, link, group and delete nodes, generate and wait, apply image and video tools, write scripts and run script batches, write screenplays section by section, read and edit smart edit timelines (clips, subtitles, transitions), assemble a final cut from a script, analyze videos and extract frames, build 3D Director scenes and their code, use the subject library, keep notes in a per-project workspace, read and create other canvases, propose prompts, and run self-contained tasks in parallel sub-agents.
 
 Canvas tools are executed by the open ComfyReel tab of the project, so keep it open while the agent works.
 
 ## Where things are stored
 
 - Chats: `user/__comfyreel/data.db` (SQLite).
-- Your skills: `user/<user>/comfyreel/skills/`; built-in skills ship in `skills/`.
+- Your skills: stored in `user/__comfyreel/data.db`; built-in skills ship in `skills/`.
 - Project workspace files: `user/<user>/comfyreel/workspace/<project>/`.

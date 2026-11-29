@@ -69,6 +69,10 @@
 .cr-op-tabs button { flex: 1; height: 36px; display: flex; align-items: center; justify-content: center; gap: var(--space-sm); border-radius: var(--radius-md); font-size: 13px; color: var(--muted) !important; }
 .cr-op-tabs button:hover { color: var(--fg) !important; }
 .cr-op-tabs button.is-active { background: var(--surface-hover); color: var(--fg) !important; border-radius: 14px; }
+.cr-op-res { display: flex; gap: var(--space-xs); padding: var(--space-xs); border-radius: var(--radius-lg); background: var(--chip); }
+.cr-op-res button { flex: 1; height: 32px; border-radius: var(--radius-md); font-size: 13px; color: var(--muted) !important; }
+.cr-op-res button:hover { color: var(--fg) !important; }
+.cr-op-res button.is-active { background: var(--surface-hover); color: var(--fg) !important; }
 
 .cr-op-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
 .cr-op-grid.is-disabled { pointer-events: none; opacity: 0.5; }
@@ -80,7 +84,6 @@
 .cr-op-tile-cover img { width: 100%; height: 100%; object-fit: cover; }
 .cr-op-tile-name { max-width: 100%; padding: 4px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 20px; color: var(--muted); }
 .cr-op-tile.is-selected .cr-op-tile-name { color: var(--fg); }
-.cr-op-tag { position: absolute; left: 4px; top: 4px; padding: 0 5px; border-radius: var(--radius-xs); background: var(--black-55); font-size: 10px; line-height: 16px; font-style: normal; color: #ddd; }
 .cr-op-cover { padding: 0 8px; text-align: center; font-size: 15px; font-weight: 600; color: var(--white); text-shadow: 0 2px 8px var(--black-60); }
 .cr-op-cover.is-design-default, .cr-op-cover.is-motion-default { background: linear-gradient(135deg, #53dfff, #7a5cff); -webkit-background-clip: text; color: transparent; text-shadow: none; }
 .cr-op-cover.is-design-minimal { font-weight: 300; letter-spacing: 0.3em; }
@@ -114,6 +117,8 @@
 .cr-op-video { display: block; max-width: 100%; max-height: 60vh; border-radius: 2px; transform-origin: center; }
 .cr-op-empty, .cr-op-failed-box { width: 600px; height: 400px; display: flex; align-items: center; justify-content: center; border-radius: 2px; background: var(--chip); font-size: 13px; color: var(--muted); }
 .cr-op-cover-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.cr-op-pending-box { display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); }
+.cr-op-pending-box small { color: var(--muted); font-size: 12px; }
 .cr-op-pending { pointer-events: auto; position: relative; height: 40px; display: flex; align-items: center; gap: var(--space-sm); padding: 0 16px; overflow: hidden; border-radius: 999px; background: var(--black-20); font-size: 14px; }
 .cr-op-pending-fill { position: absolute; inset: 0 auto 0 0; background: var(--white-12); transition: width 0.7s ease-out; }
 .cr-op-pending-text { position: relative; white-space: nowrap; background: linear-gradient(90deg, var(--white) 0%, var(--white-50) 50%, var(--white) 100%); background-size: 200% 100%; -webkit-background-clip: text; color: transparent; animation: cr-op-shimmer 2s linear infinite; }

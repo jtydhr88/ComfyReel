@@ -1,7 +1,6 @@
-import { detectShots, frameAt, sheet } from '../tools/video/breakdown'
-import { BASE } from '../canvas/layout'
+import { detectShots, frameAt, frameLabel, sheet } from '../tools/video/breakdown'
 import { openVideo, uploadCanvas } from '../platform/media'
-import { rightOf } from '../canvas/placement'
+import { placeNode } from '../canvas/placement'
 import { currentOutput, isEdit, nodeById, useReel, type ReelNode } from '../canvas/store'
 import { textItems } from '../timeline/agent'
 import { useEdit } from '../timeline/editStore'
@@ -37,7 +36,7 @@ export async function analyzeVideo(args: Args) {
     duration: round(video.duration), width: video.videoWidth, height: video.videoHeight,
     shots: shots.map((s, i) => ({ shot: i + 1, start: round(s.start), end: round(s.end) })),
     note: 'the image is a contact sheet with the middle frame of every shot, numbered in order with its time range',
-    pngs: [await base64(await sheet(frames, shots))],
+    pngs: [await base64(await sheet(frames, shots.map((s, i) => frameLabel(i, s))))],
   }
 }
 
@@ -84,9 +83,10 @@ export async function extractFrames(args: Args) {
   const frames = []
   for (const time of times) {
     const url = await uploadCanvas(await frameAt(video, time, video.videoWidth), `frame-${round(time)}.png`)
-    const id = addNode('image', rightOf(node, BASE, BASE), { name: `${node.data.name} · ${round(time)}s`, outputs: [url], aspect })
+    const id = addNode('image', node.position, { name: `${node.data.name} · ${round(time)}s`, outputs: [url], aspect })
     link(node.id, id)
-    frames.push({ id, time: round(time) })
+    const at = placeNode(id, { near: node })
+    frames.push({ id, time: round(time), x: at.x, y: at.y })
   }
   return { frames }
 }

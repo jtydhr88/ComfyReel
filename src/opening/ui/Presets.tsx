@@ -120,7 +120,6 @@ function Tile({ preset, selected, onPick, onEdit }: { preset: OpeningPreset; sel
     <div ref={ref} role="button" tabIndex={0} className={`cr-op-tile${selected ? ' is-selected' : ''}`} onClick={onPick} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onPick() }}>
       <div className="cr-op-tile-cover">
         {preset.refs[0] ? <img src={preset.refs[0]} alt="" draggable={false} /> : <span className={`cr-op-cover is-${preset.type}-${preset.official ? preset.id : 'custom'}`}>{preset.name}</span>}
-        {preset.official && preset.id !== 'default' && <i className="cr-op-tag">{t('op.officialTag')}</i>}
         {custom && <More preset={preset} onEdit={() => onEdit(ref.current!)} onRename={() => setRenaming(true)} />}
       </div>
       {renaming ? (

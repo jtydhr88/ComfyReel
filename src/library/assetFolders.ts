@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-import { readUserJson, writeUserJson } from '../platform/comfy/api'
+import { listItems, readPref, syncItems, writePref } from '../platform/comfy/userStore'
 import { shortId } from '../platform/id'
 import { updateSubjects, useLibrary, type Subject, type SubjectKind } from './library'
 
@@ -8,20 +8,20 @@ interface Folder { id: string; name: string; parent?: string }
 
 interface Store { folders: Folder[]; tags: string[] }
 
-const FILE = 'comfyreel/asset-folders.json'
-
 export const KIND_FOLDERS: SubjectKind[] = ['character', 'scene', 'prop', 'effect', 'other', 'none']
 
 export const useFolders = create<Store>(() => ({ folders: [], tags: [] }))
 
 export async function loadFolders() {
-  useFolders.setState(await readUserJson<Store>(FILE, { folders: [], tags: [] }))
+  const [folders, tags] = await Promise.all([listItems<Folder>('asset-folders'), readPref<string[]>('asset-tags', [])])
+  useFolders.setState({ folders, tags })
 }
 
 async function save(next: Partial<Store>) {
+  const before = useFolders.getState().folders
   useFolders.setState(next)
-  const { folders, tags } = useFolders.getState()
-  await writeUserJson(FILE, { folders, tags })
+  if (next.folders) await syncItems('asset-folders', before, next.folders)
+  if (next.tags) await writePref('asset-tags', next.tags)
 }
 
 const isKind = (id: string | undefined): id is SubjectKind => KIND_FOLDERS.includes(id as SubjectKind)

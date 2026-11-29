@@ -3,12 +3,13 @@ import { useRef, useState } from 'react'
 import { t } from '../../platform/i18n'
 import type { Op } from '../../tools/ops'
 import { useReel, type ReelNode } from '../../canvas/store'
+import { atLeast, defaultResolution, RESOLUTION_FLOOR } from '../defaults'
+import type { ImageSettings } from '../settings'
 import { IconCube, IconPerson } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 import { IconBadge, IconFace, IconFill, IconGrid, IconGrid9, IconLight, IconPanorama, IconPortrait, IconPreset, IconProduct, IconRewind, IconStoryboard } from './icons'
 
 const PANORAMA = 'panorama'
-const PRESET_2K = ['character_face_turnaround_3view']
 const PRESET_RATIO = '16:9'
 
 const GROUPS: [string, [string, typeof IconPreset][]][][] = [
@@ -45,7 +46,8 @@ export function PresetPicker({ node }: { node: ReelNode }) {
   const [open, setOpen] = useState(false)
   const active = presetOf(node.data.op)
   const pick = (key: string) => {
-    const settings = { ...node.data.settings, size: undefined, ...(key === PANORAMA ? { ratio: '2:1', resolution: '2K' } : { ratio: PRESET_RATIO, resolution: PRESET_2K.includes(key) ? '2K' : '4K' }) }
+    const resolution = atLeast((node.data.settings as ImageSettings).resolution ?? defaultResolution(), RESOLUTION_FLOOR[key])
+    const settings = { ...node.data.settings, size: undefined, ratio: key === PANORAMA ? '2:1' : PRESET_RATIO, resolution }
     patch(node.id, { op: key === PANORAMA ? { type: PANORAMA } : { type: 'scene', scene: key }, settings })
     setOpen(false)
   }

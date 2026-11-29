@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { grabFrame } from '../../tools/video/frames'
 import { t } from '../../platform/i18n'
 import { OPENING_SECONDS } from '../opening'
+import { VIDEO_RESOLUTIONS } from '../../generation/defaults'
 import { generate } from '../jobs'
 import { addVersion, currentTab, currentVersion, isReady, keyframeUrl, setTab, useOpening, type Tab } from '../store'
 import { pickFiles } from '../../ui/files'
@@ -143,7 +144,7 @@ export function MotionTab() {
     setBusy(true)
     try {
       const first = blend ? (await grabFrame(s.video, 'current', start)).url : undefined
-      void generate({ source: 'motion', kind: 'video', base: src.url, preset: s.motionPreset, origin: src.origin, first })
+      void generate({ source: 'motion', kind: 'video', base: src.url, preset: s.motionPreset, origin: src.origin, first, resolution: s.resolution })
     } catch (e) {
       toast(e instanceof Error ? e.message : t('op.blendClipFailed'), true)
     } finally {
@@ -165,6 +166,11 @@ export function MotionTab() {
         </Section>
         <Section label={t('op.sectionMotionStyle')}>
           <PresetGrid type="motion" selected={s.motionPreset} onSelect={(motionPreset) => useOpening.setState({ motionPreset })} />
+        </Section>
+        <Section label={t('op.sectionResolution')}>
+          <div className="cr-op-res">
+            {VIDEO_RESOLUTIONS.map((r) => <button key={r} className={s.resolution === r ? 'is-active' : ''} onClick={() => useOpening.setState({ resolution: r })}>{r.toUpperCase()}</button>)}
+          </div>
         </Section>
       </div>
       <Cta label={t('op.generateMotionCta')} hint={hint} busy={busy} disabled={!src.url} onClick={() => void animate()} />

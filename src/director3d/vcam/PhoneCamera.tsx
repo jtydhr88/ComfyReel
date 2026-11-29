@@ -13,7 +13,7 @@ import { randomId, VcamSocket, type VcamMessage } from './socket'
 import { importTake, Take } from './take'
 import '../../styles/director3d.css'
 
-interface Info { ips: string[]; port: number; lan: boolean; tls: boolean; phone_port: number | null }
+interface Info { ips: string[]; port: number; lan: boolean; tls: boolean; phone_port: number | null; phone_busy?: number[] }
 type Phase = 'preparing' | 'starting' | 'ready' | 'unsupported' | 'error'
 
 const LOOPBACK = ['localhost', '127.0.0.1', '[::1]']
@@ -181,7 +181,8 @@ export function PhoneCamera({ cameraId, disabled }: { cameraId: string; disabled
       {!paired && phase === 'ready' && info && (
         <>
           {!info.phone_port && !info.lan && <div className="d3v-note">{t('d3v.listenHint', info.port)}</div>}
-          {!info.phone_port && info.lan && !info.tls && <div className="d3v-note">{t('d3v.httpsHint')}</div>}
+          {!info.phone_port && info.lan && !info.tls && !!info.phone_busy?.length && <div className="d3v-note">{t('d3v.portBusy', `${info.phone_busy[0]}–${info.phone_busy.at(-1)}`)}</div>}
+          {!info.phone_port && info.lan && !info.tls && !info.phone_busy?.length && <div className="d3v-note">{t('d3v.httpsHint')}</div>}
           {(info.phone_port || info.tls) && <div className="d3v-note">{t('d3v.selfSigned')}</div>}
           <a className="d3v-link" href={link} target="_blank" rel="noreferrer">{link}</a>
         </>

@@ -1,51 +1,36 @@
 import { useState } from 'react'
 
-import { toolName, voteMessage, type BotBlock, type BotMessage } from '../bot'
+import { errorText, toolLabel, toolName, useBot, type BotBlock, type BotMessage } from '../bot'
 import { focusOn } from '../../canvas/focus'
 import { t } from '../../platform/i18n'
 import { useReel } from '../../canvas/store'
 import { AskRecord } from './AgentAsk'
 import { PlanCard, SearchCard, StepExtra, stepLabel } from './AgentCards'
 import { HandoffNotice, SourceChip } from './AgentHandoff'
+import { PromptCard } from './AgentPrompts'
+import { Thinking } from './AgentThinking'
+import { CanvasCard, CutCard } from './AgentToolCards'
 import { IconCheck, IconChevron, IconCopy, IconLocate, KIND_ICONS } from '../../ui/icons'
-import { IconDoc, IconThumbDown, IconThumbUp } from './directorIcons'
+import { IconDoc } from './directorIcons'
+import { Feedback } from './AgentFeedback'
+import { editedIds } from '../edited'
 import { SkillText } from '../../skills/ui/SkillDraft'
+import { nodeChips } from './NodeChip'
 import { SkillTag } from '../../skills/ui/SkillPicker'
 import '../../styles/agent.css'
 
 const HIDDEN = new Set(['ToolSearch', 'TodoWrite', 'TodoRead', 'ExitPlanMode'])
-const SHOWN = new Set(['text', 'tool_use', 'ask', 'notice', 'handoff'])
+const CARDS = new Set(['plan', 'suggest_prompts', 'assemble_cut'])
+const isCard = (b: BotBlock) => CARDS.has(toolName(b.name)) || (toolName(b.name) === 'canvases' && b.input?.action === 'open')
+const SHOWN = new Set(['text', 'thinking', 'tool_use', 'ask', 'notice', 'handoff'])
 const MIN_DURATION_MS = 100
 
-export const textOf = (m: BotMessage) => m.blocks.filter((b) => b.type === 'text').map((b) => b.text ?? '').join('').trim()
+export const textOf = (m: BotMessage) => m.blocks.filter((b) => b.type === 'text' && !b.interim).map((b) => b.text ?? '').join('').trim()
 
 function summary(b: BotBlock): string {
   const input = b.input ?? {}
+  if (toolName(b.name) === 'apply_tool' && input.tool) return toolLabel(String(input.tool))
   return String(input.url ?? input.section ?? input.name ?? input.title ?? input.prompt ?? input.text ?? input.tool ?? input.action ?? '').slice(0, 60)
-}
-
-function parse(text?: string): Record<string, any> | null {
-  try { return JSON.parse(text ?? '') } catch { return null }
-}
-
-function editedIds(m: BotMessage): string[] {
-  const results = new Map(m.blocks.filter((b) => b.type === 'tool_result' && b.id).map((b) => [b.id, b]))
-  const ids: string[] = []
-  for (const b of m.blocks) {
-    if (b.type !== 'tool_use') continue
-    const result = b.id ? results.get(b.id) : undefined
-    if (result?.status === 'error') continue
-    const out = parse(result?.text)
-    const input = b.input ?? {}
-    const name = toolName(b.name)
-    if (['add_node', 'apply_tool', 'create_script', 'group_nodes', 'subjects'].includes(name) && out?.id) ids.push(String(out.id))
-    if (['update_node', 'edit_timeline', 'write_screenplay', 'add_subtitles', 'add_transition'].includes(name) && input.id) ids.push(String(input.id))
-    if (name === 'run_nodes' && Array.isArray(out?.started)) ids.push(...out.started)
-    if (name === 'script_action') ids.push(...(out?.created ?? []))
-    if (name === 'director_apply' && out?.target_node) ids.push(String(out.target_node))
-    if (name === 'extract_frames') ids.push(...(out?.frames ?? []).map((f: { id: string }) => f.id))
-  }
-  return [...new Set(ids)]
 }
 
 function Step({ use, result }: { use: BotBlock; result?: BotBlock }) {
@@ -71,41 +56,63 @@ function Step({ use, result }: { use: BotBlock; result?: BotBlock }) {
   )
 }
 
-type Item = { block: BotBlock; index: number } | { steps: { use: BotBlock; result?: BotBlock }[]; index: number }
+type ToolStep = { use: BotBlock; result?: BotBlock }
+/** A step group holds tool steps and the agent's interim notes written between them. */
+type Entry = ToolStep | { note: string }
+type Item = { block: BotBlock; index: number } | { steps: Entry[]; index: number }
+const isNote = (e: Entry): e is { note: string } => 'note' in e
 
-function StepGroup({ steps }: { steps: { use: BotBlock; result?: BotBlock }[] }) {
+function StepGroup({ steps }: { steps: Entry[] }) {
   const [open, setOpen] = useState(false)
-  if (steps.length === 1) return <Step use={steps[0].use} result={steps[0].result} />
+  const tools = steps.filter((s): s is ToolStep => !isNote(s))
+  if (tools.length === 1 && steps.length === 1) return <Step use={tools[0].use} result={tools[0].result} />
   const counts = new Map<string, number>()
-  for (const s of steps) {
-    const label = stepLabel(s.use, s.result?.status === 'error' ? 'fail' : 'done')
+  for (const s of tools) {
+    const label = stepLabel(s.use, !s.result ? 'run' : s.result.status === 'error' ? 'fail' : 'done')
     counts.set(label, (counts.get(label) ?? 0) + 1)
   }
+  const running = tools.some((s) => !s.result)
   return (
     <div className="cr-step">
       <button onClick={() => setOpen(!open)}>
-        <span className="cr-step-dot" />
-        <b>{[...counts].map(([label, n]) => (n > 1 ? `${label} ×${n}` : label)).join('，')}</b>
+        {running ? <span className="cr-spinner cr-spinner-xs" /> : <span className="cr-step-dot" />}
+        <b className="cr-step-sum">{tools.length ? [...counts].map(([label, n]) => (n > 1 ? `${label} ×${n}` : label)).join('，') : t('bot.notes')}</b>
         <span className={`cr-plan-chevron${open ? ' is-open' : ''}`}><IconChevron /></span>
       </button>
-      {open && <div className="cr-step-group">{steps.map((s, i) => <Step key={i} use={s.use} result={s.result} />)}</div>}
+      {open && (
+        <div className="cr-step-group">
+          {steps.map((s, i) => (isNote(s) ? <div key={i} className="cr-step-note">{s.note}</div> : <Step key={i} use={s.use} result={s.result} />))}
+        </div>
+      )}
     </div>
   )
 }
 
-function items(m: BotMessage, results: Map<string | undefined, BotBlock>): Item[] {
+export function items(m: BotMessage, results: Map<string | undefined, BotBlock>): Item[] {
   const out: Item[] = []
+  let notes: Entry[] = []
+  const flush = (index: number) => {
+    if (notes.length) out.push({ steps: notes, index })
+    notes = []
+  }
   m.blocks.forEach((b, index) => {
-    const plain = b.type === 'tool_use' && b.name !== 'WebSearch' && toolName(b.name) !== 'plan' && !HIDDEN.has(b.name ?? '')
+    if (b.type === 'text' && b.interim) {
+      if (b.text?.trim()) notes.push({ note: b.text.trim() })
+      return
+    }
+    const plain = b.type === 'tool_use' && b.name !== 'WebSearch' && !isCard(b) && !HIDDEN.has(b.name ?? '')
     if (!plain) {
       if (!SHOWN.has(b.type) || (b.type === 'tool_use' && HIDDEN.has(b.name ?? ''))) return
+      flush(index)
       return void out.push({ block: b, index })
     }
     const result = b.id ? results.get(b.id) : undefined
     const last = out.at(-1)
-    if (result && last && 'steps' in last && last.steps.every((s) => s.result)) last.steps.push({ use: b, result })
-    else out.push({ steps: [{ use: b, result }], index })
+    if (result && last && 'steps' in last && last.steps.every((s) => isNote(s) || s.result)) last.steps.push(...notes, { use: b, result })
+    else out.push({ steps: [...notes, { use: b, result }], index })
+    notes = []
   })
+  flush(m.blocks.length)
   return out
 }
 
@@ -140,10 +147,9 @@ function Edited({ ids }: { ids: string[] }) {
 }
 
 export function Assistant({ m }: { m: BotMessage }) {
-  const vote = m.blocks.find((b) => b.type === 'vote')?.value ?? 0
-  const setVote = (value: number) => void voteMessage(m, value)
   const results = new Map(m.blocks.filter((b) => b.type === 'tool_result' && b.id).map((b) => [b.id, b]))
   const live = m.status === 'streaming'
+  const stopping = useBot((s) => s.stopping === m.chat_id)
   const waiting = live && m.blocks.some((b) => b.type === 'ask' && b.status === 'pending')
   const working = m.blocks.some((b) => b.type === 'tool_use' && !HIDDEN.has(b.name ?? '') && !(b.id && results.has(b.id)))
   const lastPlan = m.blocks.map((b) => b.type === 'tool_use' && toolName(b.name) === 'plan').lastIndexOf(true)
@@ -151,23 +157,29 @@ export function Assistant({ m }: { m: BotMessage }) {
   return (
     <div className="cr-msg-bot">
       {items(m, results).map((item) => {
-        if ('steps' in item) return <StepGroup key={item.index} steps={item.steps} />
+        if ('steps' in item) return <StepGroup key={`s${item.index}`} steps={item.steps} />
         const { block: b, index: i } = item
-        if (b.type === 'text') return <SkillText key={i} text={b.text ?? ''} />
+        if (b.type === 'text') return <SkillText key={i} text={b.text ?? ''} rich={nodeChips} />
+        if (b.type === 'thinking') return <Thinking key={i} text={b.text ?? ''} live={live && i === m.blocks.length - 1} />
         if (b.type === 'tool_use' && b.name === 'WebSearch') return <SearchCard key={i} use={b} result={b.id ? results.get(b.id) : undefined} />
+        if (b.type === 'tool_use' && toolName(b.name) === 'assemble_cut') return <CutCard key={i} result={b.id ? results.get(b.id) : undefined} />
+        if (b.type === 'tool_use' && toolName(b.name) === 'canvases') return <CanvasCard key={i} result={b.id ? results.get(b.id) : undefined} />
+        if (b.type === 'tool_use' && toolName(b.name) === 'suggest_prompts') return <PromptCard key={i} m={m} use={b} result={b.id ? results.get(b.id) : undefined} />
         if (b.type === 'tool_use') return i === lastPlan ? <PlanCard key={i} use={b} waiting={planWaiting} /> : null
         if (b.type === 'ask') return <AskRecord key={b.ask_id ?? i} b={b} />
-        if (b.type === 'notice') return <div key={i} className="cr-notice">{b.text}</div>
+        if (b.type === 'notice') return <div key={i} className="cr-notice">{errorText(b.code, b.params, b.text ?? '')}</div>
         return <HandoffNotice key={i} b={b} />
       })}
-      {live && !waiting && <div className="cr-thinking"><span className="cr-spinner cr-spinner-sm" />{working ? t('bot.working') : t('pask.thinking')}</div>}
+      {live && !waiting && m.blocks.at(-1)?.type !== 'thinking' && (
+        <div className="cr-thinking"><span className="cr-spinner cr-spinner-sm" />{stopping ? t('agent.stopping') : working ? t('bot.working') : t('pask.thinking')}</div>
+      )}
       {m.status === 'error' && <div className="cr-notice">{t('pask.interrupted')}</div>}
+      {m.status === 'stopped' && <div className="cr-msg-stopped">{t('bot.stopped')}</div>}
       {!live && <Edited ids={editedIds(m)} />}
       {!live && (
         <div className="cr-msg-actions">
           <CopyButton text={textOf(m)} />
-          <button title={t('director.like')} className={vote === 1 ? 'is-active' : ''} onClick={() => setVote(vote === 1 ? 0 : 1)}><IconThumbUp /></button>
-          <button title={t('director.dislike')} className={vote === -1 ? 'is-active' : ''} onClick={() => setVote(vote === -1 ? 0 : -1)}><IconThumbDown /></button>
+          <Feedback m={m} />
         </div>
       )}
     </div>

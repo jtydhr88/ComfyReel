@@ -5,12 +5,13 @@ import { run } from '../generation/jobs'
 import { sizeFor } from '../canvas/layout'
 import { castVoice, loadVoices, useVoices } from '../library/library'
 import { cloneModel, modelsFor, ratioOf, textVoice } from '../generation/models'
+import { defaultVideoResolution } from '../generation/defaults'
 import { defaultSettings } from '../generation/settings'
 import { anchorRefs, assetGroups, refAssets } from './entityRefs'
 import { rightOf } from '../canvas/placement'
 import { assetNode, boundShot, COL, groupLabel, sameName, scriptOf, scriptRatio, shotKey, shotNode, spokenLines, type Asset, type Script, type Shot } from './script'
 import { currentOutput, isMedia, useReel, type NodeOf, type ReelNode } from '../canvas/store'
-import { styleNodeOf } from '../generation/styleNode'
+import { lookNodesOf } from '../generation/styleNode'
 
 export const REF_LIMIT = 9
 
@@ -65,7 +66,7 @@ export function generateShots(node: NodeOf<'script'>, keys: string[]): string[] 
   const [, h] = sizeFor(ratioOf(ratio))
   const x = groupSpot(node)
   const y0 = node.position.y + GROUP_TOP
-  const style = styleNodeOf(node.id)
+  const looks = lookNodesOf(node.id)
   const ids = script.shots.filter((s) => keys.includes(shotKey(s))).map((shot, i) => {
     const refs = shotRefs(node, shot)
     const id = addNode('image', { x, y: y0 + i * (h + COL) }, {
@@ -75,7 +76,7 @@ export function generateShots(node: NodeOf<'script'>, keys: string[]): string[] 
       settings: { ratio, quality: 'standard', resolution: '1K', count: 1, duration: shot.duration },
     })
     refs.forEach((r) => link(r.node.id, id))
-    if (style) link(style.id, id)
+    for (const look of looks) link(look.id, id)
     return id
   })
   if (ids.length) groupNodes(ids, t('script.shotGroup', groupLabel(node)), batchRef(node.id, 'shots'))
@@ -94,6 +95,7 @@ export function generateShotVideos(node: NodeOf<'script'>, keys: string[], durat
   const [w, h] = sizeFor(ratioOf(ratio))
   const [min, max] = videoRange()
   const shots = script.shots.filter((s) => keys.includes(shotKey(s)))
+  const looks = lookNodesOf(node.id)
   const cols = Math.ceil(Math.sqrt(Math.max(shots.length, 1)))
   const x0 = groupSpot(node)
   const y0 = node.position.y + GROUP_TOP
@@ -104,9 +106,10 @@ export function generateShotVideos(node: NodeOf<'script'>, keys: string[], durat
       name: t('sp.videoName', shot.number),
       prompt: clipPrompt(node, shot),
       scriptRef: `${node.id}:video${shotKey(shot)}`,
-      settings: { ratio, quality: 'fast', resolution: '1K', count: 1, duration, mode: refs.length ? 'reference' : 'text' },
+      settings: { ratio, quality: 'fast', resolution: defaultVideoResolution(), count: 1, duration, mode: refs.length ? 'reference' : 'text' },
     })
     refs.forEach((r) => link(r.node.id, id))
+    for (const look of looks) link(look.id, id)
     return id
   })
   if (ids.length) groupNodes(ids, t('script.videoGroup', groupLabel(node)), batchRef(node.id, 'videos'))

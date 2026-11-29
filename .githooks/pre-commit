@@ -4,3 +4,4 @@ npm run --silent typecheck
 npm run --silent lint
 npm run --silent locales
 npm run --silent lint:py
+npm run --silent size

@@ -1,4 +1,5 @@
-import { interrupt, queuePrompt, waitForFiles } from '../platform/comfy/queue'
+import { interrupt } from '../platform/comfy/queue'
+import { followJob, queueJob } from '../generation/jobs'
 import { saveBlob } from '../platform/download'
 import { t } from '../platform/i18n'
 import { sizeFor } from '../canvas/layout'
@@ -14,7 +15,7 @@ const watching = new Set<string>()
 
 function buildFor(v: OpeningVersion): Promise<Built> {
   if (v.source === 'design') return titleCardGraph(v.base!, v.title!, lookOf('design', v.preset ?? 'default'))
-  return titleMotionGraph(v.base!, lookOf('motion', v.preset ?? 'default'), v.first)
+  return titleMotionGraph(v.base!, lookOf('motion', v.preset ?? 'default'), v.first, v.resolution)
 }
 
 const loading = (nodeId: string, id: string) => openingOf(nodeId).versions.some((v) => v.id === id && v.status === 'loading')
@@ -23,7 +24,7 @@ async function follow(nodeId: string, id: string, job: string, result: string) {
   if (watching.has(id)) return
   watching.add(id)
   try {
-    const [url] = await waitForFiles(job, result, () => loading(nodeId, id))
+    const [url] = await followJob(job, result, () => loading(nodeId, id))
     const v = openingOf(nodeId).versions.find((x) => x.id === id)
     updateVersion(nodeId, id, { url, status: undefined, job: undefined })
     if (v) recordHistory([{ src: url, kind: v.kind, name: t('op.entry'), prompt: '', project: useReel.getState().id, node: nodeId, created: Date.now() }])
@@ -40,7 +41,7 @@ export async function generate(part: Omit<OpeningVersion, 'id' | 'created' | 'ur
   const v = addVersion({ ...part, url: '', status: 'loading' })
   try {
     const { graph, result } = await buildFor(v)
-    const job = await queuePrompt(graph)
+    const job = await queueJob(graph)
     updateVersion(nodeId, v.id, { job, result })
     await follow(nodeId, v.id, job, result)
   } catch (e) {
@@ -50,8 +51,8 @@ export async function generate(part: Omit<OpeningVersion, 'id' | 'created' | 'ur
 
 export function retry(v: OpeningVersion) {
   removeVersion(v.id)
-  const { source, kind, base, origin, title, preset, first } = v
-  void generate({ source, kind, base, origin, title, preset, first })
+  const { source, kind, base, origin, title, preset, first, resolution } = v
+  void generate({ source, kind, base, origin, title, preset, first, resolution })
 }
 
 export function resumeOpening(nodeId: string) {

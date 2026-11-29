@@ -5,7 +5,6 @@
 .cr-chars-count { font-size: 13px; color: var(--muted); }
 .cr-chars-foot button:disabled { opacity: 0.4; }
 .cr-hist-cell { cursor: pointer; }
-.cr-hist-ai { position: absolute; left: 6px; top: 6px; height: 18px; padding: 0 5px; border-radius: var(--radius-xs); background: var(--black-55); color: var(--white-85); font-size: 10px; line-height: 18px; }
 .cr-hist-cell .cr-hist-quick { opacity: 0; }
 .cr-hist-acts { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: var(--space-sm); padding: 16px 6px 6px; background: linear-gradient(transparent, var(--black-70)); opacity: 0; transition: opacity 0.15s; }
 .cr-hist-cell:hover .cr-hist-acts, .cr-hist-cell:focus-within .cr-hist-acts, .cr-hist-cell:hover .cr-hist-quick { opacity: 1; }
@@ -233,6 +232,18 @@ section > .cr-subj-add { aspect-ratio: auto; height: 96px; flex-direction: row; 
 .cr-subj-views-grid .cr-lib-check { position: absolute; right: 6px; top: 6px; background: var(--black-40); }
 .cr-subj-views-grid figure.is-on .cr-lib-check { background: var(--fg); border-color: var(--fg); }
 .cr-subj-error { font-size: 12px; color: var(--danger); }
+.cr-subj-smart-row { display: flex; gap: var(--space-sm); }
+.cr-subj-views header { position: relative; }
+.cr-subj-views header button { position: absolute; right: 0; top: 0; width: auto; white-space: nowrap; height: 26px; padding: 0 10px; display: inline-flex; align-items: center; gap: var(--space-xs); border-radius: var(--radius-md); font-size: 12px; color: var(--muted); }
+.cr-subj-views header button:hover, .cr-subj-views header button.is-on { background: var(--chip-hover); color: var(--fg); }
+.cr-subj-viewpick { display: flex; flex-direction: column; gap: var(--space-sm); }
+.cr-subj-viewpick > small { color: var(--muted); font-size: 12px; }
+.cr-subj-viewpick-row { display: grid; grid-template-columns: 1fr auto; gap: var(--space-xs); font-size: 13px; }
+.cr-subj-viewpick-row label { display: inline-flex; align-items: center; gap: var(--space-sm); }
+.cr-subj-viewpick-row button { font-size: 12px; color: var(--muted); }
+.cr-subj-viewpick-row button:hover { color: var(--fg); }
+.cr-subj-viewpick-row textarea { grid-column: 1 / -1; resize: vertical; padding: 6px 8px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--bg); color: var(--fg-2); font: inherit; font-size: 12px; }
+.cr-subj-viewpick-row:not(.is-on) textarea { opacity: 0.5; }
 .cr-subj-history { width: 336px; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-sm); max-height: 320px; }
 .cr-subj-history button { aspect-ratio: 1; border-radius: var(--radius-md); overflow: hidden; }
 .cr-subj-history img { width: 100%; height: 100%; object-fit: cover; display: block; }

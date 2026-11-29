@@ -3,7 +3,9 @@ import { hasAudio } from './matting/graph'
 import { videoDims } from '../../platform/media'
 import type { Built } from '../../generation/ops'
 import type { Op } from '../ops'
+import type { Box } from './videoOps'
 import { snap } from '../../platform/snap'
+import { fillPrompt, toolPrompt } from '../../generation/toolPrompts'
 
 export const VACE = 'subject-vace'
 
@@ -25,19 +27,44 @@ const GUESS_FPS = 30
 const GROW = 12
 const FEATHER = 9
 const GREY = 0x808080
+/** Detection threshold for a part found by name, lower than for a click: a named part scores lower than the object clicked. */
+export const NOUN_THRESHOLD = 0.3
 
 const seed = () => Math.floor(Math.random() * 2 ** 31)
 
 export type SubjectMark = Extract<Op, { type: 'subjectEdit' }>['marks'][number]
+/** A mark with what it becomes: `noun` names the part, `look` its new look in English. */
+export interface ToldMark { points: [number, number][]; box?: Box; text: string; noun?: string; look?: string }
 type Ref = [string, number]
 
 const ROWS = ['top', 'middle', 'bottom']
 const COLS = ['left', 'center', 'right']
 
-function where(m: SubjectMark): string {
+function where(m: Pick<ToldMark, 'points' | 'box'>): string {
   const [cx, cy] = m.box ? [m.box[0] + m.box[2] / 2, m.box[1] + m.box[3] / 2] : m.points.length ? m.points[0] : [0.5, 0.5]
   const [row, col] = [ROWS[Math.min(2, Math.floor(cy * 3))], COLS[Math.min(2, Math.floor(cx * 3))]]
   return row === 'middle' && col === 'center' ? 'the center' : `the ${row} ${col}`
+}
+
+/**
+ * What Wan VACE is told for a modified part: {0} is what each part becomes, in English when an agent read the instruction, else the
+ * instruction itself; {1} the part. The result alone, not the instruction: "把灰色西装外套改成红色皮夹克" next to its English look left
+ * grey panels in the red jacket in 1 of 2 seeds on Spark2, the look alone gave an all-red jacket in 3 of 3 and kept the bag strap over it.
+ */
+export const MODIFY_PROMPT = '{0}\nThe {1} keeps its shape, folds and movement; anything lying over it, such as a strap or a hand, stays as it is.'
+
+/** What one mark's part or area becomes. */
+function result(m: ToldMark): string {
+  if (!m.look) return m.text
+  return m.noun ? `The ${m.noun} is now ${m.look}, the same colour all over it.` : m.look
+}
+
+/** One line per mark, each tied to its place in the frame when there are several. */
+export function modifyPrompt(marks: ToldMark[]): string {
+  const told = marks.filter((m) => m.text)
+  const said = told.length === 1 ? result(told[0]) : told.map((m) => `At ${where(m)}: ${result(m)}`).join('\n')
+  const nouns = [...new Set(told.map((m) => m.noun).filter(Boolean))]
+  return fillPrompt(toolPrompt('subjectModify', MODIFY_PROMPT), { 0: said, 1: nouns.length ? nouns.join(' and ') : 'subject' })
 }
 
 function promptOf(op: Extract<Op, { type: 'subjectEdit' }>): string {
@@ -57,7 +84,7 @@ function trackedMask(g: PromptGraph, marks: SubjectMark[], w: number, h: number,
   return ['s5', 0]
 }
 
-function paintedMask(g: PromptGraph, marks: SubjectMark[], w: number, h: number, count: Ref): Ref {
+function paintedMask(g: PromptGraph, marks: SubjectMark[], w: number, h: number, count: Ref | number): Ref {
   marks.forEach((m, i) => Object.assign(g, {
     [`b${i}a`]: { class_type: 'LoadImageMask', inputs: { image: annotated(m.mask!), channel: 'red' } },
     [`b${i}b`]: { class_type: 'MaskToImage', inputs: { mask: [`b${i}a`, 0] } },
@@ -73,11 +100,13 @@ function paintedMask(g: PromptGraph, marks: SubjectMark[], w: number, h: number,
   return ['bx', 0]
 }
 
+const pixelBox = ([x, y, bw, bh]: Box, w: number, h: number) => ({ x: Math.round(x * w), y: Math.round(y * h), width: Math.max(1, Math.round(bw * w)), height: Math.max(1, Math.round(bh * h)) })
+
+/** The first-frame mask of a mark: the object in its box, or the one clicked. */
 function detect(g: PromptGraph, m: SubjectMark, i: number, w: number, h: number): [string, number] {
   g[`d${i}`] = { class_type: 'SAM3_Detect', inputs: { model: ['s1', 0], image: ['s2', 0], threshold: 0.4, refine_iterations: 2, individual_masks: false } }
   if (m.box) {
-    const [x, y, bw, bh] = m.box
-    g[`d${i}b`] = { class_type: 'PrimitiveBoundingBox', inputs: { x: Math.round(x * w), y: Math.round(y * h), width: Math.max(1, Math.round(bw * w)), height: Math.max(1, Math.round(bh * h)) } }
+    g[`d${i}b`] = { class_type: 'PrimitiveBoundingBox', inputs: pixelBox(m.box, w, h) }
     g[`d${i}`].inputs.bboxes = [`d${i}b`, 0]
   } else g[`d${i}`].inputs.positive_coords = JSON.stringify(m.points.map(([x, y]) => ({ x: Math.round(x * w), y: Math.round(y * h) })))
   return [`d${i}`, 0]
@@ -155,7 +184,7 @@ export async function vaceGraph(video: string, text: string, images: string[], p
   return { g, w, h }
 }
 
-export function subjectMask(g: PromptGraph, marks: SubjectMark[], w: number, h: number, frames: Ref, count: Ref): Ref {
+export function subjectMask(g: PromptGraph, marks: SubjectMark[], w: number, h: number, frames: Ref, count: Ref | number): Ref {
   const tracked = marks.filter((m) => !m.mask)
   const painted = marks.filter((m) => m.mask)
   const masks = [...(tracked.length ? [trackedMask(g, tracked, w, h, frames)] : []), ...(painted.length ? [paintedMask(g, painted, w, h, count)] : [])]

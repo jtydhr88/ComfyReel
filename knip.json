@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["scripts/*.mjs"],
-  "project": ["src/**/*.{ts,tsx}", "scripts/*.mjs"],
+  "entry": ["scripts/*.mjs", "e2e/coverage.mjs", "e2e/playwright.config.mjs", "e2e/global-setup.mjs", "e2e/specs/*.spec.mjs", "e2e/llm/*.mjs", "tools/fake-comfy/*.test.mjs"],
+  "project": ["src/**/*.{ts,tsx}", "scripts/*.mjs", "e2e/**/*.mjs", "tools/**/*.mjs"],
   "ignoreDependencies": ["@swc/core"]
 }

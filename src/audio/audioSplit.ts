@@ -6,6 +6,7 @@ import { fill } from '../platform/prompt'
 import splitPrompt from './prompts/split.md?raw'
 import { rightOf } from '../canvas/placement'
 import { nodeById, useReel, type ReelNode } from '../canvas/store'
+import { label, named } from '../canvas/derive'
 
 const WIN = 0.05
 const MIN_GAP = 0.3
@@ -18,7 +19,9 @@ type Segment = [number, number]
 
 interface Analysis { buffer: AudioBuffer; duration: number; rms: number[]; gaps: number[]; beats: number[] }
 
-async function analyse(src: string): Promise<Analysis> {
+export const RMS_STEP = WIN
+
+export async function analyse(src: string): Promise<Analysis> {
   const ctx = new OfflineAudioContext(1, 1, 44100)
   const buffer = await ctx.decodeAudioData(await (await fetch(src)).arrayBuffer())
   const step = Math.round(buffer.sampleRate * WIN)
@@ -98,7 +101,7 @@ function wav(buffer: AudioBuffer, [start, end]: Segment): Blob {
 function splitNode(source: ReelNode): [string, string] {
   const { addNode, link } = useReel.getState()
   const job = `agent-${shortId()}`
-  const id = addNode('audio', rightOf(source), { name: t('split.node'), clips: true, job: { id: job, started: Date.now(), result: '' } })
+  const id = addNode('audio', rightOf(source), { ...named(label('split.nodeOf', source.data.name)), clips: true, job: { id: job, started: Date.now(), result: '' } })
   link(source.id, id)
   return [id, job]
 }

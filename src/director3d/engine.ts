@@ -7,8 +7,13 @@ import { createRenderer } from '../three/renderer'
 import { SpaceController } from '../three/space'
 import { SplatSpace } from '../three/splat'
 import { Gizmo, type TransformChange, type TransformMode } from './gizmo'
+import { SceneLights } from './lighting'
 import { HELPER_LAYER } from './markers'
-import { DEFAULT_CAMERA_LOOK_AT, DEFAULT_CAMERA_POSITION, DEFAULT_SKY, type Composition, type JointAngles, type Vec3 } from './model'
+import { DEFAULT_SKY, type Composition, type JointAngles, type Vec3 } from './model'
+
+/** The director's own view starts above, behind and to the side of the main camera, so the camera and the cone it sees show in the scene. */
+const EDITOR_VIEW_POSITION: Vec3 = { x: 4.5, y: 3.8, z: 14 }
+const EDITOR_VIEW_LOOK_AT: Vec3 = { x: 0, y: 1.1, z: 3.5 }
 import { SceneSync } from './sync'
 
 export { HELPER_LAYER } from './markers'
@@ -58,6 +63,7 @@ export class DirectorEngine {
   private frame = 0
   private timer = new THREE.Timer()
   private sky: PanoramaSky
+  private lights: SceneLights
   private skyHolder = new THREE.Group()
   private ground: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>
   private grid: THREE.GridHelper
@@ -83,7 +89,7 @@ export class DirectorEngine {
     this.root.name = 'SceneContentRoot'
     this.scene.add(this.root, this.skyHolder)
     this.sky = new PanoramaSky(this.skyHolder, () => this.events.view?.())
-    this.addLights()
+    this.lights = new SceneLights(this.scene)
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: '#0d1829', roughness: 0.9, transparent: true, opacity: 0.4, depthWrite: false }))
     this.ground.rotation.x = -Math.PI / 2
     this.ground.receiveShadow = true
@@ -115,17 +121,6 @@ export class DirectorEngine {
     this.loop()
   }
 
-  private addLights() {
-    const sun = new THREE.DirectionalLight('#ffffff', 1.2)
-    sun.position.set(15, 30, 15)
-    sun.castShadow = true
-    sun.shadow.mapSize.set(1024, 1024)
-    Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 120 })
-    const fill = new THREE.DirectionalLight('#f5f8ff', 0.75)
-    fill.position.set(-5, 3, -5)
-    this.scene.add(new THREE.AmbientLight('#ffffff', 1.05), new THREE.HemisphereLight('#ffffff', '#2c3140', 0.85), sun, fill)
-  }
-
   private get scale() {
     return this.composition?.environment.sceneScale ?? 3
   }
@@ -147,6 +142,7 @@ export class DirectorEngine {
     this.root.rotation.set(...([env.sceneRotation.x, env.sceneRotation.y, env.sceneRotation.z].map((d) => THREE.MathUtils.degToRad(d)) as [number, number, number]))
     this.root.updateMatrixWorld(true)
     ;(this.scene.background as THREE.Color).set(env.skyColor || DEFAULT_SKY)
+    this.lights.apply(env.lighting)
     this.ground.visible = this.grid.visible = env.groundVisible
     this.ground.material.opacity = env.groundOpacity
     this.ground.position.y = this.grid.position.y = env.groundHeight
@@ -250,8 +246,8 @@ export class DirectorEngine {
 
   private resetView() {
     const s = this.scale
-    this.editorCamera.position.copy(this.toWorld(DEFAULT_CAMERA_POSITION))
-    this.controls.target.copy(this.toWorld(DEFAULT_CAMERA_LOOK_AT))
+    this.editorCamera.position.copy(this.toWorld(EDITOR_VIEW_POSITION))
+    this.controls.target.copy(this.toWorld(EDITOR_VIEW_LOOK_AT))
     this.controls.minDistance = 1
     this.controls.maxDistance = 60 * Math.max(s / 3, 1)
     this.controls.update()

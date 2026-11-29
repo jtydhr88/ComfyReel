@@ -5,7 +5,7 @@ import { IconMinus, IconPlus } from '../ui/icons'
 import { useEdit } from './editStore'
 import { outputSize } from './export'
 import { baseRect, clampScale, matrix, matrixOf } from './layout'
-import { mainClips, round, setSpeed, setTransition, patchClip, MIN_CLIP, SCALE_MAX, SCALE_MIN, TRANSITIONS, type Clip, type TransitionType } from './model'
+import { covers, mainClips, round, setSpeed, setTransition, patchClip, MIN_CLIP, SCALE_MAX, SCALE_MIN, TRANSITIONS, type Clip, type TransitionType } from './model'
 import { filmstrip, sourceUrl } from './sources'
 
 const VISIBLE_TRANSITIONS = TRANSITIONS.filter((x) => x !== 'dissolve')
@@ -78,7 +78,7 @@ function SizeEditor({ clip }: { clip: Clip }) {
   const { tl, commit } = useEdit()
   const [ow, oh] = outputSize(tl, 1080)
   const [[s, , x], [, , y]] = matrixOf(clip)
-  const b = baseRect(clip, ow, oh)
+  const b = baseRect(clip, ow, oh, covers(tl))
   const set = (data: Partial<Clip>) => commit(patchClip(tl, clip.id, data), `size:${clip.id}:${Object.keys(data).join()}`)
   const zoom = (pct: number) => {
     const n = clampScale(pct / 100)

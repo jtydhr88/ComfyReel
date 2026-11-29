@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 
-import { deriveOp } from '../../canvas/derive'
+import { deriveOp, label } from '../../canvas/derive'
 import { t } from '../../platform/i18n'
 import type { ReelNode } from '../../canvas/store'
 import { IconChevron, IconExpand, IconGrid, IconMore, IconScissors } from '../../ui/icons'
@@ -89,7 +89,7 @@ function TrimEditor({ node, src, onOpen, onClose }: Props & { onClose: () => voi
   const short = end - start < MIN_TRIM
   const apply = () => {
     if (short) return
-    onOpen(deriveOp(node, { type: 'trimAudio', start: Math.round(start * 100) / 100, duration: Math.round((end - start) * 100) / 100 }, t('ba.trimName', node.data.name), 'audio'))
+    onOpen(deriveOp(node, { type: 'trimAudio', start: Math.round(start * 100) / 100, duration: Math.round((end - start) * 100) / 100 }, label('ba.trimName', node.data.name), 'audio'))
     onClose()
   }
   return (

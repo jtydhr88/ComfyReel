@@ -6,6 +6,7 @@ import { fill } from '../../platform/prompt'
 import { IconWand } from '../../ui/icons'
 import { Markdown } from '../../ui/Markdown'
 import { toast } from '../../ui/Toast'
+import { toastLlmError } from '../../ui/agentSettings'
 import optimize from '../prompts/optimize.md?raw'
 
 export const SYSTEM = fill(optimize)
@@ -25,7 +26,7 @@ export function SkillOptimize({ content, context, disabled, onApply }: Props) {
       if (!text) toast(t('skills.optimizeNothing'), true)
       else setResult(text)
     } catch (e) {
-      toast(e instanceof Error ? e.message : t('skills.optimizeFailed'), true)
+      toastLlmError(e, t('skills.optimizeFailed'))
     } finally {
       setBusy(false)
     }

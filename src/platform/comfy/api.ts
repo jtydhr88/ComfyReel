@@ -23,24 +23,6 @@ export async function call<T>(path: string, init?: RequestInit): Promise<T | nul
   return body as T
 }
 
-const userFile = (path: string) => `/userdata/${encodeURIComponent(path)}`
-
-export async function readUserJson<T>(path: string, fallback: T): Promise<T> {
-  const res = await api(userFile(path), { cache: 'no-store' })
-  if (res.status === 404) return fallback
-  if (!res.ok) throw new Error(`read ${path} failed: ${res.status}`)
-  return res.json()
-}
-
-export async function writeUserJson(path: string, data: unknown) {
-  const res = await api(`${userFile(path)}?overwrite=true&full_info=false`, { method: 'POST', body: JSON.stringify(data) })
-  if (!res.ok) throw new Error(`save ${path} failed: ${res.status}`)
-}
-
-export async function deleteUserFile(path: string) {
-  await api(userFile(path), { method: 'DELETE' })
-}
-
 export function viewUrl(ref: FileRef): string {
   return `/api/view?${new URLSearchParams({ filename: ref.filename, subfolder: ref.subfolder, type: ref.type })}`
 }
@@ -68,11 +50,13 @@ export async function loadWorkflow(name: string): Promise<PromptGraph> {
   return res.json()
 }
 
+export const titleTags = (node: PromptGraph[string]) => (node._meta?.title ?? '').toLowerCase().split(/[\s,]+/).filter((w) => w.startsWith('@'))
+
 export async function loadNamed<T extends string>(workflow: string, ...names: T[]): Promise<{ graph: PromptGraph; id: Record<T, string> }> {
   const graph = await loadWorkflow(workflow)
   const ids = Object.keys(graph)
   const id = Object.fromEntries(names.map((name) => {
-    const found = ids.find((k) => graph[k]._meta?.title === `@${name}`)
+    const found = ids.find((k) => titleTags(graph[k]).includes(`@${name.toLowerCase()}`))
     if (!found) throw new Error(`workflow ${workflow} has no node titled @${name}`)
     return [name, found]
   }))

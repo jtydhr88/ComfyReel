@@ -6,10 +6,15 @@ type Panel = 'assets' | 'history' | 'library' | 'versions' | null
 
 interface Prefs { minimap: boolean; hideEdges: boolean; snap: boolean }
 
+/** The node and side of a + handle the history was opened from: what is picked there is linked to that node. */
+export interface HistoryFrom { id: string; source: boolean; at: { x: number; y: number } }
+
 interface UiState extends Prefs {
   panel: Panel
+  historyFrom: HistoryFrom | null
   assetSearch: boolean
   shortcuts: boolean
+  instances: boolean
   view: 'canvas' | 'storyboard'
   setView: (view: 'canvas' | 'storyboard') => void
   toggle: (key: keyof Prefs) => void
@@ -25,8 +30,10 @@ function loadPrefs(): Prefs {
 export const useUi = create<UiState>((set, get) => ({
   ...loadPrefs(),
   panel: null,
+  historyFrom: null,
   assetSearch: false,
   shortcuts: false,
+  instances: false,
   view: 'canvas',
   setView: (view) => set({ view }),
   toggle: (key) => {

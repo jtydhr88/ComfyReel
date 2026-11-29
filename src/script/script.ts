@@ -7,6 +7,7 @@ import { rightOf } from '../canvas/placement'
 import { presetBrief, presetOf } from './scriptPresets'
 import storyboard from './prompts/storyboard.md?raw'
 import { currentOutput, isKind, isMedia, kindNode, upstream, useReel, type NodeOf, type ReelNode } from '../canvas/store'
+import { defaultResolution } from '../generation/defaults'
 
 export type AssetKind = 'character' | 'scene' | 'prop'
 
@@ -316,7 +317,9 @@ const SHEETS: Record<AssetKind, string> = {
     'No people, hands or other objects, no text, watermark or logo.',
 }
 
-export const ASSET_SETTINGS = { ratio: '2:1', quality: 'standard', resolution: '2K', count: 1, duration: 5 }
+export const ASSET_RATIO = '2:1'
+
+export const assetSettings = () => ({ ratio: ASSET_RATIO, quality: 'standard', resolution: defaultResolution(), count: 1, duration: 5 })
 
 export function assetPrompt(kind: AssetKind, a: Asset, style: string): string {
   return [`${a.name}: ${a.description}`, SHEETS[kind], style && `[Visual style: ${style}]`].filter(Boolean).join(' ')
@@ -328,7 +331,7 @@ function placeAssetNode(node: NodeOf<'script'>, kind: AssetKind, a: Asset, outpu
     name: a.name,
     prompt: assetPrompt(kind, a, node.data.script?.style ?? ''),
     scriptRef: assetRef(node.id, a.id),
-    settings: { ...ASSET_SETTINGS },
+    settings: assetSettings(),
     outputs,
     subject,
   })

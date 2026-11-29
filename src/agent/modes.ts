@@ -30,40 +30,40 @@ const AUTONOMY: Record<Autonomy, string> = {
   high: fill(highPrompt),
 }
 
-export const SETTER_FIELDS = ['audience', 'roles', 'era', 'hooks', 'style', 'structure'] as const
+export const SETTER_FIELDS = ['tone', 'cast', 'setting', 'engine', 'look', 'structure'] as const
 export type SetterField = typeof SETTER_FIELDS[number]
-export const FIELD_MAX: Record<SetterField, number> = { audience: 2, roles: 5, era: 2, hooks: 3, style: 1, structure: 1 }
+export const FIELD_MAX: Record<SetterField, number> = { tone: 2, cast: 4, setting: 2, engine: 3, look: 1, structure: 1 }
 
 export interface ScriptSetting {
   genres: number[]
   other: string
-  audience: number[]
-  roles: number[]
-  era: number[]
-  hooks: number[]
-  style: number[]
-  customStyle: string
+  tone: number[]
+  cast: number[]
+  setting: number[]
+  engine: number[]
+  look: number[]
+  customLook: string
   episodes: number
   structure: number[]
 }
 
-export const blankSetting = (): ScriptSetting => ({ genres: [0], other: '', audience: [], roles: [], era: [], hooks: [], style: [], customStyle: '', episodes: 20, structure: [] })
+export const blankSetting = (): ScriptSetting => ({ genres: [0], other: '', tone: [], cast: [], setting: [], engine: [], look: [], customLook: '', episodes: 8, structure: [] })
 
-const preset = (genres: number[], audience: number, roles: number[], era: number[], hooks: number[], style: number, episodes: number): ScriptSetting =>
-  ({ ...blankSetting(), genres, audience: [audience], roles, era, hooks, style: [style], episodes })
+const starter = (genres: number[], tone: number[], cast: number[], setting: number[], engine: number[], look: number, episodes: number): ScriptSetting =>
+  ({ ...blankSetting(), genres, tone, cast, setting, engine, look: [look], episodes })
 
 export const PRESETS: ScriptSetting[] = [
-  preset([0], 0, [18, 5], [2], [0, 1, 11], 18, 90),
-  preset([1, 12], 1, [1, 3], [1], [12, 13], 2, 15),
-  preset([7], 0, [0, 4], [3], [2, 3], 12, 70),
-  preset([13], 2, [0, 4], [2, 0], [16, 17, 18], 20, 1),
-  preset([2], 1, [14, 12, 7], [0], [5, 4, 9], 3, 70),
-  preset([4], 2, [0], [1], [14, 15], 10, 35),
-  preset([6], 1, [2, 8], [1], [6, 20], 2, 70),
-  preset([0, 2], 1, [0, 11], [2], [7, 1], 14, 70),
+  starter([3, 6], [0], [4, 12], [0], [2, 15], 0, 10),
+  starter([5, 9], [3], [12, 1], [2], [0, 7], 5, 6),
+  starter([2], [1, 4], [3, 6, 7], [1], [12, 8], 4, 12),
+  starter([1, 6], [9], [7, 0], [0], [13, 10], 4, 8),
+  starter([11, 10], [9], [4, 13], [9], [16, 17], 8, 16),
+  starter([8, 13], [8], [2, 9, 5], [5], [19, 5], 3, 10),
+  starter([12], [7], [0, 10], [10], [3, 15], 11, 8),
+  starter([3, 0], [5], [14, 5], [2], [18, 0], 7, 6),
 ]
 
-export const options = (field: SetterField | 'genres' | 'presets' | 'directions') => t(`director.opt.${field}`).split('|')
+export const options = (field: SetterField | 'genres' | 'presets' | 'loglines' | 'directions') => t(`director.opt.${field}`).split('|')
 
 export const OTHER_GENRE = 14
 
@@ -72,7 +72,7 @@ export function genreLabels(s: ScriptSetting) {
 }
 
 export function fieldValue(s: ScriptSetting, field: SetterField) {
-  if (field === 'style' && s.customStyle.trim()) return s.customStyle.trim()
+  if (field === 'look' && s.customLook.trim()) return s.customLook.trim()
   return s[field].map((i) => options(field)[i]).join(t('director.sep'))
 }
 
@@ -114,11 +114,13 @@ export function openDirector(mode: Mode) {
   useBot.setState({ open: true })
 }
 
+const NAMES = '[In replies call nodes by their name; node ids are for tool calls only.]'
+
 export function buildRequest(nodes: Attached[]): { refs: Ref[]; context: string } {
   const { mode, setter, adapt, attached, preset } = useAgentMode.getState()
   const items = [...nodes, ...attached.filter((a) => !nodes.some((n) => n.id && n.id === a.id))]
   const refs = items.flatMap((a) => (a.kind !== 'node' && a.kind !== 'file' && a.src ? [{ id: a.id, src: a.src, name: a.name, kind: a.kind }] : []))
-  const lines = [MODE_CONTEXT[mode], AUTONOMY[usePrefs.getState().autonomy]]
+  const lines = [MODE_CONTEXT[mode], AUTONOMY[usePrefs.getState().autonomy], NAMES]
   if (setter && mode === 'original') lines.push(setterContext(setter))
   if (adapt && mode === 'adapt') lines.push(`[Adaptation settings — direction: ${options('directions')[adapt.direction]}; episodes: ${adapt.episodes}]`)
   const format = presetOf(preset)

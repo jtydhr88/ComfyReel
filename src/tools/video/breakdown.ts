@@ -1,13 +1,17 @@
 import { uploadFile } from '../../platform/comfy/api'
 import { ask } from '../../platform/llm'
+import { lang } from '../../platform/i18n'
+import { forInterface } from '../../platform/simplified'
 import { BASE } from '../../canvas/layout'
 import { canvasBlob, openVideo, seek, uploadCanvas } from '../../platform/media'
 import { fill } from '../../platform/prompt'
 import { rightOf } from '../../canvas/placement'
 import { parseScript, SCRIPT_SYSTEM } from '../../script/script'
-import { useReel, type ReelNode } from '../../canvas/store'
+import { nodeById, useReel, type ReelNode } from '../../canvas/store'
 import { clock } from '../../timeline/model'
 import request from './prompts/breakdown.md?raw'
+import spoken from './prompts/breakdown-speech.md?raw'
+import { transcribeVideo } from '../../audio/transcribe'
 
 export type Dimension = 'storyboard' | 'camera' | 'music' | 'style'
 
@@ -19,6 +23,10 @@ const MIN_SHOT = 0.8
 const MAX_SHOTS = 24
 const SHEET_W = 384
 const SHEET_COLS = 4
+const LONG_SHOT = 3
+const BREAK = String.fromCharCode(10, 10)
+const SEVERAL_UP_TO = 8
+const PARTS = [1 / 6, 1 / 2, 5 / 6]
 
 export async function detectShots(src: string): Promise<{ video: HTMLVideoElement; shots: { start: number; end: number }[] }> {
   const video = await openVideo(src, 'data')
@@ -58,7 +66,10 @@ export async function frameAt(video: HTMLVideoElement, t: number, width: number)
   return c
 }
 
-export async function sheet(frames: HTMLCanvasElement[], shots: { start: number; end: number }[]): Promise<Blob> {
+/** The label of a shot's frame on the contact sheet; `part` marks one of several frames of a longer shot (a, b, c). */
+export const frameLabel = (i: number, s: { start: number; end: number }, part = '') => `${i + 1}${part}  ${clock(s.start)}-${clock(s.end)}`
+
+export async function sheet(frames: HTMLCanvasElement[], labels: string[]): Promise<Blob> {
   const h = frames[0].height * (SHEET_W / frames[0].width)
   const rows = Math.ceil(frames.length / SHEET_COLS)
   const c = document.createElement('canvas')
@@ -72,7 +83,7 @@ export async function sheet(frames: HTMLCanvasElement[], shots: { start: number;
     const x = (i % SHEET_COLS) * SHEET_W
     const y = Math.floor(i / SHEET_COLS) * h
     g.drawImage(f, x, y, SHEET_W, h)
-    const label = `${i + 1}  ${clock(shots[i].start)}-${clock(shots[i].end)}`
+    const label = labels[i]
     g.fillStyle = 'rgba(0,0,0,0.7)'
     g.fillRect(x, y, g.measureText(label).width + 16, 32)
     g.fillStyle = '#fff'
@@ -96,23 +107,35 @@ export function shotRequest(shots: { start: number; end: number }[], dims: Dimen
   return [fill(request, { count: shots.length, timing, focus }), note].filter(Boolean).join('\n\n')
 }
 
-async function analyse(src: string, dims: Dimension[], onStage: (stage: 'detect' | 'frames' | 'analyse') => void, system = SCRIPT_SYSTEM, note = '') {
+async function analyse(src: string, dims: Dimension[], onStage: (stage: 'detect' | 'frames' | 'analyse') => void, system = SCRIPT_SYSTEM, note = '', job = '') {
   onStage('detect')
   const { video, shots } = await detectShots(src)
   onStage('frames')
+  // the speech is written down while the frames are taken; a clip without speech, or an instance without the model, gives none
+  const heard = transcribeVideo(src).catch(() => '')
   const big: string[] = []
   const small: HTMLCanvasElement[] = []
+  const labels: string[] = []
+  const several = shots.length <= SEVERAL_UP_TO
   for (const [i, s] of shots.entries()) {
     const mid = (s.start + s.end) / 2
-    small.push(await frameAt(video, mid, SHEET_W))
+    // one middle frame misses what else happens in a long shot
+    const at = several && s.end - s.start >= LONG_SHOT ? PARTS.map((p) => s.start + (s.end - s.start) * p) : [mid]
+    for (const [j, time] of at.entries()) {
+      small.push(await frameAt(video, time, SHEET_W))
+      labels.push(frameLabel(i, s, at.length > 1 ? 'abc'[j] : ''))
+    }
     big.push(await uploadCanvas(await frameAt(video, mid, 1024), `breakdown-${i + 1}.png`))
   }
-  const contact = await uploadFile(await sheet(small, shots), 'breakdown-sheet.png')
+  const contact = await uploadFile(await sheet(small, labels), 'breakdown-sheet.png')
   onStage('analyse')
-  return { raw: await ask(shotRequest(shots, dims, note), system, [contact]), big, video }
+  const speech = await heard
+  const said = speech ? fill(spoken, { speech }) : ''
+  return { raw: forInterface(await ask(shotRequest(shots, dims, [note, said].filter(Boolean).join(BREAK)), system, [contact], job), lang), big, video }
 }
 
-export const shotListFrom = (src: string, system: string, note: string) => analyse(src, ALL, () => {}, system, note).then((r) => r.raw)
+/** `job`: the node's job id, under which the server keeps the final request running if the page goes away. */
+export const shotListFrom = (src: string, system: string, note: string, job = '') => analyse(src, ALL, () => {}, system, note, job).then((r) => r.raw)
 
 export async function breakdown(node: ReelNode, src: string, dims: Dimension[], onStage: (stage: 'detect' | 'frames' | 'analyse') => void): Promise<string> {
   const { raw, big, video } = await analyse(src, dims, onStage)
@@ -121,7 +144,7 @@ export async function breakdown(node: ReelNode, src: string, dims: Dimension[], 
   const at = rightOf(node, BASE, BASE)
   const frames = addNode('image', { x: at.x, y: at.y }, { name: `${node.data.name} · keyframes`, outputs: big, aspect: video.videoWidth / Math.max(1, video.videoHeight) })
   link(node.id, frames)
-  const id = addNode('script', { x: at.x + BASE + 120, y: at.y }, { name: script.title || `${node.data.name} · breakdown`, script })
+  const id = addNode('script', rightOf(nodeById(frames)!), { name: script.title || `${node.data.name} · breakdown`, script })
   link(frames, id)
   return id
 }

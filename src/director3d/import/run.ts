@@ -41,7 +41,7 @@ async function withPoses(image: string, data: SceneImport): Promise<(SamSkinnedM
   return reconstructBodies(image, await boxesFor(image, data.characters.map((c) => c.bbox)))
 }
 
-export async function importScene(nodeId: string, source: ImportSource, mode: ImportMode) {
+export async function importScene(nodeId: string, source: ImportSource, mode: ImportMode): Promise<boolean> {
   setState(nodeId, { busy: true, error: '', warning: '' })
   try {
     let data: SceneImport
@@ -65,7 +65,9 @@ export async function importScene(nodeId: string, source: ImportSource, mode: Im
       return withMeshes(composition, ids, meshes, data.cameras[0]?.position)
     })
     setState(nodeId, { busy: false })
+    return true
   } catch (e) {
     setState(nodeId, { busy: false, error: e instanceof Error ? e.message : String(e) })
+    return false
   }
 }

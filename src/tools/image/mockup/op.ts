@@ -1,17 +1,21 @@
-import { editGraph } from '../../../generation/workflows'
+import { editBase } from '../../../generation/base'
+import { maskedEdit } from '../../../generation/ops'
+import { toolPrompt } from '../../../generation/toolPrompts'
+import { MOCKUP_PROMPT } from '../prompts'
 import type { OpDef } from '../../ops'
 
 declare module '../../ops' {
-  interface ToolOps { mockup: { type: 'mockup'; baked: string } }
+  interface ToolOps { mockup: { type: 'mockup'; baked: string; mask?: string } }
 }
-
-const PRINTED = 'Make the printed design look naturally printed on the product: follow its folds, curvature, fabric or material texture and lighting. ' +
-  'Keep the design content and position, the product and the background unchanged.'
 
 export default {
   type: 'mockup',
   output: 'image',
   needs: 'image',
   readsPrompt: true,
-  build: (op, _, extra) => editGraph(op.baked, `${PRINTED} ${extra}`.trim()),
+  build(op, _, extra) {
+    const prompt = `${toolPrompt('mockup', MOCKUP_PROMPT)} ${extra}`.trim()
+    // with the design's area known, the blended result is pasted back only there, so the design cannot spread onto nearby parts
+    return op.mask ? maskedEdit(op.baked, op.mask, [], 1, prompt, 'mockup') : editBase({ image: op.baked, prompt, tool: 'mockup' })
+  },
 } satisfies OpDef<'mockup'>

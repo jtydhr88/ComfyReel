@@ -1,9 +1,14 @@
-import { editGraph, t2iGraph } from '../../../generation/workflows'
+import { editBase, t2iBase } from '../../../generation/base'
+import { toolPrompt } from '../../../generation/toolPrompts'
+import { PANORAMA_IMAGE_PROMPT, PANORAMA_PROMPT } from '../prompts'
 import type { OpDef } from '../../ops'
+import { withSeamFix } from './seam'
 
 declare module '../../ops' {
   interface ToolOps { panorama: { type: 'panorama' } }
 }
+
+const SIZE: [number, number] = [2048, 1024]
 
 export default {
   type: 'panorama',
@@ -12,13 +17,13 @@ export default {
   readsPrompt: true,
   async build(_, inputs, extra) {
     const image = inputs.images[0]
-    const same = image ? ' of the same location, style and lighting as the reference image' : ''
-    const prompt = `A seamless 360 degree equirectangular panorama, 2:1, continuous horizon, no borders${same}. ${extra}`.trim()
-    if (!image) return t2iGraph(prompt, [2048, 1024])
-    const { graph, result, id } = await editGraph(image, prompt)
-    graph.p1 = { class_type: 'EmptyLatentImage', inputs: { width: 2048, height: 1024, batch_size: 1 } }
-    graph[id.sampler].inputs.latent_image = ['p1', 0]
-    return { graph, result }
+    const base = image ? toolPrompt('panorama', PANORAMA_IMAGE_PROMPT) : toolPrompt('panoramaText', PANORAMA_PROMPT)
+    const prompt = `${base} ${extra}`.trim()
+    const built = image
+      ? await editBase({ image, prompt, size: SIZE, needs: ['sampler'], tool: 'panorama' })
+      : await t2iBase({ prompt, size: SIZE, needs: ['sampler'], tool: 'panoramaText' })
+    withSeamFix(built.graph, built.sampler!, built.result, SIZE)
+    return built
   },
   agent: { name: 'panorama', params: () => ({ type: 'panorama' }) },
 } satisfies OpDef<'panorama'>

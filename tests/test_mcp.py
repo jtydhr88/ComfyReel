@@ -5,9 +5,10 @@ import asyncio
 import server
 from conftest import SENT, write_settings
 
-from ComfyReel.api import bot_asks, chat_store, mcp_commands
+from ComfyReel.api import chat_store, mcp_commands
+from ComfyReel.bot import bot_asks
 from ComfyReel.api.bot_turns import ACTIVE_TURNS, _TurnState
-from ComfyReel.bot._cli_common import CORE_MCP_TOOLS
+from ComfyReel.bot.guide import CORE_MCP_TOOLS
 from ComfyReel.bot.providers import TurnHandle
 
 
@@ -153,9 +154,9 @@ async def test_director_apply_is_relayed_with_a_long_timeout(bot_client, monkeyp
     timeouts = []
     relay = mcp_commands.submit_command
 
-    async def spy(action, args, project, timeout, client=""):
+    async def spy(action, args, project, timeout, client="", chat=""):
         timeouts.append(timeout)
-        return await relay(action, args, project, timeout, client)
+        return await relay(action, args, project, timeout, client, chat)
 
     monkeypatch.setattr("ComfyReel.api.mcp_tools.canvas.submit_command", spy)
     await _open_page(bot_client)
@@ -220,8 +221,8 @@ async def test_picked_shots_still_ask_for_run_approval(bot_client):
     ACTIVE_TURNS.clear()
 
 
-async def test_an_unanswered_run_approval_expires_and_cannot_be_answered_later(bot_client, monkeypatch):
-    monkeypatch.setattr(bot_asks, "RUN_APPROVAL_WAIT_S", 0.05)
+async def test_an_unanswered_generation_review_expires_and_cannot_be_answered_later(bot_client, monkeypatch):
+    monkeypatch.setattr(bot_asks, "ASK_TIMEOUT_S", 0.05)
     chat = chat_store.create_chat(user="default", project="p", provider="codex", run_mode="ask")
     msg = chat_store.create_message(chat_id=chat["id"], role="assistant", blocks=[], status="streaming")
     ACTIVE_TURNS[chat["id"]] = _TurnState(TurnHandle(), chat["id"], msg["id"], "")
@@ -229,8 +230,7 @@ async def test_an_unanswered_run_approval_expires_and_cannot_be_answered_later(b
         "tools/call", {"name": "run_nodes", "arguments": {"ids": ["i-a"]}}))).json())["result"]
     assert '"expired"' in result["content"][0]["text"]
     ask = next(d for e, d in SENT if e == "comfyreel-bot" and d["event"] == "turn_ask")
-    assert ask["options"] == [{"id": "run"}, {"id": "always"}, {"id": "cancel"}]
-    assert (ask["action"], ask["detail"]) == ("generate", "i-a")
+    assert ask["kind"] == "gen_review" and [o["id"] for o in ask["options"]] == ["i-a", "always"]
     resolved = next(d for e, d in SENT if e == "comfyreel-bot" and d["event"] == "turn_ask_resolved")
     assert resolved["status"] == "expired"
     assert chat_store.list_messages(chat["id"])[0]["blocks"][0]["status"] == "expired"

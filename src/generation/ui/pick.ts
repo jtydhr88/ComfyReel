@@ -1,11 +1,12 @@
 import { create } from 'zustand'
 
-import { BASE } from '../../canvas/layout'
+import { BASE, sizeFor } from '../../canvas/layout'
 import type { SubjectLink } from '../../library/library'
-import { freeSpot } from '../../canvas/placement'
+import { freeSpot, GAP } from '../../canvas/placement'
 import { currentOutput, edgeId, nodeById, useReel, type ReelNode } from '../../canvas/store'
 import type { MediaKind } from '../../ui/files'
 import { admitRef, type RefKind } from '../refs'
+import { annotated } from '../../platform/comfy/api'
 
 export const usePick = create<{ target: string | null }>(() => ({ target: null }))
 
@@ -54,10 +55,22 @@ export function startPick(target: string) {
   })
 }
 
+const SHOWS = (n: ReelNode, src: string) => {
+  const out = n.type !== 'group' && currentOutput(n)
+  return !!out && annotated(out) === annotated(src)
+}
+
+/** Uses a picked file as a reference: the node on the canvas that already shows it, else a new node in a free spot left of the target. */
 export function addRef(target: ReelNode, src: string, kind: MediaKind, name: string, subject?: SubjectLink) {
+  const { nodes, edges, addNode, link } = useReel.getState()
+  const shown = nodes.find((n) => n.id !== target.id && SHOWS(n, src))
+  if (shown) {
+    if (!edges.some((e) => e.id === edgeId(shown.id, target.id)) && admitRef(target, kind)) link(shown.id, target.id)
+    return selectOnly(target.id)
+  }
   if (!admitRef(target, kind)) return
-  const { addNode, link } = useReel.getState()
-  const id = addNode(kind, freeSpot({ x: target.position.x - BASE - 120, y: target.position.y }, BASE, BASE), { outputs: [src], name, subject })
+  const [w, h] = kind === 'video' ? sizeFor(16 / 9) : [BASE, BASE]
+  const id = addNode(kind, freeSpot({ x: target.position.x - w - GAP, y: target.position.y }, w, h), { outputs: [src], name, subject })
   link(id, target.id)
   selectOnly(target.id)
 }

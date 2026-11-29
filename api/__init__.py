@@ -1,3 +1,3 @@
-from . import assets, bot, bot_complete, mcp, mcp_commands, models, projects, providers, settings, studios, thumbs, vcam
+from . import assets, bot, bot_complete, custom_workflows, history, items, mcp, mcp_commands, media, models, prefs, projects, providers, remote, settings, skills, thumbs, vcam, voices
 
 bot.reap_stale_messages()

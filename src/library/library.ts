@@ -2,10 +2,12 @@ import { create } from 'zustand'
 
 import type { Values } from '../charstudio/retouch'
 import type { Attrs } from './characterAttrs'
-import { call, readUserJson, send, writeUserJson } from '../platform/comfy/api'
+import { call, send, viewUrl, type FileRef } from '../platform/comfy/api'
+import { t } from '../platform/i18n'
+import { listItems, syncItems } from '../platform/comfy/userStore'
 import { shortId } from '../platform/id'
 import type { SpeechSettings } from '../generation/settings'
-import { migrate } from '../canvas/migrate'
+import { parseProject } from '../canvas/parse'
 import type { Project } from '../canvas/store'
 
 export type SubjectKind = 'character' | 'scene' | 'prop' | 'effect' | 'other' | 'none'
@@ -77,8 +79,6 @@ export function castVoice(own: { voice?: string; voiceRef?: string }, link: Subj
   return clone ? { voiceRef: clone.audio, tone: voiceTone(link.voiceStyle, true) } : { voice: link.voice, tone: voiceTone(link.voiceStyle, false) }
 }
 
-const SUBJECTS = 'comfyreel/subjects.json'
-
 export const useLibrary = create<{ subjects: Subject[] }>(() => ({ subjects: [] }))
 
 const KINDS: SubjectKind[] = ['character', 'scene', 'prop', 'effect', 'other', 'none']
@@ -106,22 +106,25 @@ function subjectOf(raw: Partial<Subject>, i: number): Subject {
 }
 
 export async function loadSubjects() {
-  const raw = await readUserJson<unknown>(SUBJECTS, [])
-  const list = Array.isArray(raw) ? raw.filter((s): s is Partial<Subject> => !!s && typeof s === 'object') : []
+  const list = (await listItems<unknown>('subjects')).filter((s): s is Partial<Subject> => !!s && typeof s === 'object')
   useLibrary.setState({ subjects: list.map(subjectOf) })
 }
 
 async function saveSubjects(subjects: Subject[]) {
+  const before = useLibrary.getState().subjects
   useLibrary.setState({ subjects })
-  await writeUserJson(SUBJECTS, subjects)
+  await syncItems('subjects', before, subjects)
 }
 
-export async function addSubject(part: Omit<Subject, 'id' | 'created'>): Promise<string> {
+export async function addSubjects(parts: Omit<Subject, 'id' | 'created'>[]): Promise<string[]> {
   await loadSubjects()
-  const id = shortId()
-  await saveSubjects([{ ...part, id, created: Date.now() }, ...useLibrary.getState().subjects])
-  return id
+  const now = Date.now()
+  const added = parts.map((part) => ({ ...part, id: shortId(), created: now }))
+  await saveSubjects([...added, ...useLibrary.getState().subjects])
+  return added.map((s) => s.id)
 }
+
+export const addSubject = async (part: Omit<Subject, 'id' | 'created'>): Promise<string> => (await addSubjects([part]))[0]
 
 export const removeSubject = (id: string) => removeSubjects([id])
 
@@ -151,66 +154,75 @@ export const patchState = (id: string, state: string | null, fn: (x: StateLook) 
 
 export const bindVoice = (id: string, state: string | null, voice: string | undefined) => patchState(id, state, () => ({ voice }))
 
-export interface Voice { id: string; name: string; audio: string; lang?: string; gender?: string; desc?: string; designed?: boolean }
+export interface Voice { id: string; name: string; audio: string; lang?: string; gender?: string; desc?: string; designed?: boolean; builtin?: boolean }
 
-const VOICES = 'comfyreel/voices.json'
+const VOICES = '/comfyreel/voices'
+const BUILTIN_VOICES = '/comfyreel/builtin-voices'
+
+/** Short sample of a Kokoro speaker. */
+export const voiceSample = (speaker: string) => `${BUILTIN_VOICES}/samples/${speaker}.mp3`
 
 export const useVoices = create<{ voices: Voice[] }>(() => ({ voices: [] }))
 
+interface BuiltinVoice { id: string; lang: string; gender: string; ref: FileRef }
+
+let builtinVoices: Promise<Voice[]> | null = null
+
+export function loadBuiltinVoices(): Promise<Voice[]> {
+  builtinVoices ??= fetch(BUILTIN_VOICES)
+    .then(async (res) => (res.ok ? ((await res.json()) as { voices: BuiltinVoice[] }).voices : []))
+    .then((rows) => rows.map((v) => ({ id: v.id, name: t(`voice.${v.id}`), desc: t(`voice.desc.${v.id}`), audio: viewUrl(v.ref), lang: v.lang, gender: v.gender, designed: true, builtin: true })))
+    .catch(() => { builtinVoices = null; return [] })
+  return builtinVoices
+}
+
 export async function loadVoices() {
-  useVoices.setState({ voices: await readUserJson<Voice[]>(VOICES, []) })
+  const [own, builtin] = await Promise.all([call<{ voices: Voice[] }>(VOICES), loadBuiltinVoices()])
+  useVoices.setState({ voices: [...(own?.voices ?? []), ...builtin] })
 }
 
 export async function addVoice(name: string, audio: string, meta?: Omit<Voice, 'id' | 'name' | 'audio'>): Promise<string> {
+  const voice = await call<Voice>(VOICES, send('POST', { name, audio, ...meta }))
+  if (!voice) throw new Error('save voice failed')
   await loadVoices()
-  const id = shortId()
-  const voices = [{ id, name, audio, ...meta }, ...useVoices.getState().voices]
-  useVoices.setState({ voices })
-  await writeUserJson(VOICES, voices)
-  return id
+  return voice.id
+}
+
+export async function renameVoice(id: string, name: string) {
+  useVoices.setState(({ voices }) => ({ voices: voices.map((v) => (v.id === id ? { ...v, name } : v)) }))
+  await call(`${VOICES}/${encodeURIComponent(id)}`, send('PATCH', { name }))
 }
 
 export async function removeVoice(id: string) {
-  const voices = useVoices.getState().voices.filter((v) => v.id !== id)
-  useVoices.setState({ voices })
-  await writeUserJson(VOICES, voices)
+  useVoices.setState(({ voices }) => ({ voices: voices.filter((v) => v.id !== id) }))
+  await call(`${VOICES}/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
 export interface HistoryEntry { src: string; kind: 'image' | 'video' | 'audio'; name: string; prompt: string; project: string; node: string; created: number; rating?: number; removed?: boolean }
 
-const HISTORY = 'comfyreel/history.json'
-const HISTORY_MAX = 3000
+const HISTORY = '/comfyreel/history'
 
 export const useHistory = create<{ entries: HistoryEntry[] }>(() => ({ entries: [] }))
 
-const shown = (entries: HistoryEntry[]) => entries.filter((e) => !e.removed)
+const showHistory = (res: { entries: HistoryEntry[] } | null) => useHistory.setState({ entries: res?.entries ?? [] })
 
 export async function loadHistory() {
-  useHistory.setState({ entries: shown(await readUserJson<HistoryEntry[]>(HISTORY, [])) })
+  showHistory(await call<{ entries: HistoryEntry[] }>(HISTORY))
 }
 
 let historyWrite = Promise.resolve()
 
-function editHistory(fn: (entries: HistoryEntry[]) => HistoryEntry[]) {
-  historyWrite = historyWrite.then(async () => {
-    const old = await readUserJson<HistoryEntry[]>(HISTORY, [])
-    const entries = fn(old)
-    if (entries === old) return
-    useHistory.setState({ entries: shown(entries) })
-    await writeUserJson(HISTORY, entries)
-  }).catch(() => { })
+function editHistory(init: RequestInit) {
+  historyWrite = historyWrite.then(async () => showHistory(await call<{ entries: HistoryEntry[] }>(HISTORY, init))).catch(() => { })
 }
 
-export const recordHistory = (items: HistoryEntry[]) => editHistory((entries) => [...items, ...entries].slice(0, HISTORY_MAX))
+export const recordHistory = (items: HistoryEntry[]) => editHistory(send('POST', { items }))
 
-export const backfillHistory = (items: HistoryEntry[]) => editHistory((entries) => {
-  const fresh = items.filter((i) => !entries.some((e) => e.src === i.src))
-  return fresh.length ? [...entries, ...fresh].slice(0, HISTORY_MAX) : entries
-})
+export const backfillHistory = (items: HistoryEntry[]) => editHistory(send('POST', { items, at: 'end' }))
 
-export const removeHistory = (srcs: string[]) => editHistory((entries) => entries.map((e) => (srcs.includes(e.src) ? { ...e, removed: true } : e)))
+export const removeHistory = (srcs: string[]) => editHistory(send('PATCH', { srcs, removed: true }))
 
-export const rateHistory = (srcs: string[], rating: number) => editHistory((entries) => entries.map((e) => (srcs.includes(e.src) ? { ...e, rating } : e)))
+export const rateHistory = (srcs: string[], rating: number) => editHistory(send('PATCH', { srcs, rating }))
 
 export interface VersionEntry { id: string; created: number; nodes: number; label: string }
 
@@ -222,7 +234,7 @@ export const saveVersion = (project: string, data: Project, label: string) => ca
 
 export async function loadVersion(project: string, id: string) {
   const raw = await call<unknown>(versions(project, `/${encodeURIComponent(id)}`))
-  return raw === null ? null : migrate(raw)
+  return raw === null ? null : parseProject(raw)
 }
 
 export const deleteVersion = (project: string, id: string) => call(versions(project, `/${encodeURIComponent(id)}`), { method: 'DELETE' })

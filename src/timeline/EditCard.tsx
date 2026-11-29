@@ -11,7 +11,7 @@ import { useEdit } from './editStore'
 import { outputSize } from './export'
 import { Preview } from './Preview'
 
-const TRY: AiMode[] = ['explainer', 'batchAd', 'talking', 'montage']
+const TRY: AiMode[] = ['trailer', 'cutdown', 'interview', 'musicCut', 'voiceover']
 const RULER = Array.from({ length: 12 }, (_, i) => (i ? `0:${String(i * 2).padStart(2, '0')}` : '0'))
 const FOLLOW_WIDTH = 350
 

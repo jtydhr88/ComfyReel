@@ -1,0 +1,85 @@
+import { join } from 'node:path'
+
+import { COMFY, OUT, T } from '../lib/env.mjs'
+import { fakeSeq, waitJob } from '../lib/fake.mjs'
+import { expect, test } from '../lib/fixtures.mjs'
+import { pruneItems } from '../lib/reel.mjs'
+
+const dropSubjects = (part) => pruneItems('subjects', (s) => !JSON.stringify(s).includes(part))
+
+test('subject library: create with an image, smart views and description, edit, delete', async ({ reel, page }) => {
+  const since = await fakeSeq()
+  await page.goto(`${COMFY}/comfyreel/?view=library`)
+  await page.locator('.cr-home-create').click()
+  const dialog = page.locator('.cr-subj')
+  const chooser = page.waitForEvent('filechooser')
+  await dialog.locator('.cr-subj-add button', { hasText: T('subj.upload') }).first().click()
+  await (await chooser).setFiles(join(OUT, 'inputs', 'portrait.png'))
+  await expect(dialog.locator('.cr-subj-slots figure')).toHaveCount(1)
+  await dialog.locator('.cr-subj-smart', { hasText: T('subj.smartComplete') }).click()
+  const views = await waitJob('LoadImage', { since, timeout: 30000 })
+  expect(views.status).toBe('success')
+  const picks = dialog.locator('.cr-subj-views-grid figure:not(.is-busy)')
+  await expect(picks).toHaveCount(4)
+  await dialog.locator('.cr-subj-views header button').click()
+  await expect(dialog.locator('.cr-subj-viewpick-row')).toHaveCount(6)
+  await expect(dialog.locator('.cr-subj-viewpick-row.is-on')).toHaveCount(3)
+  await picks.nth(1).click()
+  await picks.nth(2).click()
+  await dialog.locator('.cr-subj-views .is-primary').click()
+  await expect(dialog.locator('.cr-subj-slots figure')).toHaveCount(3)
+  await dialog.locator('.cr-subj-field input').fill(`s-${reel.tag}`)
+  await dialog.locator('.cr-subj-field button', { hasText: T('subj.smartGenerate') }).click()
+  await expect(dialog.locator('.cr-subj-field textarea')).not.toHaveValue('')
+  await dialog.locator('.cr-subj-kinds button', { hasText: T('library.kind.character') }).click()
+  await dialog.locator('.cr-subj-foot .is-primary').click()
+  const card = page.locator('.cr-lib-card', { hasText: `s-${reel.tag}` })
+  await expect(card).toBeVisible()
+  await card.locator('button').first().click()
+  await page.locator('.cr-subj .cr-subj-field input').fill(`t-${reel.tag}`)
+  await page.locator('.cr-subj .cr-subj-foot .is-primary').click()
+  const renamed = page.locator('.cr-lib-card', { hasText: `t-${reel.tag}` })
+  await expect(renamed).toBeVisible()
+  await renamed.hover()
+  await renamed.locator('.cr-lib-del').click()
+  await page.getByRole('button', { name: T('shell.delete'), exact: true }).last().click()
+  await expect(renamed).toHaveCount(0)
+})
+
+async function openStudio(reel, page) {
+  await reel.start()
+  await page.getByRole('button', { name: T('studio.title'), exact: true }).first().click()
+  await expect(page.locator('.cr-chars')).toBeVisible()
+}
+
+test('character studio: create from a description, edit, save and insert', async ({ reel, page }) => {
+  const since = await fakeSeq()
+  await openStudio(reel, page)
+  await page.locator('.cr-chars .cr-chars-primary', { hasText: T('chars.create') }).click()
+  await page.locator('.cr-p3s-cards section').first().locator('textarea').fill(`一个穿牛仔外套的年轻女孩 ${reel.tag}`)
+  await page.locator('.cr-p3s-cards section').first().locator('.cr-chars-primary').click()
+  const job = await waitJob('Character reference photo', { timeout: 30000, since })
+  expect(job.classes).toContain('RemoveBackground')
+  await expect(page.locator('.cr-cs')).toBeVisible({ timeout: 30000 })
+  await expect(page.locator('.cr-cs-name')).toHaveValue('林夏')
+  for (const id of ['features', 'body', 'styling', 'voice', 'retouch']) {
+    await page.locator('.cr-cs-nav button', { hasText: T(`cs.section.${id}`) }).click()
+    await expect(page.locator('.cr-cs-right .cr-cs-panel')).toBeVisible()
+  }
+  await page.locator('.cr-cs-nav button', { hasText: T('cs.section.styling') }).click()
+  await page.locator('.cr-cs-right .cr-cs-grid button').first().click()
+  const after = await fakeSeq()
+  await page.locator('.cr-cs-right .cr-cs-go').click()
+  const edit = await waitJob('comfyreel/character', { timeout: 30000, since: after })
+  expect(edit.classes).toContain('TextEncodeQwenImage21')
+  await expect(page.locator('.cr-cs-busy')).toHaveCount(0, { timeout: 30000 })
+  await page.locator('.cr-cs-name').fill(`林夏 ${reel.tag}`)
+  await page.locator('.cr-cs-name').press('Enter')
+  await page.locator('.cr-cs-foot .cr-chars-primary').click()
+  await expect.poll(async () => (await reel.canvas()).nodes.some((n) => n.type === 'image')).toBe(true)
+  await page.waitForTimeout(1000)
+  await page.flushCoverage()
+  await page.goto('about:blank')
+  await dropSubjects(reel.tag)
+  await dropSubjects('林夏')
+})

@@ -61,6 +61,10 @@ export interface TextStyle {
 export interface TextItem { id: string; startTime: number; endTime: number; text: string; track: number; style: TextStyle; animation?: { type: TextAnimation; duration: number } }
 
 export interface Timeline {
+  /** the picture's aspect ('9:16'), chosen by the user; unset, the cut takes the shape of its largest clip */
+  ratio?: string
+  /** how clips of another shape fill the picture: cover (cropped around the centre, the default) or contain (letterboxed) */
+  fit?: 'cover' | 'contain'
   videoSourceNodeIds: string[]
   audioSourceNodeIds: string[]
   videoTrackCount: number
@@ -355,3 +359,6 @@ export function topVideoAt(tl: Timeline, t: number): Clip | undefined {
     .filter((c) => c.type === 'video' && !tl.videoTrackHiddenPerTrack[c.zIndex] && c.startTime <= t && t < endOf(c))
     .sort((a, b) => a.zIndex - b.zIndex)[0]
 }
+
+/** Whether clips fill the picture, cropped around the centre. */
+export const covers = (tl: Pick<Timeline, 'fit'>) => tl.fit !== 'contain'

@@ -128,6 +128,7 @@ export function TableBar({ nodeId, script }: { nodeId: string; script: Script })
     <div className="cr-st-bar">
       <button ref={fields} className={open === 'fields' ? 'is-active' : ''} onClick={() => toggle('fields')}><IconColumns />{t('table.fields')}</button>
       <button ref={filter} className={open === 'filter' ? 'is-active' : ''} onClick={() => toggle('filter')}><IconFilter />{t('table.filter')}</button>
+      {!!script.table?.filters?.length && <span className="cr-st-count">{t('table.filtered', filterShots(script).length, script.shots.length)}</span>}
       <Popover anchor={open === 'fields' ? fields.current : filter.current} open={!!open} onClose={() => setOpen(null)} placement="bottom" className="cr-st-pop">
         {open === 'fields' ? <Fields nodeId={nodeId} script={script} /> : <Filters nodeId={nodeId} script={script} />}
       </Popover>

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { copyRole, createCharacter, fallbackName, running, useCreation, type CreateInput } from '../create'
 import { t } from '../../platform/i18n'
 import { useLibrary, type Subject } from '../../library/library'
+import { copyToLibrary, isBuiltin, loadCast, useCast } from '../../library/builtinCast'
 import { useReel } from '../../canvas/store'
 import { IconChevronRight, IconCopy, IconSpark, IconUpload } from '../../ui/icons'
 import '../../styles/charstudio.css'
@@ -18,6 +19,7 @@ function CreationProgress() {
 
 export function CreateRole({ onOpen }: { onOpen: (id: string) => void }) {
   const subjects = useLibrary((s) => s.subjects).filter((s) => s.kind === 'character')
+  const cast = useCast((s) => s.cast)
   const busy = useCreation((s) => running(s.stage))
   const [prompt, setPrompt] = useState('')
   const [file, setFile] = useState<{ file: File; url: string } | null>(null)
@@ -25,6 +27,7 @@ export function CreateRole({ onOpen }: { onOpen: (id: string) => void }) {
   const [authorized, setAuthorized] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   useEffect(() => () => { if (file) URL.revokeObjectURL(file.url) }, [file])
+  useEffect(() => { void loadCast() }, [])
   const start = async (part: CreateInput) => {
     const id = await createCharacter(part)
     if (id) onOpen(id)
@@ -32,7 +35,7 @@ export function CreateRole({ onOpen }: { onOpen: (id: string) => void }) {
   const pick = (f: File | undefined) => {
     if (f?.type.startsWith('image/')) setFile({ file: f, url: URL.createObjectURL(f) })
   }
-  const copy = async (s: Subject) => onOpen(await copyRole(s))
+  const copy = async (s: Subject) => onOpen(await (isBuiltin(s.id) ? copyToLibrary(s) : copyRole(s)))
   return (
     <div className="cr-p3s-create">
       <header>
@@ -73,10 +76,10 @@ export function CreateRole({ onOpen }: { onOpen: (id: string) => void }) {
           <h3>{t('p3s.quickCreate')}</h3>
           <p>{t('p3s.quickCreateHint')}</p>
           <div className="cr-p3s-roles">
-            {subjects.map((s) => (
+            {[...subjects, ...cast].map((s) => (
               <button key={s.id} disabled={busy} onClick={() => void copy(s)}>
                 <img src={s.image} alt="" />
-                <span><b>{s.name}</b><small>{t('p3s.version', s.version ?? 1)}</small></span>
+                <span><b>{s.name}</b><small>{isBuiltin(s.id) ? t('cast.title') : t('p3s.version', s.version ?? 1)}</small></span>
                 <IconChevronRight size={14} />
               </button>
             ))}

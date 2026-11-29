@@ -1,6 +1,6 @@
 import { ratioOf } from '../../../generation/models'
 import { toResolution } from '../../../generation/ops'
-import { editGraph } from '../../../generation/workflows'
+import { editBase } from '../../../generation/base'
 import type { OpDef } from '../../ops'
 
 declare module '../../ops' {
@@ -13,13 +13,8 @@ export default {
   needs: 'image',
   readsPrompt: true,
   async build(op, inputs, extra) {
-    const built = await editGraph(inputs.images[0], extra, op.refs)
-    const { graph: g, id } = built
-    if (op.count > 1) {
-      g.c1 = { class_type: 'RepeatLatentBatch', inputs: { samples: g[id.sampler].inputs.latent_image, amount: op.count } }
-      g[id.sampler].inputs.latent_image = ['c1', 0]
-    }
-    toResolution(g, built.result, ratioOf(op.ratio), op.resolution)
+    const built = await editBase({ image: inputs.images[0], prompt: extra, refs: op.refs, count: op.count, tool: 'mood' })
+    toResolution(built.graph, built.result, ratioOf(op.ratio), op.resolution)
     return built
   },
 } satisfies OpDef<'mood'>

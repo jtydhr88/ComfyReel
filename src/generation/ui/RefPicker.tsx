@@ -5,13 +5,18 @@ import { createPortal } from 'react-dom'
 import { linkUpstream } from '../../canvas/derive'
 import { t } from '../../platform/i18n'
 import { loadHistory, loadSubjects, subjectLink, useHistory, useLibrary } from '../../library/library'
-import { currentOutput, upstream, useReel, type ReelNode } from '../../canvas/store'
+import { loadCast, useCast } from '../../library/builtinCast'
+import { currentOutput, isKind, kindNode, upstream, useReel, type ReelNode } from '../../canvas/store'
 import { pickFiles } from '../../ui/files'
-import { IconClose, IconPlus, IconUpload, KIND_ICONS } from '../../ui/icons'
+import { IconClose, IconPlus, IconUpload, KIND_ICONS, stroke } from '../../ui/icons'
+import { framesInOrder, plannedCounts } from '../generate'
+import { effectiveMode } from '../videoModes'
 import { Popover } from '../../ui/Popover'
 import { IconCanvas } from './icons'
 import { addRef, startPick, stopPick, toggleRef, usePick } from './pick'
 import { accepted } from '../refs'
+
+const IconSwap = () => stroke(14, <path d="M4 7h11l-3-3M16 13H5l3 3" />)
 
 const TABS = ['subjects', 'history'] as const
 const SHOWN = 60
@@ -20,10 +25,11 @@ function Assets({ node, onDone }: { node: ReelNode; onDone: () => void }) {
   const [tab, setTab] = useState<typeof TABS[number]>('subjects')
   const subjects = useLibrary((s) => s.subjects)
   const entries = useHistory((s) => s.entries)
-  useEffect(() => { void loadSubjects(); void loadHistory() }, [])
+  const cast = useCast((s) => s.cast)
+  useEffect(() => { void loadSubjects(); void loadHistory(); void loadCast() }, [])
   const items = tab === 'subjects'
-    ? subjects.map((s) => ({ key: s.id, src: s.image, kind: 'image' as const, name: s.name, subject: subjectLink(s) }))
-    : entries.filter((e) => e.kind !== 'audio' && accepted(node).includes(e.kind)).slice(0, SHOWN).map((e) => ({ key: e.src, src: e.src, kind: e.kind, name: e.name, subject: undefined }))
+    ? [...subjects, ...cast].map((s) => ({ key: s.id, src: s.image, kind: 'image' as const, name: s.name, subject: subjectLink(s) }))
+    : entries.filter((e) => accepted(node).includes(e.kind)).slice(0, SHOWN).map((e) => ({ key: e.src, src: e.src, kind: e.kind, name: e.name, subject: undefined }))
   return (
     <>
       <div className="cr-side-tabs">
@@ -33,7 +39,7 @@ function Assets({ node, onDone }: { node: ReelNode; onDone: () => void }) {
       <div className="cr-ref-grid">
         {items.map((it) => (
           <button key={it.key} title={it.name} onClick={() => { addRef(node, it.src, it.kind, it.name, it.subject); onDone() }}>
-            {it.kind === 'video' ? <video src={it.src} muted preload="metadata" /> : <img src={it.src} loading="lazy" />}
+            {it.kind === 'video' ? <video src={it.src} muted preload="metadata" /> : it.kind === 'audio' ? <span className="cr-ref-audio">{(() => { const Icon = KIND_ICONS.audio; return <Icon size={20} /> })()}<small>{it.name}</small></span> : <img src={it.src} loading="lazy" />}
           </button>
         ))}
       </div>
@@ -63,23 +69,44 @@ export function RefPicker({ node }: { node: ReelNode }) {
   )
 }
 
+/** Image and first/last frame modes: which picture is the first frame and which the last, by node id (a picture still rendering counts). */
+function frameRoles(node: ReelNode, ups: ReelNode[]): Record<string, 'first' | 'last'> {
+  if (!isKind(node, 'video') || node.data.op) return {}
+  const mode = effectiveMode(node.data.settings.mode, plannedCounts(node))
+  const images = ups.filter((u) => u.type === 'image' && (currentOutput(u) || u.data.prompt.trim() || u.data.job))
+  if (mode === 'image' && images.length === 1) return { [images[0].id]: 'first' }
+  if (mode !== 'frames' || images.length !== 2) return {}
+  const [first, last] = framesInOrder(mode, images, node.data.settings.swapFrames)
+  return { [first.id]: 'first', [last.id]: 'last' }
+}
+
 export function RefThumbs({ node }: { node: ReelNode }) {
   useReel((s) => s.edges)
   const ups = upstream(node.id).filter((u) => u.type !== 'style')
   if (!ups.length) return null
+  const roles = frameRoles(node, ups)
+  const swap = () => {
+    const live = kindNode(node.id, 'video')
+    if (live) useReel.getState().patch(node.id, { settings: { ...live.data.settings, swapFrames: !live.data.settings.swapFrames } })
+  }
   return (
     <div className="cr-ref-thumbs">
       {ups.map((u, i) => {
         const src = currentOutput(u)
         const Icon = KIND_ICONS[u.type!]
+        const role = roles[u.id]
+        const control = u.data.op?.type === 'motion'
         return (
-          <span key={u.id} className="cr-ref-thumb" title={u.data.name}>
+          <span key={u.id} className={`cr-ref-thumb${role || control ? ' has-role' : ''}`} title={u.data.name}>
             {u.type === 'image' && src ? <img src={src} /> : u.type === 'video' && src ? <video src={src} muted preload="metadata" /> : <Icon size={18} />}
             <b>{i + 1}</b>
+            {role && <em>{t(role === 'first' ? 'ref.firstFrame' : 'ref.lastFrame')}</em>}
+            {control && <em>{t('ref.control')}</em>}
             <button title={t('ref.remove')} onClick={() => toggleRef(node.id, u.id)}><IconClose size={10} /></button>
           </span>
         )
       })}
+      {Object.keys(roles).length > 1 && <button className="cr-ref-swap" title={t('ref.swapFramesTip')} onClick={swap}><IconSwap />{t('ref.swapFrames')}</button>}
     </div>
   )
 }

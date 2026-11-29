@@ -35,7 +35,7 @@ In the prompt:
 
 Models:
 
-- **Kokoro** speaks with 14 built-in voices in Chinese, English and Japanese. Script voice-overs for a speaker without a voice use the Kokoro voice that matches the line's language.
+- **Kokoro** speaks with 14 built-in voices in Chinese, English and Japanese. Script voice-overs for a speaker without a voice use the Kokoro voice that matches the line's language. Chinese and Japanese need Kokoro's phonemiser on the ComfyUI machine; without it, those lines are spoken by IndexTTS 2 or CosyVoice 3 with a built-in voice of the language, and the voice button says so.
 - **IndexTTS 2** clones a voice: connect an audio clip, or pick one of your voices. It takes an emotion with its intensity and a stability setting, and is used for cloning whenever it is installed (see [Models](/guides/models#audio)).
 - **CosyVoice 3** also clones, with emotion and intensity described in words; it is used when IndexTTS 2 is not installed.
 

@@ -9,6 +9,7 @@ from .nodes import NODE_CLASS_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS
 ROOT = Path(__file__).parent
 DIST = ROOT / "dist"
 WORKFLOWS = ROOT / "workflows"
+WEB_DIRECTORY = "./web"
 
 routes = PromptServer.instance.routes
 
@@ -32,10 +33,10 @@ async def comfyreel_workflow(request: web.Request) -> web.StreamResponse:
     path = (WORKFLOWS / name).resolve()
     if path.parent != WORKFLOWS.resolve() or path.suffix != ".json" or not path.is_file():
         raise web.HTTPNotFound()
-    return web.FileResponse(path)
+    return web.FileResponse(path, headers={"Cache-Control": "no-cache"})
 
 
 if (DIST / "assets").is_dir():
     routes.static("/comfyreel/assets", DIST / "assets")
 
-__all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS"]
+__all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]

@@ -4,6 +4,7 @@ import type { ToolOps } from '../../ops'
 import { IconHd } from '../../ui/icons'
 import type { ToolDef } from '../../ui/tools'
 import op from './op'
+import { label } from '../../../canvas/derive'
 
 const MAX_SECONDS = 600
 const TARGETS: [string, number][] = [['1080p', 1920], ['2K', 2560], ['4K', 3840]]
@@ -30,6 +31,6 @@ export default {
   card: SizeCard,
   entries: [{
     bar: 'video', slot: 'enhance', order: 0,
-    item: (c) => (c.meta[2] <= MAX_SECONDS ? { icon: <IconHd />, label: t('tools.upscale'), act: () => c.derive({ type: 'videoUpscale', long: 2560 }, t('tools.upscale')) } : null),
+    item: (c) => (c.meta[2] <= MAX_SECONDS ? { icon: <IconHd />, label: t('tools.upscale'), act: () => c.derive({ type: 'videoUpscale', long: 2560 }, label('tools.upscale')) } : null),
   }],
 } satisfies ToolDef

@@ -1,3 +1,5 @@
+import { toolPrompt } from './toolPrompts'
+
 export const SCENES: Record<string, { edit: string; text?: string }> = {
   multi_camera_grid_9: {
     edit: 'Create a single image laid out as a 3x3 grid of nine panels showing this exact same scene, characters, costumes and lighting ' +
@@ -11,9 +13,11 @@ export const SCENES: Record<string, { edit: string; text?: string }> = {
     text: 'A 2x2 grid of four sequential cinematic film stills telling a short story, consistent characters, thin white gutters. {p}',
   },
   character_face_turnaround_3view: {
-    edit: 'Face turnaround sheet of the person in this image on a plain white background: front, three-quarter and side profile head shots, ' +
-      'plus a large front portrait close-up. Keep identity exactly. {p}',
-    text: 'Face turnaround sheet on plain white background, front, three-quarter and profile head shots: {p}',
+    edit: 'Face turnaround of the person in this image as one picture with exactly three panels side by side in one row and thin white gutters: ' +
+      'left panel front view, middle panel three-quarter view, right panel full side profile. Head and shoulders only, the same person with the same identity in every panel, ' +
+      'plain white background. {p}',
+    text: 'One picture with exactly three panels side by side in one row and thin white gutters, a face turnaround of one person: ' +
+      'left panel front view, middle panel three-quarter view, right panel full side profile. Head and shoulders only, the same person in every panel, plain white background. {p}',
   },
   character_setting_sheet: {
     edit: 'Full character design sheet for the person in this image: main full-body pose, front/side/back views, facial expressions, ' +
@@ -43,10 +47,12 @@ export const SCENES: Record<string, { edit: string; text?: string }> = {
     text: 'Character turnaround sheet on plain white background: full-body front, side and back views plus a front face close-up: {p}',
   },
   frame_prediction_plus_3s: {
-    edit: 'Show this exact scene three seconds later, following physically plausible motion of the people and objects; same camera, characters, costumes and lighting. {p}',
+    edit: 'Output exactly ONE single full-frame image, not a sequence, not a grid, no panels: this same shot about three seconds later, ' +
+      'following physically plausible motion of the people and objects. Every person appears only once; same camera framing, characters, costumes and lighting. {p}',
   },
   frame_prediction_minus_5s: {
-    edit: 'Show this exact scene five seconds earlier, the plausible moment that led to it; same camera, characters, costumes and lighting. {p}',
+    edit: 'Output exactly ONE single full-frame image, not a sequence, not a grid, no panels: this same shot about five seconds earlier, ' +
+      'the plausible moment that led to it. Every person appears only once; same camera framing, characters, costumes and lighting. {p}',
   },
   portrait_texture_adjustment: {
     edit: 'Retouch this portrait for realistic high-end skin texture: natural pores, fine detail, remove plastic smoothing, keep identity, makeup, expression and lighting unchanged. {p}',
@@ -72,7 +78,7 @@ export const SCENES: Record<string, { edit: string; text?: string }> = {
       'rough pencil sketches with arrows showing character movement and camera moves, short Chinese captions under each panel. {p}',
   },
   scene_completion: {
-    edit: 'Complete this picture: fill every blank, black, transparent or missing area, empty corner and gap, and finish any subject or object ' +
+    edit: 'Complete this picture into one full image: fill every blank, flat grey, black or missing area, empty corner and gap, and finish any subject or object ' +
       'cut off by the frame, with seamless natural content that continues the scene in the same style, perspective and lighting. ' +
       'Keep everything already visible exactly the same. {p}',
   },
@@ -87,8 +93,14 @@ export const GRID_SCENES = [
   'frame_prediction_plus_3s', 'frame_prediction_minus_5s',
 ]
 
+/** Id of a scene preset's prompt in the tool prompt store: `scene.<key>` on an image, `sceneText.<key>` from text. */
+/** The scene completion prompt for a picture that is mostly transparent (a cut-out). */
+export const CUTOUT_PROMPT_ID = 'scene.scene_completion.cutout'
+
+export const scenePromptId = (scene: string, hasImage: boolean) => `${hasImage || !SCENES[scene].text ? 'scene' : 'sceneText'}.${scene}`
+
 export function scenePrompt(scene: string, hasImage: boolean, extra: string): string {
   const s = SCENES[scene]
-  const tpl = hasImage ? s.edit : s.text ?? s.edit
+  const tpl = toolPrompt(scenePromptId(scene, hasImage), hasImage ? s.edit : s.text ?? s.edit)
   return tpl.replace('{p}', extra ? `Additional request: ${extra}` : '').trim()
 }

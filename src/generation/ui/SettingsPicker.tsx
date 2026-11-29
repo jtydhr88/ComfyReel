@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 
-import { tunable } from '../generate'
+import { controlOf, tunable } from '../generate'
 import { t } from '../../platform/i18n'
 import {
   AUDIO_DURATIONS,
@@ -9,17 +9,24 @@ import {
   CLONE_MODELS,
   COUNTS,
   IMAGE_RATIOS,
+  likeOf,
   missingIn,
   modelOf,
   QUALITIES,
   RESOLUTIONS,
   SFX_DURATIONS,
   SPEECH_MODELS,
+  VIDEO_COUNTS,
   VIDEO_RATIOS,
   type MediaKind,
 } from '../models'
+import { KEYFRAME_TOTAL } from '../keyframes'
+import { RESOLUTION_FLOOR, resolutionsFrom, VIDEO_RESOLUTIONS } from '../defaults'
+import { presetOf } from './PresetPicker'
+import { activeShots, shotsTotal } from '../shots'
 import type { AudioSettings, ImageSettings, Settings, VideoSettings } from '../settings'
-import { LONG_RANGE, LONG_RESOLUTIONS } from '../longVideo'
+import { LONG_RANGE } from '../longVideo'
+import { videoResolution } from '../size'
 import { PITCH, VOICE_FX } from '../../audio/speech'
 import { currentOutput, upstream, useReel, type NodeOf } from '../../canvas/store'
 import { IconChevron, IconClock, IconFrame } from '../../ui/icons'
@@ -33,14 +40,16 @@ const ratioLabel = (r: string) => (r === AUTO_RATIO ? t('gen.ratioAuto') : r)
 type Setter<S> = (part: Partial<S>) => void
 
 function videoSummary(s: VideoSettings): string {
-  if (s.mode === 'long') return [ratioLabel(s.ratio), s.resolution.toUpperCase(), quality(s.quality), `${s.duration}s`].join(' · ')
-  return [ratioLabel(s.ratio), quality(s.quality), `${s.duration}s`, t('gen.videoCountN', s.count)].filter(Boolean).join(' · ')
+  const resolution = s.size ? s.size.join('×') : videoResolution(s.resolution).toUpperCase()
+  if (s.mode === 'long' || s.mode === 'keyframes') return [ratioLabel(s.ratio), resolution, quality(s.quality), `${s.duration}s`].join(' · ')
+  const shots = activeShots(s.shots, s.mode ?? 'text')
+  return [ratioLabel(s.ratio), resolution, quality(s.quality), `${shots.length ? shotsTotal(shots) : s.duration}s`, t('gen.videoCountN', s.count)].filter(Boolean).join(' · ')
 }
 
 function summary(node: NodeOf<MediaKind>): string {
   if (node.type === 'audio') {
     const s = node.data.settings
-    return SPEECH_MODELS.includes(node.data.model) ? `${(s.speed ?? 1).toFixed(2)}x` : `${s.duration}s`
+    return SPEECH_MODELS.includes(likeOf(node.data.model)) ? `${(s.speed ?? 1).toFixed(2)}x` : `${s.duration}s`
   }
   if (node.type === 'video') return videoSummary(node.data.settings)
   const s = node.data.settings
@@ -50,10 +59,13 @@ function summary(node: NodeOf<MediaKind>): string {
 }
 
 function ImageOptions({ node, s, set }: { node: NodeOf<'image'>; s: ImageSettings; set: Setter<ImageSettings> }) {
+  const preset = presetOf(node.data.op)
+  const floor = preset ? RESOLUTION_FLOOR[preset] : undefined
   return (
     <>
       {tunable(node.data.model) && <Options title={t('gen.quality')} values={QUALITIES} value={s.quality} label={quality} onPick={(quality) => set({ quality })} />}
-      <Options title={t('gen.resolution')} values={RESOLUTIONS} value={s.resolution} label={(v) => v} onPick={(resolution) => set({ resolution })} />
+      <Options title={t('gen.resolution')} values={floor ? resolutionsFrom(floor) : RESOLUTIONS} value={s.resolution} label={(v) => v} onPick={(resolution) => set({ resolution })} />
+      {floor && <small className="cr-long-note">{t('preset.floor', floor)}</small>}
       <Options title={t('gen.background')} values={BACKGROUNDS} value={s.background ?? 'auto'} label={(v) => t(`gen.background.${v}`)} onPick={(background) => set({ background })} />
       <Options title={t('gen.ratio')} values={IMAGE_RATIOS} value={s.ratio} label={(v) => v} onPick={(ratio) => set({ ratio })} grid />
       <Options title={t('gen.count')} values={COUNTS} value={s.count} label={(v) => t('gen.countN', v)} onPick={(count) => set({ count })} />
@@ -61,17 +73,42 @@ function ImageOptions({ node, s, set }: { node: NodeOf<'image'>; s: ImageSetting
   )
 }
 
+function Duration({ s, min, max, set }: { s: VideoSettings; min: number; max: number; set: Setter<VideoSettings> }) {
+  const shots = activeShots(s.shots, s.mode ?? 'text')
+  if (s.mode === 'keyframes') {
+    const { min: lo, max: hi } = KEYFRAME_TOTAL
+    return <OptionSlider title={t('gen.videoDuration')} min={lo} max={hi} step={0.5} value={Math.min(hi, Math.max(lo, s.duration))} unit="s" onChange={(duration) => set({ duration })} />
+  }
+  if (shots.length > 1) {
+    return <section><h4>{t('gen.videoDuration')}</h4><small className="cr-long-note">{t('multishot.fromShots', shotsTotal(shots))}</small></section>
+  }
+  return <OptionSlider title={t('gen.videoDuration')} min={min} max={max} step={1} value={Math.min(max, Math.max(min, s.duration))} unit="s" onChange={(duration) => set({ duration })} />
+}
+
+/** How firmly a connected depth or pose video steers the video. */
+function ControlStrength({ node, s, set }: { node: NodeOf<'video'>; s: VideoSettings; set: Setter<VideoSettings> }) {
+  if (!controlOf(node)) return null
+  return <OptionSlider title={t('gen.controlStrength')} min={0.1} max={1} step={0.05} value={s.controlStrength ?? 1} unit="" onChange={(controlStrength) => set({ controlStrength })} />
+}
+
 function VideoOptions({ node, s, set }: { node: NodeOf<'video'>; s: VideoSettings; set: Setter<VideoSettings> }) {
   const [min, max] = modelOf(node.data.model)?.durations ?? [5, 15]
   const frame = s.mode !== 'text' && upstream(node.id).some((n) => n.type === 'image' && currentOutput(n))
-  const ratios = s.mode === 'image' || s.mode === 'frames'
+  const ratios = s.mode === 'image' || s.mode === 'frames' || s.mode === 'keyframes'
     ? [AUTO_RATIO]
     : frame || s.mode === 'long' ? [AUTO_RATIO, ...VIDEO_RATIOS] : VIDEO_RATIOS
+  const single = s.mode === 'long' || s.mode === 'keyframes'
   return (
     <>
       <Options title={t('gen.ratio')} values={ratios} value={s.ratio} label={ratioLabel} onPick={(ratio) => set({ ratio })} grid />
       <Options title={t('gen.speed')} values={['fast', 'standard']} value={s.quality} label={quality} onPick={(quality) => set({ quality })} />
-      {s.mode === 'long' && <Options title={t('gen.resolution')} values={LONG_RESOLUTIONS} value={s.resolution} label={(v) => v.toUpperCase()} onPick={(resolution) => set({ resolution })} />}
+      <Options
+        title={t('gen.resolution')}
+        values={VIDEO_RESOLUTIONS}
+        value={s.size ? '' : videoResolution(s.resolution)}
+        label={(v) => v.toUpperCase()}
+        onPick={(resolution) => set({ resolution, size: undefined })}
+      />
       {s.mode === 'long'
         ? (
           <>
@@ -85,16 +122,25 @@ function VideoOptions({ node, s, set }: { node: NodeOf<'video'>; s: VideoSetting
               onChange={(duration) => set({ duration })}
             />
             <small className="cr-long-note">{t('long.note')}</small>
+            <Options
+              title={t('long.onePass')}
+              values={['off', 'on']}
+              value={s.onePass ? 'on' : 'off'}
+              label={(v) => t(`long.onePass.${v}`)}
+              onPick={(v) => set({ onePass: v === 'on' })}
+            />
+            <small className="cr-long-note">{t('long.onePassTip')}</small>
           </>
         )
-        : <OptionSlider title={t('gen.videoDuration')} min={min} max={max} step={1} value={Math.min(max, Math.max(min, s.duration))} unit="s" onChange={(duration) => set({ duration })} />}
-      {s.mode !== 'long' && <Options title={t('gen.count')} values={COUNTS} value={s.count} label={(v) => t('gen.videoCountN', v)} onPick={(count) => set({ count })} />}
+        : <Duration s={s} min={min} max={max} set={set} />}
+      {!single && <Options title={t('gen.count')} values={VIDEO_COUNTS} value={s.count} label={(v) => t('gen.videoCountN', v)} onPick={(count) => set({ count })} />}
+      <ControlStrength node={node} s={s} set={set} />
     </>
   )
 }
 
 function AudioOptions({ node, s, set }: { node: NodeOf<'audio'>; s: AudioSettings; set: Setter<AudioSettings> }) {
-  if (SPEECH_MODELS.includes(node.data.model)) {
+  if (SPEECH_MODELS.includes(likeOf(node.data.model))) {
     const fx = !missingIn(VOICE_FX).length
     return (
       <>
@@ -102,7 +148,7 @@ function AudioOptions({ node, s, set }: { node: NodeOf<'audio'>; s: AudioSetting
         <OptionSlider title={t('gen.speechSpeed')} min={0.5} max={2} step={0.01} value={s.speed ?? 1} unit="x" onChange={(speed) => set({ speed })} />
         {!missingIn(PITCH).length && <OptionSlider title={t('tone.pitch')} min={-12} max={12} step={1} value={s.pitch ?? 0} unit={t('tone.semitones')} onChange={(pitch) => set({ pitch })} />}
         <OptionSlider title={t('pav.volume')} min={0.1} max={10} step={0.1} value={s.volume ?? 1} unit="x" onChange={(volume) => set({ volume })} />
-        {CLONE_MODELS.includes(node.data.model) && (
+        {CLONE_MODELS.includes(likeOf(node.data.model)) && (
           <OptionSlider
             title={t('tone.stability')}
             min={0}
@@ -119,7 +165,7 @@ function AudioOptions({ node, s, set }: { node: NodeOf<'audio'>; s: AudioSetting
   }
   return (
     <>
-      {node.data.model === 'stable-audio'
+      {likeOf(node.data.model) === 'stable-audio'
         ? <Options title={t('gen.duration')} values={SFX_DURATIONS} value={s.duration} label={(v) => `${v}s`} onPick={(duration) => set({ duration })} />
         : (
           <Options
@@ -130,7 +176,7 @@ function AudioOptions({ node, s, set }: { node: NodeOf<'audio'>; s: AudioSetting
             onPick={(duration) => set({ duration })}
           />
         )}
-      {node.data.model === 'ace-step' && (
+      {likeOf(node.data.model) === 'ace-step' && (
         <section>
           <h4>{t('gen.lyrics')}</h4>
           <textarea className="cr-gen-lyrics" value={s.lyrics ?? ''} placeholder={t('gen.lyricsPlaceholder')} onChange={(e) => set({ lyrics: e.target.value })} />
@@ -158,8 +204,8 @@ export function SettingsPicker({ node }: { node: NodeOf<MediaKind> }) {
   const Icon = node.type === 'audio' ? IconClock : IconFrame
   return (
     <>
-      <button ref={ref} className={`cr-gen-pick${open ? ' is-open' : ''}`} onClick={() => setOpen(!open)}>
-        <Icon />{summary(node)}<IconChevron />
+      <button ref={ref} className={`cr-gen-pick${open ? ' is-open' : ''}`} title={summary(node)} onClick={() => setOpen(!open)}>
+        <Icon /><span className="cr-gen-pick-text">{summary(node)}</span><IconChevron />
       </button>
       <Popover anchor={ref.current} open={open} onClose={() => setOpen(false)} className="cr-settings">
         {node.type === 'image' && (node.data.op?.type === 'scene'

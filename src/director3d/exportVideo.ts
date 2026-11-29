@@ -26,7 +26,7 @@ export function exportSize(aspect: number | null): { width: number; height: numb
 
 export const shortSide = (ar: number, side: number) => (ar >= 1 ? { width: snap(side * ar, 2), height: side } : { width: side, height: snap(side / ar, 2) })
 
-function exportCamera(c: Composition): string {
+export function exportCamera(c: Composition): string {
   const track = activeCameraTrack(c.animation)
   return track && c.cameras.some((cam) => cam.id === track.targetId) ? track.targetId : c.cameras[0].id
 }
@@ -40,6 +40,7 @@ export async function recordAnimation(
   fps: number,
   onProgress?: (k: number) => void,
   length = c.animation.duration,
+  pass: (cameraId: string, width: number, height: number) => HTMLCanvasElement = (id, w, h) => engine.renderCamera(id, w, h),
 ): Promise<Recording> {
   const playback = Playback.of(engine)
   engine.applyComposition(c)
@@ -56,7 +57,7 @@ export async function recordAnimation(
       render: async (t) => {
         playback.seek(t)
         await engine.prepareShot(cameraId, size.width, size.height)
-        return engine.renderCamera(cameraId, size.width, size.height)
+        return pass(cameraId, size.width, size.height)
       },
       onFrame: (i, n, canvas) => {
         onProgress?.((i + 1) / n)

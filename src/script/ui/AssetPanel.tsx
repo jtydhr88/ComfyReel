@@ -11,6 +11,7 @@ import { MenuList, useAssetActions } from './AssetActions'
 import { RenameDialog, roleOf } from './AssetEdit'
 import { renameAsset, saveAsset, textHits, type Hit } from '../assetOps'
 import { assetImage, assetImageNode } from '../stages'
+import { overlayOpen } from '../overlays'
 
 interface Props { node: NodeOf<'script'>; kind: AssetKind; asset: Asset; onJump: (id: string) => void; onClose: () => void }
 
@@ -49,7 +50,7 @@ export function AssetPanel({ node, kind, asset, onJump, onClose }: Props) {
         ref={root}
         tabIndex={-1}
         className="cr-ae-drawer"
-        onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape' && !document.querySelector('.cr-popover, .cr-sc-modal')) onClose() }}
+        onKeyDown={(e) => { if (e.key === 'Escape' && overlayOpen()) return; e.stopPropagation(); if (e.key === 'Escape') onClose() }}
         onPaste={(e) => e.stopPropagation()}
       >
         <header><b>{t('assetedit.editTitle', role)}</b><button className="cr-sc-close" title={t('shots.close')} onClick={onClose}><IconClose size={16} /></button></header>

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { defaultResolution } from '../../../generation/defaults'
 
 import { queuePrompt, waitForFiles } from '../../../platform/comfy/queue'
 import { derive } from '../../../canvas/derive'
@@ -70,7 +71,7 @@ export const useMask = create<MaskState>((set) => ({
   busy: false,
   count: 1,
   ratio: '16:9',
-  resolution: '2K',
+  resolution: defaultResolution(),
   model: 'qwen',
   unit: 1,
   dropped: [],
@@ -107,7 +108,7 @@ export function startMask(src: string, pen: Pen) {
     busy: false,
     count: 1,
     ratio: '16:9',
-    resolution: '2K',
+    resolution: defaultResolution(),
     model: 'qwen',
     dropped: [],
   })

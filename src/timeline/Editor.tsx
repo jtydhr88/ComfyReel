@@ -50,7 +50,7 @@ import { Preview } from './Preview'
 import { SfxDialog } from './SfxDialog'
 import { connectedSources, sourceUrl, waveform } from './sources'
 import { TrackAdd } from './TrackAdd'
-import { MAX_SCALE, MIN_SCALE, Tracks, ZOOM_STEP } from './Tracks'
+import { BUTTON_ZOOM_STEP, MAX_SCALE, MIN_SCALE, Tracks } from './Tracks'
 import { MAX_VOCAL_SOURCE, separateVocals } from './vocals'
 import '../styles/timeline.css'
 
@@ -192,8 +192,8 @@ export function Editor() {
       }
       if (mod && key === 'KeyC') { stop(); return copyClip() }
       if (mod && key === 'KeyV') { stop(); return paste() }
-      if (mod && (key === 'Equal' || key === 'NumpadAdd')) { stop(); return zoom(ZOOM_STEP) }
-      if (mod && (key === 'Minus' || key === 'NumpadSubtract')) { stop(); return zoom(1 / ZOOM_STEP) }
+      if (mod && (key === 'Equal' || key === 'NumpadAdd')) { stop(); return zoom(BUTTON_ZOOM_STEP) }
+      if (mod && (key === 'Minus' || key === 'NumpadSubtract')) { stop(); return zoom(1 / BUTTON_ZOOM_STEP) }
       if (mod || e.altKey) e.stopPropagation()
     }
     document.addEventListener('keydown', down, true)
@@ -286,7 +286,7 @@ export function Editor() {
           </div>
           <div className="cr-tl-group is-end">
             <button title={snap ? t('edit.snapOff') : t('edit.snapOn')} className={snap ? 'is-active' : ''} onClick={toggleSnap}><IconMagnet size={16} /></button>
-            <button title={t('edit.zoomOut')} onClick={() => zoom(1 / ZOOM_STEP)}><IconMinus /></button>
+            <button title={t('edit.zoomOut')} onClick={() => zoom(1 / BUTTON_ZOOM_STEP)}><IconMinus /></button>
             <input
               className="cr-tl-zoom"
               type="range"
@@ -295,7 +295,7 @@ export function Editor() {
               value={slider}
               onChange={(e) => useEdit.setState({ tl: { ...tl, scale: MIN_SCALE + (Number(e.target.value) / 100) * (MAX_SCALE - MIN_SCALE) } })}
             />
-            <button title={t('edit.zoomIn')} onClick={() => zoom(ZOOM_STEP)}><IconPlus /></button>
+            <button title={t('edit.zoomIn')} onClick={() => zoom(BUTTON_ZOOM_STEP)}><IconPlus /></button>
             <button title={expanded ? t('edit.collapsePreview') : t('edit.expandPreview')} onClick={toggleExpanded}>{expanded ? <IconCollapse size={16} /> : <IconExpand size={16} />}</button>
             {!expanded && <button className="cr-tl-exit" title={t('edit.exit')} onClick={close}><IconClose size={16} /></button>}
           </div>

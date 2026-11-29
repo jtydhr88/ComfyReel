@@ -2,7 +2,7 @@ import { interrupt, queuePrompt, waitForFiles } from '../platform/comfy/queue'
 import { shortId } from '../platform/id'
 import { loadImage, uploadCanvas } from '../platform/media'
 import { openingOf, updateVersion, type OpeningLayer, type OpeningVersion } from './store'
-import { layersGraph } from '../tools/image/layers/op'
+import { layersGraph } from '../tools/image/layersGraph'
 
 const LAYERS = 3
 const watching = new Set<string>()

@@ -1,5 +1,6 @@
-import { NodeToolbar, Position, useReactFlow, type NodeProps } from '@xyflow/react'
+import { useReactFlow, type NodeProps } from '@xyflow/react'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { TopToolbar } from '../canvas/ui/TopToolbar'
 
 import { t } from '../platform/i18n'
 import { BASE, MEMO_HEIGHT } from '../canvas/layout'
@@ -54,9 +55,11 @@ export function MemoNode(props: NodeProps<NodeOf<'memo'>>) {
       >
         <svg width="8" height="8" viewBox="0 0 8 8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M7 1L1 7M7 5L5 7" /></svg>
       </span>
-      <NodeToolbar position={Position.Top} offset={40} isVisible={editing} className="cr-nt nodrag nowheel">
-        <FormatBar node={node} editor={editor} />
-      </NodeToolbar>
+      {editing && (
+        <TopToolbar offset={40} isVisible className="cr-nt nodrag nowheel">
+          <FormatBar node={node} editor={editor} />
+        </TopToolbar>
+      )}
     </NodeShell>
   )
 }

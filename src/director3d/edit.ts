@@ -7,7 +7,7 @@ import { NO_TARGET, rotationOf } from './cameraPose'
 import type { TransformChange } from './engine'
 import { shotSize } from './engine'
 import { findEntity, MAIN_CAMERA_ID, newId, vec, type BodyType, type Camera, type Character, type Composition, type EntityRef, type Prop, type PropAssetId, type Screenshot, type Vec3 } from './model'
-import { addCamera, addCharacter, addCrowd, addEmptyObject, addProp, facingYaw, groupEntities, removeEntities, ungroup, updateEntity } from './ops'
+import { addCamera, addCharacter, addCrowd, addEmptyObject, addProp, besideOthers, clearOfAll, facingYaw, groupEntities, removeEntities, ungroup, updateEntity } from './ops'
 import { scene, selectedRefs, useDirector } from './store'
 
 export const commit = (next: Composition, transient = false) => useDirector.getState().commit(next, transient)
@@ -33,14 +33,16 @@ function spot(): { at: Vec3; yaw: number } {
   return { at: { x: at.x, y: 0, z: at.z }, yaw: facingYaw(at, eye) }
 }
 
-const selectAfter = ([c, id]: [Composition, string]) => {
+export const spotAt = () => spot().at
+
+const selectAfter =([c, id]: [Composition, string]) => {
   commit(c)
   useDirector.getState().select([id])
 }
 
 export function addCharacterHere(body: BodyType, patch?: Partial<Character>) {
   const { at, yaw } = spot()
-  selectAfter(addCharacter(scene(), body, at, yaw, patch))
+  selectAfter(addCharacter(scene(), body, besideOthers(scene(), at), yaw, patch))
 }
 
 export function addCrowdHere(rows: number, cols: number, spacing: number) {
@@ -49,11 +51,12 @@ export function addCrowdHere(rows: number, cols: number, spacing: number) {
 }
 
 export function addPropHere(assetId: PropAssetId, patch?: Partial<Prop>) {
-  selectAfter(addProp(scene(), assetId, spot().at, patch))
+  const at = patch?.position ?? clearOfAll(scene(), spot().at)
+  selectAfter(addProp(scene(), assetId, at, patch))
 }
 
 export function addEmptyHere() {
-  selectAfter(addEmptyObject(scene(), spot().at))
+  selectAfter(addEmptyObject(scene(), clearOfAll(scene(), spot().at)))
 }
 
 export function addCameraFrom(patch: Partial<Camera>) {
@@ -63,6 +66,12 @@ export function addCameraFrom(patch: Partial<Camera>) {
 export function cameraFromView(): Partial<Camera> {
   const view = useDirector.getState().engine!.viewCamera()
   return { position: view.position, lookAt: view.lookAt, fov: view.fov }
+}
+
+export function viewToCamera(id: string) {
+  const { position, lookAt, fov } = useDirector.getState().engine!.viewCamera()
+  patchEntity<Camera>({ kind: 'camera', id }, { position, lookAt, fov, lookAtTarget: '', cameraQuaternion: undefined, followTargetId: undefined })
+  useDirector.getState().notify(t('d3.viewApplied'))
 }
 
 export function applyTransform(changes: TransformChange[], transient: boolean) {

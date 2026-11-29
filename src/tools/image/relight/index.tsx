@@ -1,4 +1,4 @@
-import { deriveOp } from '../../../canvas/derive'
+import { deriveOp, label } from '../../../canvas/derive'
 import { t } from '../../../platform/i18n'
 import { useTool } from '../../mode'
 import { IconLight } from '../../ui/icons'
@@ -12,7 +12,7 @@ export default {
   modes: {
     relight: {
       panel: part(() => import('../ui/LightPanel').then(({ LightPanel }) => ({ node, src }) => (
-        <LightPanel src={src} onApply={(o) => { useTool.getState().close(); deriveOp(node, o, t('tools.relight'), 'image') }} />
+        <LightPanel src={src} onApply={(o) => { useTool.getState().close(); deriveOp(node, o, label('tools.relight'), 'image') }} />
       ))),
     },
   },

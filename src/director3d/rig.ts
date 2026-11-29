@@ -4,10 +4,10 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { proceduralHuman } from './fallbackHuman'
 import { loadScene } from './loaders'
 import type { BoneAdjustments, Joint, JointAngles } from './model'
-import type { BodyPreset } from './presets'
+import type { BodyPreset, Proportions } from './presets'
 
-export const SCENE3D = '/comfyreel/scene3d'
-export const HUMAN_HEIGHT = 1.75
+const SCENE3D = '/comfyreel/scene3d'
+const HUMAN_HEIGHT = 1.75
 
 const JOINT_BONES: Record<Joint, string[][]> = {
   body: [['pelvis'], ['hips'], ['hip'], ['root']],
@@ -28,6 +28,8 @@ const LIMB_OF: Partial<Record<Joint, keyof typeof LIMB_CHILD>> = { l_elbow: 'l_a
 const FEET = ['foot_l', 'foot_r', 'ball_l', 'ball_r', 'ball_leaf_l', 'ball_leaf_r']
 const CONTACTS: Record<string, number> = { calf_l: 0.06, calf_r: 0.06, hand_l: 0.04, hand_r: 0.04, pelvis: 0.1, head: 0.12 }
 const HEAD_REST = 8
+const HIPS = ['thigh_l', 'thigh_r']
+const HIP_DEPTH = 0.1
 const ARM_CLEARANCE = 4
 const DOWN = new THREE.Vector3(0, -1, 0)
 const X_AXIS = new THREE.Vector3(1, 0, 0)
@@ -35,6 +37,23 @@ const Z_AXIS = new THREE.Vector3(0, 0, 1)
 const D2R = THREE.MathUtils.DEG2RAD
 
 const norm = (name: string) => name.toLowerCase().replace(/[^a-z0-9_]/g, '')
+
+const SAME: Proportions = { head: 1, neck: 1, torso: 1, chest: 1, arms: 1, legs: 1, thick: 1, hands: 1, feet: 1 }
+
+/** Each part's own size along its own axes (y runs along the bone). */
+function partSizes(p: Proportions): [string[], THREE.Vector3][] {
+  const v = (x: number, y: number, z = x) => new THREE.Vector3(x, y, z)
+  return [
+    [['spine_01', 'spine_02', 'spine_03'], v(p.chest, p.torso)],
+    [['neck_01'], v(Math.max(p.thick, 1), p.neck)],
+    [['head'], v(p.head, p.head)],
+    [['clavicle_l', 'clavicle_r'], v(1, p.chest)],
+    [['upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r'], v(p.thick, p.arms)],
+    [['hand_l', 'hand_r'], v(p.hands, p.hands)],
+    [['thigh_l', 'thigh_r', 'calf_l', 'calf_r'], v(p.thick, p.legs)],
+    [['foot_l', 'foot_r'], v(p.feet, p.feet)],
+  ]
+}
 
 export const assets = { missing: false }
 
@@ -57,9 +76,12 @@ export class Rig {
   private materials: THREE.MeshStandardMaterial[] = []
   private rest = new Map<string, { bone: THREE.Bone; q: THREE.Quaternion; p: THREE.Vector3 }>()
   private base = 0
+  /** How far below the hip joints the seat of a sitting body is, in the rig's own units (a 1.75 m body). */
+  private hipDepth: number
 
   constructor(template: THREE.Object3D | null, body: BodyPreset, tint = true, fit = true) {
     this.model = template ? cloneSkinned(template) : proceduralHuman()
+    this.hipDepth = HIP_DEPTH * (body.shape?.thick ?? 1)
     this.model.traverse((o) => {
       if ((o as THREE.Bone).isBone) {
         this.bones.set(norm(o.name), o as THREE.Bone)
@@ -81,8 +103,7 @@ export class Rig {
     this.object.add(this.model)
     this.bindJoints()
     this.model.scale.set(body.width, 1, 1 + (body.width - 1) * 0.6)
-    this.bones.get('head')?.scale.setScalar(body.head)
-    for (const name of ['thigh_l', 'thigh_r', 'upperarm_l', 'upperarm_r']) this.bones.get(name)?.scale.set(1, body.limbs, 1)
+    if (body.shape) this.proportion({ ...SAME, ...body.shape })
     this.object.updateMatrixWorld(true)
     const box = new THREE.Box3().setFromObject(this.model)
     const k = fit ? HUMAN_HEIGHT / Math.max(box.max.y - box.min.y, 0.01) : 1
@@ -97,6 +118,46 @@ export class Rig {
     for (const [name, clearance] of Object.entries(CONTACTS)) {
       const bone = this.bones.get(name)
       if (bone) this.contacts.push({ bone, clearance })
+    }
+  }
+
+  /**
+   * Scales each part to its own size without passing it on: a part is stretched in the skin around its own bone (its bind matrix takes
+   * the scale), and only the joints it carries move, to the ends of the scaled part. Scaling the bones themselves sheared every part
+   * hung at an angle under a stretched one: the two-head body's head, hands and feet came out as flat blades seen from the side.
+   */
+  private proportion(p: Proportions) {
+    const own = new Map<THREE.Bone, THREE.Vector3>()
+    for (const [names, size] of partSizes(p)) for (const name of names) {
+      const bone = this.bones.get(name)
+      if (bone) own.set(bone, size)
+    }
+    const sizes = new Map<THREE.Bone, THREE.Vector3>()
+    const visit = (o: THREE.Object3D, inherited: THREE.Vector3) => {
+      const b = o as THREE.Bone
+      const size = (b.isBone && own.get(b)) || inherited
+      if (b.isBone) {
+        sizes.set(b, size)
+        for (const child of b.children) if ((child as THREE.Bone).isBone) child.position.multiply(size)
+      }
+      for (const child of o.children) visit(child, size)
+    }
+    visit(this.model, new THREE.Vector3(1, 1, 1))
+    for (const r of this.rest.values()) r.p.copy(r.bone.position)
+    const meshes: THREE.SkinnedMesh[] = []
+    this.model.traverse((o) => {
+      if ((o as THREE.SkinnedMesh).isSkinnedMesh) meshes.push(o as THREE.SkinnedMesh)
+    })
+    for (const skeleton of new Set(meshes.map((m) => m.skeleton))) {
+      skeleton.boneInverses = skeleton.bones.map((bone, i) => {
+        const size = sizes.get(bone)
+        return size ? new THREE.Matrix4().makeScale(size.x, size.y, size.z).multiply(skeleton.boneInverses[i]) : skeleton.boneInverses[i]
+      })
+    }
+    this.model.updateMatrixWorld(true)
+    for (const mesh of meshes) {
+      mesh.computeBoundingBox()
+      mesh.computeBoundingSphere()
     }
   }
 
@@ -176,7 +237,8 @@ export class Rig {
     }
   }
 
-  pose(a: JointAngles, adjustments?: BoneAdjustments) {
+  /** `seat` is the height of a seat under a sitting body, in the rig's units: a body whose hips would sink into it is raised onto it. */
+  pose(a: JointAngles, adjustments?: BoneAdjustments, seat?: number) {
     for (const [joint, bound] of this.joints) {
       if (joint === 'body') continue
       const full = this.rotation(joint, a)
@@ -190,6 +252,11 @@ export class Rig {
     this.object.updateMatrixWorld(true)
     const lowest = Math.min(...this.contacts.map((c) => this.localY(c.bone) - c.clearance))
     if (Number.isFinite(lowest)) this.model.position.y = this.base - lowest
+    const hips = HIPS.map((n) => this.bones.get(n)).filter((b): b is THREE.Bone => !!b)
+    if (seat === undefined || !hips.length) return
+    this.object.updateMatrixWorld(true)
+    const sink = seat - (Math.min(...hips.map((b) => this.localY(b))) - this.hipDepth)
+    if (sink > 0) this.model.position.y += sink
   }
 
   jointBones(): THREE.Bone[] {

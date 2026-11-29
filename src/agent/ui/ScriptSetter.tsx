@@ -7,7 +7,7 @@ import { IconClose, IconFilm, IconPlus } from '../../ui/icons'
 import { IconAudience, IconGlobe, IconHook, IconPalette, IconSmile } from './directorIcons'
 import { Popover } from '../../ui/Popover'
 
-const FIELD_ICONS: Record<SetterField, (p: { size?: number }) => ReactNode> = { audience: IconAudience, roles: IconSmile, era: IconGlobe, hooks: IconHook, style: IconPalette, structure: IconFilm }
+const FIELD_ICONS: Record<SetterField, (p: { size?: number }) => ReactNode> = { tone: IconSmile, cast: IconAudience, setting: IconGlobe, engine: IconHook, look: IconPalette, structure: IconFilm }
 
 function toggle(list: number[], i: number, max: number) {
   if (list.includes(i)) return list.filter((x) => x !== i)
@@ -25,7 +25,7 @@ function FieldCard({ field, value, onChange }: { field: SetterField; value: Scri
         <button
           key={o}
           className={value[field].includes(i) ? 'is-active' : ''}
-          onClick={() => onChange({ ...value, [field]: toggle(value[field], i, FIELD_MAX[field]), ...(field === 'style' ? { customStyle: '' } : {}) })}
+          onClick={() => onChange({ ...value, [field]: toggle(value[field], i, FIELD_MAX[field]), ...(field === 'look' ? { customLook: '' } : {}) })}
         >
           {o}
         </button>
@@ -51,12 +51,12 @@ function FieldCard({ field, value, onChange }: { field: SetterField; value: Scri
         <section>
           <h4>{t(`director.field.${field}`)}<small>{FIELD_MAX[field] === 1 ? t('director.single') : t('director.maxPick', FIELD_MAX[field])}</small></h4>
           {chips}
-          {field === 'style' && (
+          {field === 'look' && (
             <input
               className="cr-side-search"
-              value={value.customStyle}
-              placeholder={t('director.customStyle')}
-              onChange={(e) => onChange({ ...value, customStyle: e.target.value, style: [] })}
+              value={value.customLook}
+              placeholder={t('director.customLook')}
+              onChange={(e) => onChange({ ...value, customLook: e.target.value, look: [] })}
             />
           )}
         </section>
@@ -87,7 +87,7 @@ export function ScriptSetter() {
           <aside className="cr-setter-hot">
             <h3>{t('director.hotTitle', PRESETS.length)}</h3>
             {options('presets').map((name, i) => (
-              <button key={name} className={preset === i ? 'is-active' : ''} onClick={() => { setPreset(i); set({ ...PRESETS[i] }) }}><i>{i + 1}</i>{name}</button>
+              <button key={name} className={preset === i ? 'is-active' : ''} title={options('loglines')[i]} onClick={() => { setPreset(i); set({ ...PRESETS[i] }) }}><i>{i + 1}</i>{name}</button>
             ))}
           </aside>
         )}

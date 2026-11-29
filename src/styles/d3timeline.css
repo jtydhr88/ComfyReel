@@ -185,6 +185,9 @@
 }
 
 .d3t-export:disabled { opacity: 0.7; }
+.d3t-export.is-ghost { background: var(--chip); color: var(--fg); }
+.d3t-dock.is-collapsed .d3t-rows { display: none; }
+.d3t-collapse.is-on svg { transform: rotate(180deg); }
 
 .d3t-rows { position: relative; min-width: max-content; }
 

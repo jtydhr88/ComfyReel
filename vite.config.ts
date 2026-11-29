@@ -13,7 +13,11 @@ const ASSETS: Record<string, Record<string, string>> = {
 const comfy = (ws = false): ProxyOptions => ({
   target: COMFY,
   ws,
-  configure: (proxy) => proxy.on('proxyReq', (req) => req.removeHeader('origin')),
+  configure: (proxy) => {
+    proxy.on('proxyReq', (req) => req.removeHeader('origin'))
+    // the dev proxy stalls large deflated frames (latent previews): ask ComfyUI for plain frames
+    proxy.on('proxyReqWs', (req) => req.removeHeader('sec-websocket-extensions'))
+  },
 })
 
 const assets = (): Plugin => ({
@@ -43,9 +47,20 @@ export default defineConfig({
       '/api': comfy(),
       '/ws': comfy(true),
       '/comfyreel/vcam': comfy(true),
-      '^/comfyreel/(workflows|model-paths|model-dir|bot|mcp|mcp_command_result|settings|thumb)(/|$)': comfy(),
+      '^/comfyreel/(workflows|model-paths|model-dir|bot|mcp|mcp_command_result|settings|thumb|builtin-voices|builtin-characters)(/|\\?|$)': comfy(),
     },
   },
   build: { outDir: 'dist', emptyOutDir: true },
-  test: { environment: 'happy-dom', include: ['src/**/*.test.{ts,tsx}'], setupFiles: ['src/__tests__/setup.ts'] },
+  test: {
+    environment: 'happy-dom',
+    include: ['src/**/*.test.{ts,tsx}'],
+    setupFiles: ['src/__tests__/setup.ts'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text-summary', 'html'],
+      include: ['src/**/*.ts'],
+      exclude: ['src/**/*.test.ts', 'src/**/*.d.ts', 'src/__tests__/**', 'src/locales/**'],
+      thresholds: { statements: 50, branches: 43, functions: 45, lines: 55 },
+    },
+  },
 })

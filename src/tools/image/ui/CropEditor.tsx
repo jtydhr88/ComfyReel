@@ -15,9 +15,11 @@ interface Props {
   onApply: (box: Box, focus: boolean) => void
   onClose: () => void
   focusable?: boolean
+  /** The size the result will really have, when it is not simply the box in pixels. */
+  pixels?: (box: Box) => [number, number]
 }
 
-export function CropEditor({ src, onApply, onClose, focusable = true }: Props) {
+export function CropEditor({ src, onApply, onClose, focusable = true, pixels }: Props) {
   const frame = useRef<HTMLDivElement>(null)
   const drag = useRef<{ mode: 'new' | 'move'; x: number; y: number; box: Box } | null>(null)
   const [dims, setDims] = useState<[number, number] | null>(null)
@@ -70,7 +72,7 @@ export function CropEditor({ src, onApply, onClose, focusable = true }: Props) {
   }
   const up = () => { drag.current = null }
 
-  const px = dims ? `${Math.round(box.w * dims[0])} × ${Math.round(box.h * dims[1])}` : ''
+  const px = dims ? (pixels?.(box) ?? [Math.round(box.w * dims[0]), Math.round(box.h * dims[1])]).join(' × ') : ''
 
   return createPortal(
     <div className="cr-dialog-mask cr-mask-editor">

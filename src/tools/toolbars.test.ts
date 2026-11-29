@@ -22,9 +22,10 @@ async function layout(kind: 'image' | 'video' | 'audio', src: string, data: Node
   for (const el of host.children) {
     if (el.classList.contains('cr-tb-sep')) out.push('|')
     else if (el.classList.contains('cr-tb-split')) {
-      await act(async () => { el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })) })
+      await act(async () => { (el.querySelector('.cr-tb-split-more') as HTMLButtonElement).click() })
       const items = [...el.querySelectorAll('.cr-tb-menu > *')].map((i) => `${i.tagName === 'HR' ? '---' : `  ${label(i.matches('[role=menuitem]') ? i : i.querySelector('[role=menuitem]')!)}`}`)
       out.push(`split ${label(el.querySelector('button')!)}`, ...items)
+      await act(async () => { (el.querySelector('.cr-tb-split-more') as HTMLButtonElement).click() })
     } else if (el.tagName === 'BUTTON') out.push(`button ${label(el)}`)
   }
   act(() => root.unmount())
@@ -37,7 +38,6 @@ describe('toolbars', () => {
     expect(await layout('image', media('a.png', 1024, 768))).toMatchSnapshot('plain')
     expect(await layout('image', media('big.png', 5000, 300))).toMatchSnapshot('oversize')
     expect(await layout('image', media('p.png', 2048, 1024), { op: { type: 'panorama' } })).toMatchSnapshot('panorama')
-    expect(await layout('image', media('l.png'), { op: { type: 'layers', count: 2 }, outputs: [media('l.png'), media('m.png')] })).toMatchSnapshot('layered')
   })
 
   it('video', async () => {
@@ -52,7 +52,7 @@ describe('toolbars', () => {
 
   it('registers every tool mode', () => {
     expect(Object.keys(MODES).sort()).toEqual([
-      'angles', 'annotate', 'audioSplit', 'breakdown', 'element', 'erase', 'extend', 'inpaint', 'layerEdit', 'layers', 'matting', 'mockup', 'mood', 'motion', 'outpaint',
+      'angles', 'annotate', 'audioSplit', 'breakdown', 'element', 'erase', 'extend', 'inpaint', 'layers', 'matting', 'mockup', 'mood', 'motion', 'outpaint',
       'relight', 'removeObject', 'reshoot', 'rotate', 'saveVoice', 'sfx', 'speed', 'split', 'subjectModify', 'subjectReplace',
       'subtitleRegion', 'subtitleSmart', 'text', 'trim', 'trimVideo', 'videoSwitch',
     ])

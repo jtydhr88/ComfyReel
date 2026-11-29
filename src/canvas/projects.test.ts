@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { project, serveReel } from '../__tests__/reelApi'
-import { SCHEMA } from './migrate'
-import { duplicateProject, listProjects, listTrash, loadProject, projectChannel, renameProject, SaveConflict, saveProject, setCover, TRASH_DAYS } from './projects'
+import { duplicateProject, fitName, listProjects, listTrash, loadProject, projectChannel, renameProject, SaveConflict, saveProject, setCover, TRASH_DAYS, NAME_MAX } from './projects'
 import type { Project } from './store'
 
 const DAY = 86400000
@@ -16,8 +15,8 @@ describe('project client', () => {
     const reel = serveReel()
     expect(await saveProject('p1', canvas('One'), 0)).toBe(1)
     expect(await saveProject('p1', canvas('Two'), 1)).toBe(2)
-    expect(reel.requests.at(-1)).toEqual({ method: 'PUT', path: '/api/comfyreel/projects/p1', body: { project: { ...canvas('Two'), schema: SCHEMA }, base: 1 } })
-    expect((await loadProject('p1'))).toMatchObject({ name: 'Two', rev: 2, schema: SCHEMA })
+    expect(reel.requests.at(-1)).toEqual({ method: 'PUT', path: '/api/comfyreel/projects/p1', body: { project: canvas('Two'), base: 1 } })
+    expect((await loadProject('p1'))).toMatchObject({ name: 'Two', rev: 2 })
   })
 
   it('reports a stale revision as a conflict and other failures as errors', async () => {
@@ -67,5 +66,15 @@ describe('project client', () => {
     expect(reel.projects.p1).toMatchObject({ cover: '/mine.png', customCover: true })
     await setCover('p1', null)
     expect(reel.requests.at(-1)).toMatchObject({ method: 'PATCH', body: { cover: null } })
+  })
+})
+
+describe('copy names', () => {
+  it('cuts the base name so a copy stays within the name limit', () => {
+    const long = '咖啡馆里的女生在雨夜里慢慢走回家的故事'
+    const name = fitName(long, (base) => `${base} - 副本`)
+    expect(Array.from(name).length).toBeLessThanOrEqual(NAME_MAX)
+    expect(name.endsWith(' - 副本')).toBe(true)
+    expect(fitName('短名', (base) => `${base} - 副本`)).toBe('短名 - 副本')
   })
 })

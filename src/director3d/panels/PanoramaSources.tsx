@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { uploadFile } from '../../platform/comfy/api'
+import { imageDims } from '../../platform/media'
 import { t } from '../../platform/i18n'
 import { run } from '../../generation/jobs'
 import { BASE, sizeFor } from '../../canvas/layout'
@@ -13,7 +14,6 @@ import { useDirector } from '../store'
 import '../../styles/d3import.css'
 
 const GAP = 120
-
 
 function attach(nodeId: string, data: NodePatch, source: PanoramaSource): string | null {
   const director = nodeById(nodeId)
@@ -28,12 +28,14 @@ function attach(nodeId: string, data: NodePatch, source: PanoramaSource): string
   return id
 }
 
-function generate(nodeId: string, reference: string) {
+async function generate(nodeId: string, reference: string) {
   const id = attach(nodeId, { op: { type: 'panorama' }, name: t('d3i.pano.aiName') }, 'image_to_panorama')
   const pano = id && nodeById(id)
   if (!pano) return
+  const [rw, rh] = await imageDims(reference).catch((): [number, number] => [BASE, BASE])
+  const [w] = sizeFor(rw / rh)
   const { addNode, link } = useReel.getState()
-  const ref = addNode('image', { x: pano.position.x - BASE - GAP, y: pano.position.y }, { outputs: [reference], name: t('d3i.pano.reference') })
+  const ref = addNode('image', { x: pano.position.x - w - GAP, y: pano.position.y }, { outputs: [reference], name: t('d3i.pano.reference'), aspect: rw / rh })
   link(ref, id)
   void run(id)
 }
@@ -49,7 +51,7 @@ function SourceDialog({ ai, onClose }: { ai: boolean; onClose: () => void }) {
     try { setPicked(await uploadFile(file, file.name)) } finally { setUploading(false) }
   }
   const apply = (url: string) => {
-    if (ai) generate(nodeId, url)
+    if (ai) void generate(nodeId, url)
     else attach(nodeId, { outputs: [url], name: t('d3i.pano.historyName') }, 'generation_history')
     useDirector.getState().notify(t(ai ? 'd3i.pano.generating' : 'd3.panoramaConnected'))
     onClose()

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-import { readUserJson, writeUserJson } from '../platform/comfy/api'
+import { listItems, syncItems } from '../platform/comfy/userStore'
 import { t } from '../platform/i18n'
 import { shortId } from '../platform/id'
 import { DESIGN_LOOKS, MOTION_LOOKS, type PresetLook } from './opening'
@@ -8,17 +8,16 @@ import type { Tab } from './store'
 
 export interface OpeningPreset { id: string; type: Tab; name: string; content: string; refs: string[]; official?: boolean }
 
-const FILE = 'comfyreel/opening-presets.json'
-
 export const usePresets = create<{ custom: OpeningPreset[] }>(() => ({ custom: [] }))
 
 export async function loadPresets() {
-  usePresets.setState({ custom: await readUserJson<OpeningPreset[]>(FILE, []) })
+  usePresets.setState({ custom: await listItems<OpeningPreset>('opening-presets') })
 }
 
 async function store(custom: OpeningPreset[]) {
+  const before = usePresets.getState().custom
   usePresets.setState({ custom })
-  await writeUserJson(FILE, custom)
+  await syncItems('opening-presets', before, custom)
 }
 
 export async function savePreset(type: Tab, part: { id?: string; name: string; content: string; refs: string[] }): Promise<string> {

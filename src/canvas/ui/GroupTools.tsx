@@ -1,5 +1,6 @@
-import { NodeToolbar, Position, useReactFlow } from '@xyflow/react'
+import { useReactFlow } from '@xyflow/react'
 import { useState, type ReactNode } from 'react'
+import { TopToolbar } from './TopToolbar'
 
 import { makeBoard } from '../board'
 import { ungroupSelection } from '../commands'
@@ -13,7 +14,10 @@ import { BatchOptimizeButton } from '../../generation/ui/BatchOptimize'
 import { BoardTools, Drop } from './BoardTools'
 import { IconArrange, IconBoard, IconLayoutColumn, IconLayoutGrid, IconLayoutRow, IconNumbers, IconPreset, IconUngroup } from './groupIcons'
 import { runGroup, runModeOf, stopGroup } from './groupRun'
-import { IconChevron, IconDownload, IconPlay, IconRefresh, IconStop } from '../../ui/icons'
+import { IconChevron, IconDownload, IconPlay, IconRefresh, IconScissors, IconStop } from '../../ui/icons'
+import { attempt } from '../../ui/Toast'
+import { groupClips } from '../groupOps'
+import { joinGroup } from './MenuExtras'
 import { PresetDialog } from '../../generation/ui/PresetDialog'
 
 const ARRANGE_ICONS: Record<Arrange, ReactNode> = { grid: <IconLayoutGrid />, horizontal: <IconLayoutRow />, vertical: <IconLayoutColumn /> }
@@ -28,6 +32,7 @@ function GroupTools({ node }: { node: NodeOf<'group'> }) {
   const outputs = members.flatMap((n) => (n.type === 'text' || n.type === 'script' ? [] : n.data.outputs.slice(0, 1)))
   const images = members.length > 0 && members.every((n) => n.type === 'image')
   const mode = runModeOf(node)
+  const clips = groupClips(nodes, node.id).length
   const toBoard = () => {
     if (!images) return
     makeBoard(node.id)
@@ -64,6 +69,7 @@ function GroupTools({ node }: { node: NodeOf<'group'> }) {
           onClick={toBoard}
         ><IconBoard size={16} />{t('groups.toBoard')}</button>
       )}
+      {clips > 1 && <button className="cr-nt-btn" title={t('groupOps.join', clips)} onClick={() => attempt(joinGroup(node.id))}><IconScissors size={16} />{t('groupOps.joinShort')}</button>}
       <button className="cr-nt-btn" onClick={ungroupSelection}><IconUngroup size={16} />{t('groups.ungroup')}</button>
       <span className="cr-nt-sep" />
       <button
@@ -79,8 +85,8 @@ function GroupTools({ node }: { node: NodeOf<'group'> }) {
 
 export function GroupToolbar({ node }: { node: NodeOf<'group'> }) {
   return (
-    <NodeToolbar nodeId={node.id} position={Position.Top} offset={node.data.board ? 40 : 12} isVisible className="cr-nt nodrag nowheel">
+    <TopToolbar nodeId={node.id} offset={node.data.board ? 40 : 12} isVisible className="cr-nt nodrag nowheel">
       {node.data.board ? <BoardTools node={node} /> : <GroupTools node={node} />}
-    </NodeToolbar>
+    </TopToolbar>
   )
 }

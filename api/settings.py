@@ -1,3 +1,5 @@
+import ipaddress
+
 from aiohttp import web
 
 from ._common import app_path, error, json_body, read_json, routes, write_json
@@ -10,12 +12,19 @@ SETTINGS_SPEC: dict[str, object] = {
     "bot-model-codex": "",
     "bot-model-qwen-code": "",
     "bot-model-deepseek-harness": "",
+    "bot-hermes-ssh-host": "",
+    "bot-hermes-profile": "comfyreel",
+    "bot-model-hermes": "",
     "bot-local-llm-url": "",
     "bot-model-local-llm": "",
     "bot-enable-comfy-mcp": False,
     "bot-comfy-mcp-command": "",
     "bot-web-search": False,
+    "bot-external-runs": True,
+    "generation-target": "auto",
 }
+
+LOCAL_ONLY = ("enable-mcp", "enable-bot", "bot-enable-comfy-mcp", "bot-comfy-mcp-command", "bot-hermes-ssh-host")
 
 
 def _file() -> str:
@@ -58,6 +67,10 @@ async def put_settings(request: web.Request) -> web.Response:
         if type(value) is not type(SETTINGS_SPEC[key]):
             return error(f"{key} must be a {type(SETTINGS_SPEC[key]).__name__}", 400)
     current = all_settings()
+    if not ipaddress.ip_address(request.remote).is_loopback:
+        blocked = [k for k in LOCAL_ONLY if k in body and body[k] != current[k]]
+        if blocked:
+            return error(f"{', '.join(blocked)} can only be changed from the machine running ComfyUI", 403)
     current.update(body)
     write_json(_file(), current)
     return web.json_response(current)

@@ -1,7 +1,7 @@
 import { useEffect, type MouseEvent, type RefObject } from 'react'
 
 import { t } from '../../platform/i18n'
-import { useMarking } from '../marks'
+import { liveMarks, useMarking } from '../marks'
 import { nodeById, useReel, type ReelNode } from '../../canvas/store'
 import { stroke } from '../../ui/icons'
 import { insertAtCaret } from './PromptBox'
@@ -33,6 +33,8 @@ export function MarkLayer({ node }: { node: ReelNode }) {
   const target = useMarking((s) => s.target)
   const linked = useReel((s) => !!target && s.edges.some((e) => e.source === node.id && e.target === target))
   const marks = useReel((s) => (target ? s.nodes.find((n) => n.id === target)?.data.marks : undefined))
+  const prompt = useReel((s) => (target ? s.nodes.find((n) => n.id === target)?.data.prompt ?? '' : ''))
+  const live = liveMarks(prompt)
   if (!target || !linked) return null
   const add = (e: MouseEvent<HTMLDivElement>) => {
     e.stopPropagation()
@@ -44,7 +46,7 @@ export function MarkLayer({ node }: { node: ReelNode }) {
   }
   return (
     <div className="cr-mark-layer nodrag" onClick={add} onPointerDown={(e) => e.stopPropagation()}>
-      {(marks ?? []).map((m, i) => (m.node === node.id ? <span key={i} className="cr-mark-dot" style={{ left: `${m.x * 100}%`, top: `${m.y * 100}%` }}>{i + 1}</span> : null))}
+      {(marks ?? []).map((m, i) => (m.node === node.id && live.has(i + 1) ? <span key={i} className="cr-mark-dot" style={{ left: `${m.x * 100}%`, top: `${m.y * 100}%` }}>{i + 1}</span> : null))}
     </div>
   )
 }

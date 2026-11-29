@@ -1,4 +1,6 @@
 import { annotated, loadNamed } from '../../../platform/comfy/api'
+import { customGraph, resizeTo } from '../../../generation/customWorkflows'
+import { imageDims } from '../../../platform/media'
 import type { OpDef } from '../../ops'
 
 declare module '../../ops' {
@@ -10,6 +12,10 @@ export default {
   output: 'image',
   needs: 'image',
   async build(op, inputs) {
+    const source = op.image ?? inputs.images[0]
+    const [w, h] = await imageDims(source)
+    const custom = await customGraph('upscale', { image: annotated(source) }, resizeTo(Math.round(w * op.factor), Math.round(h * op.factor)))
+    if (custom) return custom
     const { graph: g, id } = await loadNamed('upscale-ultrasharp-4x.api.json', 'image', 'upscale', 'save')
     g[id.image].inputs.image = annotated(op.image ?? inputs.images[0])
     if (op.factor !== 4) {

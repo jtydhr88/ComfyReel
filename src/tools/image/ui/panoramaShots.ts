@@ -2,7 +2,7 @@ import { groupNodes } from '../../../canvas/commands'
 import { uploadFile } from '../../../platform/comfy/api'
 import { t } from '../../../platform/i18n'
 import { sizeFor } from '../../../canvas/layout'
-import { rightOf } from '../../../canvas/placement'
+import { rightOf, settle } from '../../../canvas/placement'
 import { useReel, type ReelNode } from '../../../canvas/store'
 
 const GAP = 60
@@ -28,5 +28,6 @@ export async function placeShots(source: ReelNode, shots: Blob[], aspect: number
     link(source.id, id)
     return id
   })
-  if (n > 1) groupNodes(ids, t('pv.group', n))
+  const group = n > 1 ? groupNodes(ids, t('pv.group', n)) : null
+  if (group) settle(group)
 }
