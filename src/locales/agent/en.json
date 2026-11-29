@@ -103,7 +103,7 @@
   "agent.tool.WebFetch.run": "Reading web page",
   "agent.tool.WebFetch.done": "Web page read",
   "agent.tool.WebFetch.fail": "Web page reading failed",
-  "bot.setting.bot-web-search": "Let Claude Code use its own web search and web page tools",
+  "bot.setting.bot-web-search": "Let Claude Code and CodeBuddy use their own web search and web page tools",
   "bot.notes": "Working notes",
   "bot.stopped": "Stopped",
   "bot.queueHeld": "Stopped: these messages wait until you send or delete them.",

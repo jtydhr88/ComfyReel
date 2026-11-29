@@ -9,11 +9,12 @@ const RING = 2 * Math.PI * 5.25
 
 const isCompact = (m: BotMessage) => m.blocks[0]?.type === 'compact'
 
-function usedRatio(messages: BotMessage[], size: number): number | null {
+export function usedRatio(messages: BotMessage[], size: number): number | null {
   for (const m of [...messages].reverse()) {
     if (isCompact(m) && m.blocks[0].status === 'done') return 0
     const used = m.usage?.context_tokens
-    if (m.role === 'assistant' && used) return Math.min(1, used / size)
+    const window = m.usage?.context_window || size
+    if (m.role === 'assistant' && used && window) return Math.min(1, used / window)
   }
   return null
 }
@@ -22,7 +23,7 @@ export function ContextMeter() {
   const { messages, chats, chatId, providers } = useBot()
   const chat = chats.find((c) => c.id === chatId)
   const size = providers.find((p) => p.id === chat?.provider)?.context_window ?? 0
-  const ratio = chat && size ? usedRatio(messages, size) : null
+  const ratio = chat ? usedRatio(messages, size) : null
   const last = messages.at(-1)
   const auto = !!chat && !chat.busy && ratio !== null && ratio >= AUTO_COMPACT && !!last && !isCompact(last)
   useEffect(() => { if (auto) void compactChat(chat!.id) }, [auto, chat])

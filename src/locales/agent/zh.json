@@ -103,7 +103,7 @@
   "agent.tool.WebFetch.run": "正在读取网页",
   "agent.tool.WebFetch.done": "已读取网页",
   "agent.tool.WebFetch.fail": "网页读取失败",
-  "bot.setting.bot-web-search": "允许 Claude Code 使用它自带的联网搜索和网页读取工具",
+  "bot.setting.bot-web-search": "允许 Claude Code 和 CodeBuddy 使用自带的联网搜索和网页读取工具",
   "bot.notes": "工作说明",
   "bot.stopped": "已停止",
   "bot.queueHeld": "已停止：这些消息会一直等待，由你发送或删除。",

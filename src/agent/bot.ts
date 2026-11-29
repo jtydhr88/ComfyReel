@@ -44,7 +44,7 @@ export interface BotBlock {
   code?: string
   params?: Record<string, string | number>
 }
-export interface BotMessage { id: string; chat_id: string; role: 'user' | 'assistant'; blocks: BotBlock[]; status: string; created_at: number; usage?: { context_tokens?: number } | null }
+export interface BotMessage { id: string; chat_id: string; role: 'user' | 'assistant'; blocks: BotBlock[]; status: string; created_at: number; usage?: { context_tokens?: number; context_window?: number } | null }
 export interface BotChat {
   id: string
   user: string
