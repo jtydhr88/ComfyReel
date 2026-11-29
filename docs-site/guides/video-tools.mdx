@@ -66,6 +66,9 @@ Select a video node to open its toolbar. Like the image tools, each tool writes 
   </Step>
   <Step title="Edit the reference frame">
     Pick the **Reference frame** with the slider and press **Edit the reference frame**. Qwen Image 2.1 edits that frame (about 20 to 50 seconds) and the panel shows **Before** and **After**, with **Show area** for the part that changed and how much of the frame it covers. **Regenerate** until the frame looks right. Changing the marks, the instruction or the frame asks you to edit the frame again.
+    <Frame>
+      <img src="/images/video-edit-after.webp" alt="The panel after the frame edit: the marked blazer, Before and After frames, the engine choice and Apply to the whole clip" style={{ maxWidth: '420px' }} />
+    </Frame>
   </Step>
   <Step title="Apply to the whole clip">
     Pick the engine and press **Apply to the whole clip**: **Fast** (Wan 2.2 VACE, about 3 minutes) or **High quality** (MiniMax H3, about 8 minutes). Whole-clip edits run on MiniMax H3 and take longer. A clip longer than one run of the model is made in overlapping parts. The result keeps the source sound and, for marked parts and areas, every pixel outside the changed area; people in front of a boxed area stay as they are.
