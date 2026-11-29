@@ -56,7 +56,7 @@ function SplitSlot({ slot, spec, shown }: { slot: string; spec: SplitSpec; shown
     return <Split icon={face.icon} label={face.label} title={face.title} onPrimary={() => { if (!face.disabled) face.act() }} items={items} />
   }
   const primary = spec.primary === undefined ? undefined : shown.find(([e]) => e.order === spec.primary)?.[1].act
-  return <Split icon={spec.icon} label={spec.label && t(spec.label)} title={spec.title && t(spec.title)} onPrimary={primary} items={items} />
+  return <Split icon={spec.icon} label={spec.label && t(spec.label)} title={spec.title && t(spec.title)} onPrimary={primary} items={items} menu={spec.menu} />
 }
 
 export function useBarCtx(node: ReelNode, src: string, show: BarCtx['show'], open: BarCtx['open'], derive: BarCtx['derive']): BarCtx {

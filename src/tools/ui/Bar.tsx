@@ -89,7 +89,7 @@ export function Menu({ items, close }: { items: Item[]; close: () => void }) {
 /** The split menu open on the canvas: opening one closes any other. */
 const useOpenSplit = create<{ id: string | null }>(() => ({ id: null }))
 
-export function Split({ icon, label, title, items, onPrimary }: { icon: ReactNode; label?: string; title?: string; items: Item[]; onPrimary?: () => void }) {
+export function Split({ icon, label, title, items, onPrimary, menu }: { icon: ReactNode; label?: string; title?: string; items: Item[]; onPrimary?: () => void; menu?: boolean }) {
   const id = useId()
   const open = useOpenSplit((s) => s.id === id)
   const ref = useRef<HTMLDivElement>(null)
@@ -113,7 +113,13 @@ export function Split({ icon, label, title, items, onPrimary }: { icon: ReactNod
         className="cr-tb-btn cr-tb-split-main"
         title={title ?? items[0].title}
         aria-label={title}
-        onClick={() => { close(); if (onPrimary || !items[0].disabled) primary() }}
+        aria-haspopup={menu ? 'menu' : undefined}
+        aria-expanded={menu ? open : undefined}
+        onClick={() => {
+          if (menu) return useOpenSplit.setState({ id: open ? null : id })
+          close()
+          if (onPrimary || !items[0].disabled) primary()
+        }}
       >
         {icon}{label && <span>{label}</span>}
       </button>

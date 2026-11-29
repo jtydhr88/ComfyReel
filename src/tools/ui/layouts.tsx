@@ -5,11 +5,11 @@ import { IconCapture, IconInpaint, IconNoSubtitle, IconPortrait, IconReshoot, Ic
 import { IconAudioSplit } from '../video/ui/mediaIcons'
 import type { BarKind } from './tools'
 
-export interface SplitSpec { icon?: ReactNode; label?: string; title?: string; primary?: number; remember?: number }
+export interface SplitSpec { icon?: ReactNode; label?: string; title?: string; primary?: number; remember?: number; menu?: true }
 
 export type Slot = { slot: string; split?: SplitSpec; icons?: true } | 'sep' | 'tall'
 
-const ACTIONS: Slot = { slot: 'actions', split: { icon: <IconAction size={16} />, label: 'actions.toolbar' } }
+const ACTIONS: Slot = { slot: 'actions', split: { icon: <IconAction size={16} />, label: 'actions.toolbar', menu: true } }
 
 export const LAYOUTS: Record<BarKind, Slot[]> = {
   image: [
