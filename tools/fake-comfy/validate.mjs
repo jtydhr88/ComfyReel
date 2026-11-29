@@ -2,7 +2,7 @@ import { isLink } from './infer.mjs'
 
 const ANNOTATED = / \[(input|output|temp)\]$/
 const LENIENT = /COMFY_|^\*$/
-const FILE_INPUTS = { LoadImage: 'image', LoadImageMask: 'image', LoadVideo: 'file', LoadAudio: 'audio', VHS_LoadVideo: 'video' }
+const FILE_INPUTS = { LoadImage: 'image', LoadImageMask: 'image', LoadVideo: 'file', LoadAudio: 'audio' }
 
 const options = (spec) => (Array.isArray(spec?.[0]) ? spec[0] : spec?.[0] === 'COMBO' ? spec[1]?.options : null)
 const typeOf = (spec) => (Array.isArray(spec?.[0]) ? 'COMBO' : spec?.[0])

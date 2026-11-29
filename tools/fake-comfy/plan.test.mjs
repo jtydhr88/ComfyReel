@@ -70,3 +70,22 @@ test('music length comes from the latent seconds; detection boxes come back as t
   }, { info, probes: { 'a.png [input]': { w: 1000, h: 500, n: 1 } } }).plans[0]
   assert.equal(JSON.parse(boxes.text)[0].length, 2)
 })
+
+test('a clip cut by frames and read at 24 fps keeps the asked frames and rate', () => {
+  const clip = 'clip.mp4 [input]'
+  const probes = { [clip]: { w: 840, h: 480, n: 120, fps: 30, seconds: 4, sound: true } }
+  const graph = {
+    v: { class_type: 'LoadVideo', inputs: { file: clip } },
+    vw: { class_type: 'Video Slice', inputs: { video: ['v', 0], start_time: 1, duration: 2, strict_duration: false } },
+    vc: { class_type: 'GetVideoComponents', inputs: { video: ['vw', 0] } },
+    vr: { class_type: 'ComfyReelFrameRate', inputs: { images: ['vc', 0], fps: ['vc', 2], rate: 24 } },
+    o1: { class_type: 'CreateVideo', inputs: { images: ['vr', 0], fps: 24, audio: ['vc', 1] } },
+    o2: { class_type: 'SaveVideo', inputs: { video: ['o1', 0], filename_prefix: 'comfyreel/x', format: 'auto', codec: 'auto' } },
+    t: { class_type: 'VideoTemporalCrop', inputs: { video: ['v', 0], start_frame: 100, length: 30 } },
+    tc: { class_type: 'GetVideoComponents', inputs: { video: ['t', 0] } },
+    tw: { class_type: 'ComfyReelSaveWebm', inputs: { images: ['tc', 0], fps: ['tc', 2], crf: 20, filename_prefix: 'comfyreel/y' } },
+  }
+  const [sliced, cut] = files(graph, probes)
+  assert.deepEqual([sliced.frames, sliced.fps, sliced.sound], [48, 24, true])
+  assert.deepEqual([cut.frames, cut.fps, cut.sound], [20, 30, false])
+})

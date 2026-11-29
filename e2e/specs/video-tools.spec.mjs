@@ -93,7 +93,7 @@ test('depth motion capture at 720p', async ({ reel, page }) => {
   await page.locator('.cr-tp-small').getByRole('button', { name: '720 P' }).click()
   await page.locator('.cr-tp-small .cr-tp-go').click()
   const job = await waitJob(src.token)
-  expect(job.classes).toContain('DepthAnythingV2Preprocessor')
+  expect(job.classes).toContain('DA3Render')
 })
 
 test('subtitle removal, smart and by region', async ({ reel, page }) => {
@@ -102,7 +102,7 @@ test('subtitle removal, smart and by region', async ({ reel, page }) => {
   await stroke(page, page.locator('.cr-mark').first(), [0.2, 0.75], [0.8, 0.9])
   await page.locator('.cr-vt-go').click()
   const job = await waitJob(src.token)
-  expect(job.classes).toContain('VHS_LoadVideo')
+  expect(job.classes).toContain('VideoTemporalCrop')
 })
 
 test('remove an object by clicking it', async ({ reel, page }) => {

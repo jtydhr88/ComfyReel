@@ -18,7 +18,7 @@ test('video element swap: motion from the clip, look from an uploaded picture', 
   await panel.locator('.cr-tp-go').click()
   const job = await waitJob(reel.tag)
   expect(job.classes).toContain('WanVaceToVideo')
-  expect(job.classes.some((c) => c === 'DepthAnythingV2Preprocessor' || c === 'DWPreprocessor')).toBe(true)
+  expect(job.classes.some((c) => c === 'DA3Render' || c === 'SDPoseDrawKeypoints')).toBe(true)
 })
 
 test('replace a subject with a picture', async ({ reel, page }) => {

@@ -73,12 +73,11 @@ export function planOutputs(graph, { info = {}, probes = {} } = {}) {
         plans.push({ id, key: 'images', animated: true, files: [videoFile(d, node, label)] })
         break
       }
-      case 'VHS_VideoCombine': {
+      case 'ComfyReelSaveWebm': {
         const d = { ...(infer.media(inputs.images) ?? {}) }
-        d.fps = infer.value(inputs.frame_rate) ?? d.fps
+        d.fps = infer.value(inputs.fps) ?? d.fps
         d.sound = isLink(inputs.audio)
-        const save = infer.value(inputs.save_output) !== false
-        plans.push({ id, key: 'gifs', files: [{ ...videoFile(d, node, label), type: save ? 'output' : 'temp', format: 'video/h264-mp4' }] })
+        plans.push({ id, key: 'images', animated: true, files: [videoFile(d, node, label)] })
         break
       }
       case 'SaveAudio':

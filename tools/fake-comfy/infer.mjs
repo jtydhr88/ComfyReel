@@ -9,8 +9,8 @@ const MEDIA_INPUTS = [
 ]
 const SPEECH = new Set(['KokoroGenerator', 'FL_CosyVoice3_ZeroShot', 'FL_CosyVoice3_Instruct2', 'easy indexTTSGenerateSimple', 'VoxCPM_TTS'])
 const MASKS = new Set(['SAM3_Detect', 'RemoveBackground', 'SAM3_TrackToMask', 'ImageToMask', 'LoadImageMask', 'GrowMask', 'InvertMask', 'MaskComposite', 'BatchMasksNode'])
-const DEPTH = new Set(['DepthAnythingV2Preprocessor'])
-const POSE = new Set(['DWPreprocessor'])
+const DEPTH = new Set(['DA3Render'])
+const POSE = new Set(['SDPoseDrawKeypoints'])
 
 export function annotatedFiles(graph) {
   const found = new Set()
@@ -77,17 +77,7 @@ export function createInfer(graph, { info = {}, probes = {} } = {}) {
         const d = media(inputs.image)
         return [d?.w, d?.h, d?.n][slot]
       }
-      case 'GetImageSizeAndCount': {
-        const d = media(inputs.image)
-        return [undefined, d?.w, d?.h, d?.n][slot]
-      }
-      case 'VHS_GetImageCount':
-        return media(inputs.images)?.n
-      case 'VHS_VideoInfoLoaded': {
-        const d = media(inputs.video_info)
-        return d && [d.fps, d.n, d.seconds, d.w, d.h][slot]
-      }
-      case 'VHS_LoadVideo':
+      case 'ComfyReelFrameRate':
         return slot === 1 ? media([id, 0])?.n : undefined
       case 'GetVideoComponents':
         return slot === 2 ? media(inputs.video)?.fps : undefined
@@ -156,22 +146,26 @@ export function createInfer(graph, { info = {}, probes = {} } = {}) {
       case 'LoadVideo':
         d = probeOf(inputs.file) ?? { w: 640, h: 360, n: 120, fps: 24, seconds: 5, sound: true }
         break
-      case 'VHS_LoadVideo': {
-        d = probeOf(inputs.video) ?? { w: 640, h: 360, n: 120, fps: 24, seconds: 5, sound: true }
-        const rate = num(inputs.force_rate)
-        if (rate) { d.n = Math.round(d.seconds * rate); d.fps = rate }
-        const skip = num(inputs.skip_first_frames) ?? 0
-        const every = num(inputs.select_every_nth) || 1
-        d.n = Math.ceil(Math.max(0, d.n - skip) / every)
-        const cap = num(inputs.frame_load_cap)
-        if (cap) d.n = Math.min(d.n, cap)
-        const cw = num(inputs.custom_width)
-        const ch = num(inputs.custom_height)
-        if (cw && ch) { d.w = cw; d.h = ch }
-        else if (cw) { d.h = Math.round(d.h * cw / d.w); d.w = cw }
-        else if (ch) { d.w = Math.round(d.w * ch / d.h); d.h = ch }
+      case 'VideoTemporalCrop': {
+        d = base(node) ?? {}
+        const start = Math.min(num(inputs.start_frame) ?? 0, Math.max(0, (d.n ?? 1) - 1))
+        d.n = Math.min(num(inputs.length) ?? 1, (d.n ?? 1) - start)
         d.seconds = d.n / (d.fps || 24)
-        break
+        return narrow(d, type)
+      }
+      case 'Video Slice': {
+        d = base(node) ?? {}
+        const fps = d.fps || 24
+        const left = Math.max(0, (d.seconds ?? (d.n ?? 0) / fps) - (num(inputs.start_time) ?? 0))
+        d.seconds = num(inputs.duration) ? Math.min(num(inputs.duration), left) : left
+        d.n = Math.max(1, Math.round(d.seconds * fps))
+        return narrow(d, type)
+      }
+      case 'ComfyReelFrameRate': {
+        d = media(inputs.images) ?? {}
+        const [fps, rate] = [num(inputs.fps) || 24, num(inputs.rate) || 24]
+        d = { ...d, n: Math.max(1, Math.ceil(((d.n ?? 1) * rate) / fps - 1e-6)), fps: rate }
+        return narrow(d, type)
       }
       case 'LoadAudio':
         d = probeOf(inputs.audio) ?? { seconds: 5 }

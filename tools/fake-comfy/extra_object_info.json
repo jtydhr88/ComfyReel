@@ -120,5 +120,64 @@
     "python_module": "custom_nodes.ComfyReel",
     "category": "ComfyReel",
     "output_node": true
+  },
+  "ComfyReelFrameRate": {
+    "input": {
+      "required": {
+        "images": ["IMAGE"],
+        "fps": ["FLOAT", { "default": 24, "min": 0.01, "max": 1000, "step": 0.01, "tooltip": "Frame rate of the frames given." }],
+        "rate": ["FLOAT", { "default": 24, "min": 0.01, "max": 1000, "step": 0.01, "tooltip": "Frame rate to read them at." }]
+      }
+    },
+    "input_order": { "required": ["images", "fps", "rate"] },
+    "output": ["IMAGE", "INT"],
+    "output_is_list": [false, false],
+    "output_name": ["images", "count"],
+    "name": "ComfyReelFrameRate",
+    "display_name": "ComfyReel Frame Rate",
+    "description": "",
+    "python_module": "custom_nodes.ComfyReel",
+    "category": "ComfyReel",
+    "output_node": false
+  },
+  "ComfyReelReverseFrames": {
+    "input": {
+      "required": {
+        "images": ["IMAGE"]
+      }
+    },
+    "input_order": { "required": ["images"] },
+    "output": ["IMAGE"],
+    "output_is_list": [false],
+    "output_name": ["IMAGE"],
+    "name": "ComfyReelReverseFrames",
+    "display_name": "ComfyReel Reverse Frames",
+    "description": "",
+    "python_module": "custom_nodes.ComfyReel",
+    "category": "ComfyReel",
+    "output_node": false
+  },
+  "ComfyReelSaveWebm": {
+    "input": {
+      "required": {
+        "images": ["IMAGE", { "tooltip": "RGBA frames keep their alpha as transparency." }],
+        "fps": ["FLOAT", { "default": 24, "min": 0.01, "max": 1000, "step": 0.01 }],
+        "crf": ["INT", { "default": 20, "min": 0, "max": 63 }],
+        "filename_prefix": ["STRING", { "default": "comfyreel/video" }]
+      },
+      "optional": {
+        "audio": ["AUDIO"]
+      }
+    },
+    "input_order": { "required": ["images", "fps", "crf", "filename_prefix"], "optional": ["audio"] },
+    "output": [],
+    "output_is_list": [],
+    "output_name": [],
+    "name": "ComfyReelSaveWebm",
+    "display_name": "ComfyReel Save WEBM",
+    "description": "",
+    "python_module": "custom_nodes.ComfyReel",
+    "category": "ComfyReel",
+    "output_node": true
   }
 }

@@ -11,7 +11,7 @@ test('mockup: find the surface, place a design from the canvas and blend it', as
   await reel.menu(T('mockup.title'))
   const panel = page.locator('.cr-tp-mockup')
   const surface = await waitJob(photo.token)
-  expect(surface.classes).toEqual(expect.arrayContaining(['DepthAnythingV2Preprocessor', 'RemoveBackground']))
+  expect(surface.classes).toEqual(expect.arrayContaining(['DA3Render', 'RemoveBackground']))
   await expect(panel.locator('.cr-mockup-wait')).toHaveCount(0, { timeout: 30000 })
   await panel.locator('.cr-mockup-grid button:not(.cr-mockup-add)').first().click()
   await panel.locator('.cr-tp-slider input').first().fill('60')
