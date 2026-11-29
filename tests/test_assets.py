@@ -5,14 +5,23 @@ from pathlib import Path
 from ComfyReel.api import assets
 
 
-async def test_serves_files_inside_the_asset_folder(bot_client, tmp_path, monkeypatch):
+async def test_serves_the_encrypted_files_inside_the_asset_folder(bot_client, tmp_path, monkeypatch):
     (tmp_path / "models").mkdir()
-    (tmp_path / "models" / "a.glb").write_bytes(b"glTF")
-    (tmp_path / "manifest.json").write_text("{}")
+    (tmp_path / "models" / "a.glb").write_bytes(b"CTV1glb")
+    (tmp_path / "manifest.json").write_bytes(b"CTV1json")
     monkeypatch.setattr(assets, "SCENE3D", tmp_path.resolve())
     res = await bot_client.get("/comfyreel/scene3d/models/a.glb")
-    assert res.status == 200 and res.headers["Content-Type"] == "model/gltf-binary" and await res.read() == b"glTF"
-    assert (await bot_client.get("/comfyreel/scene3d/manifest.json")).status == 200
+    assert res.status == 200 and res.headers["Content-Type"] == "application/octet-stream" and await res.read() == b"CTV1glb"
+    assert res.headers["Cache-Control"] == "max-age=86400"
+    assert await (await bot_client.get("/comfyreel/scene3d/manifest.json")).read() == b"CTV1json"
+
+
+def test_the_bundled_3d_assets_are_encrypted():
+    files = [p for p in assets.SCENE3D.rglob("*") if p.is_file()]
+    assert (assets.SCENE3D / "manifest.json") in files and len(files) > 10
+    for path in files:
+        head = path.read_bytes()[:4]
+        assert head == b"CTV1", path
 
 
 async def test_rejects_missing_foreign_and_escaping_paths(bot_client, tmp_path, monkeypatch):

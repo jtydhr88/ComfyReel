@@ -2,7 +2,7 @@ node_modules/
 __pycache__/
 *.pyc
 .worktrees/
-assets/scene3d/
+assets_src/
 assets/fonts/
 coverage/
 e2e/.out/

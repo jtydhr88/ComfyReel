@@ -103,7 +103,7 @@
   "d3.directorView": "导演视角",
   "d3.cameraView": "机位视角",
   "d3.resetView": "重置视角",
-  "d3.assetsMissing": "未找到角色模型资源，当前使用简易人偶。请运行 node scripts/fetch-scene3d.mjs 拷贝 assets/scene3d 后刷新。",
+  "d3.assetsMissing": "角色模型加载失败，当前显示简易人偶。请重新安装或更新 ComfyReel 以恢复内置 3D 角色，然后刷新页面。",
   "d3.mode.translate": "移动",
   "d3.mode.rotate": "旋转",
   "d3.mode.scale": "缩放",

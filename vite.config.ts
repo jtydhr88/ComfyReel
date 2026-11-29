@@ -6,7 +6,7 @@ import { defineConfig } from 'vitest/config'
 
 const COMFY = process.env.COMFY_URL ?? 'http://127.0.0.1:8188'
 const ASSETS: Record<string, Record<string, string>> = {
-  scene3d: { '.glb': 'model/gltf-binary', '.json': 'application/json' },
+  scene3d: { '.glb': 'application/octet-stream', '.json': 'application/octet-stream' },
   fonts: { '.ttf': 'font/ttf', '.otf': 'font/otf', '.woff2': 'font/woff2', '.json': 'application/json' },
 }
 

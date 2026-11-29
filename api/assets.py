@@ -9,7 +9,7 @@ from ._common import routes
 
 ASSETS = Path(__file__).parent.parent / "assets"
 SCENE3D = (ASSETS / "scene3d").resolve()
-SCENE3D_TYPES = {".glb": "model/gltf-binary", ".json": "application/json"}
+SCENE3D_TYPES = {".glb": "application/octet-stream", ".json": "application/octet-stream"}
 CHARACTERS = (ASSETS / "characters").resolve()
 VOICES = (ASSETS / "voices").resolve()
 VOICE_TYPES = {".mp3": "audio/mpeg"}

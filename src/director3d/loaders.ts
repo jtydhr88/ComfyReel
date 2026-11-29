@@ -1,17 +1,26 @@
 import * as THREE from 'three'
 import { ColladaLoader } from 'three/examples/jsm/loaders/ColladaLoader.js'
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
+
+import { decryptAsset } from '../platform/assetCipher'
 
 const cache = new Map<string, Promise<THREE.Object3D>>()
 
 export const formatOf = (name: string) => name.split('?')[0].split('.').pop()?.toLowerCase() ?? ''
 
+/** Fetches a glTF file, decrypts it when it is one of the bundled assets, then parses it. */
+export async function loadGltf(url: string): Promise<GLTF> {
+  const res = await fetch(url)
+  if (!res.ok) throw new Error(`${url}: ${res.status}`)
+  return new GLTFLoader().parseAsync(await decryptAsset(await res.arrayBuffer()), THREE.LoaderUtils.extractUrlBase(url))
+}
+
 async function parse(url: string, format: string): Promise<THREE.Object3D> {
-  if (format === 'glb' || format === 'gltf') return (await new GLTFLoader().loadAsync(url)).scene
+  if (format === 'glb' || format === 'gltf') return (await loadGltf(url)).scene
   if (format === 'fbx') return new FBXLoader().loadAsync(url)
   if (format === 'obj') return new OBJLoader().loadAsync(url)
   if (format === 'dae') return (await new ColladaLoader().loadAsync(url))!.scene

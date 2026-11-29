@@ -1,6 +1,6 @@
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
+import { loadGltf } from './loaders'
 import type { Composition, LibraryMotion, MotionClip } from './model'
 import type { SampledCharacter } from './timeline'
 
@@ -16,7 +16,7 @@ function rotationsOnly(clip: THREE.AnimationClip): THREE.AnimationClip {
 }
 
 function loadLibrary(): Promise<Map<string, THREE.AnimationClip>> {
-  library ??= Promise.all(LIBRARIES.map((url) => new GLTFLoader().loadAsync(url))).then((files) => {
+  library ??= Promise.all(LIBRARIES.map((url) => loadGltf(url))).then((files) => {
     const wanted = new Set(Object.values(MOTION_CLIPS))
     return new Map(files.flatMap((f) => f.animations).filter((c) => wanted.has(c.name)).map((c) => [c.name, rotationsOnly(c)]))
   })
@@ -26,7 +26,7 @@ function loadLibrary(): Promise<Map<string, THREE.AnimationClip>> {
 
 function loadTake(url: string): Promise<THREE.AnimationClip | null> {
   let take = takes.get(url)
-  if (!take) takes.set(url, (take = new GLTFLoader().loadAsync(url).then((f) => f.animations[0] ?? null, () => null)))
+  if (!take) takes.set(url, (take = loadGltf(url).then((f) => f.animations[0] ?? null, () => null)))
   return take
 }
 
