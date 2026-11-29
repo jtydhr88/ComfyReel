@@ -13,8 +13,8 @@ Every action on the canvas runs one of the API workflows in `workflows/` (or a s
 | Fast text-to-image | Z-Image Turbo | Text to image |
 | Video, extend, reshoot, long video, keyframes, final takes | MiniMax H3 (image-to-video and reference models) | Text to video, Image to video / first and last frame, Reference to video |
 | Video edit (Modify subject) | MiniMax H3 reference models, Wan 2.2 Fun VACE, SAM 3.1 | Apply an edited frame to the clip (`applyEdit`); the frame edit follows Image to image / edit |
-| Replace subject, video restyle | Wan 2.2 Fun VACE, SAM 3.1, ComfyUI-VideoHelperSuite | — |
-| Remove object, remove subtitles | LTX 2.3 (+ SAM 3.1 for objects), ComfyUI-LTXVideo, ComfyUI-KJNodes | Remove object from video, Remove subtitles |
+| Replace subject, video restyle | Wan 2.2 Fun VACE, SAM 3.1 | — |
+| Remove object, remove subtitles | LTX 2.3 (+ SAM 3.1 for objects), ComfyUI-LTXVideo | Remove object from video, Remove subtitles |
 | Upscale (image and video) | 4x-UltraSharp | Upscale, Video upscale |
 | Remove background, matting | BiRefNet (+ SAM 3.1 for named or clicked subjects) | Remove background |
 | Erase, move object | LaMa + comfyui-inpaint-nodes | Erase |
@@ -52,7 +52,7 @@ Folders below are relative to `ComfyUI/models/`. Files may also sit in a subfold
 | Remove background, smart matting, mockup, character studio cutout | `birefnet.safetensors` | `background_removal` |
 | Erase, move object | `big-lama.pt`, needs [comfyui-inpaint-nodes](https://github.com/Acly/comfyui-inpaint-nodes). Erase with **Qwen Image 2.1** fills the area with LaMa first, then refines it with Qwen Image 2.1; with **LaMa** a single result is LaMa only | `inpaint` |
 | Edit element, face pick for mood, matting and subject marks by text or click, the character studio avatar | `sam3.1_multiplex_fp16.safetensors` | `checkpoints` |
-| Mockup depth, character studio marks preview | `depth_anything_v2_vitl.pth` (with `birefnet.safetensors` for the mask) through [jtydhr88/comfyui_controlnet_aux](https://github.com/jtydhr88/comfyui_controlnet_aux) (downloaded on first use) | |
+| Mockup depth, character studio marks preview | Depth Anything 3: `depth_anything_3_mono_large.safetensors` (with `birefnet.safetensors` for the mask) | `geometry_estimation` |
 | Style library with a custom LoRA | any LoRA you pick for the style | `loras` |
 
 ## Video
@@ -70,12 +70,12 @@ Folders below are relative to `ComfyUI/models/`. Files may also sit in a subfold
 
 | Feature | Files and nodes |
 |---|---|
-| Motion capture (depth or body pose control video) | `minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors` (`model_patches`); [jtydhr88/comfyui_controlnet_aux](https://github.com/jtydhr88/comfyui_controlnet_aux) Depth Anything V2 or DWPose (`yolox_l.onnx`, `dw-ll_ucoco_384_bs5.torchscript.pt`, downloaded on first use); [ComfyUI-VideoHelperSuite](https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite) |
+| Motion capture (depth or body pose control video) | `minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors` (`model_patches`); depth with Depth Anything 3: [`depth_anything_3_mono_large.safetensors`](https://huggingface.co/Comfy-Org/Depth-Anything-3/resolve/main/geometry_estimation/depth_anything_3_mono_large.safetensors) (`geometry_estimation`); body pose with SDPose: [`sdpose_wholebody_fp16.safetensors`](https://huggingface.co/Comfy-Org/SDPose/resolve/main/checkpoints/sdpose_wholebody_fp16.safetensors) (`checkpoints`) and `rt_detr_v4-x-hgnet_fp32.safetensors` (`diffusion_models`, the person detector from 3D Director below) |
 | Video edit (Modify subject), **High quality** engine and whole-clip edits | the reference mode models above and SAM 3 above; the reference frame is edited with Qwen Image 2.1 |
-| Video edit (Modify subject), **Fast** engine; replace subject; video restyle | Wan 2.2 Fun VACE: `wan2.2_fun_vace_high_noise_14B_fp8_scaled.safetensors` and `wan2.2_fun_vace_low_noise_14B_fp8_scaled.safetensors` (`diffusion_models`), `wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors` and `wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise.safetensors` (`loras`), `umt5_xxl_fp8_e4m3fn_scaled.safetensors` (`text_encoders`), `wan_2.1_vae.safetensors` (`vae`), plus SAM 3 above and ComfyUI-VideoHelperSuite |
-| Remove subtitles | LTX 2.3: `ltx-2.3-22b-dev-fp8.safetensors` (`checkpoints`), `gemma_3_12B_it_fp4_mixed.safetensors` (`text_encoders`), `ltx-2.3-spatial-upscaler-x2-1.1.safetensors` (`latent_upscale_models`), `ltx2.3-ic-subtitles-remove-general.safetensors` (`loras`); [jtydhr88/ComfyUI-LTXVideo](https://github.com/jtydhr88/ComfyUI-LTXVideo) and [jtydhr88/ComfyUI-KJNodes](https://github.com/jtydhr88/ComfyUI-KJNodes) |
-| Remove a subject or object (video toolbar and ComfyReel Agent) | SAM 3 above to track only the named target, the LTX 2.3 checkpoint and text encoder above, `ltx-2.3-22b-distilled-lora-384-1.1.safetensors` and `ltx23-obscura_remova.safetensors` (`loras`); ComfyUI-LTXVideo and ComfyUI-VideoHelperSuite |
-| Smart matting (transparent WEBM by default) | `birefnet.safetensors`, or SAM 3 for text and click targets; ComfyUI-VideoHelperSuite |
+| Video edit (Modify subject), **Fast** engine; replace subject; video restyle | Wan 2.2 Fun VACE: `wan2.2_fun_vace_high_noise_14B_fp8_scaled.safetensors` and `wan2.2_fun_vace_low_noise_14B_fp8_scaled.safetensors` (`diffusion_models`), `wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors` and `wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise.safetensors` (`loras`), `umt5_xxl_fp8_e4m3fn_scaled.safetensors` (`text_encoders`), `wan_2.1_vae.safetensors` (`vae`), plus SAM 3 above |
+| Remove subtitles | LTX 2.3: `ltx-2.3-22b-dev-fp8.safetensors` (`checkpoints`), `gemma_3_12B_it_fp4_mixed.safetensors` (`text_encoders`), `ltx-2.3-spatial-upscaler-x2-1.1.safetensors` (`latent_upscale_models`), `ltx2.3-ic-subtitles-remove-general.safetensors` (`loras`); [jtydhr88/ComfyUI-LTXVideo](https://github.com/jtydhr88/ComfyUI-LTXVideo) |
+| Remove a subject or object (video toolbar and ComfyReel Agent) | SAM 3 above to track only the named target, the LTX 2.3 checkpoint and text encoder above, `ltx-2.3-22b-distilled-lora-384-1.1.safetensors` and `ltx23-obscura_remova.safetensors` (`loras`); ComfyUI-LTXVideo |
+| Smart matting (transparent WEBM by default) | `birefnet.safetensors`, or SAM 3 for text and click targets |
 | Trim, crop frame, extract audio, capture frames, smart edit export | core nodes only (export uses the **ComfyReel Timeline Render** node that ships with ComfyReel) |
 
 ## Audio
@@ -95,14 +95,10 @@ Folders below are relative to `ComfyUI/models/`. Files may also sit in a subfold
 | Noise removal on recorded samples | MossFormer2 SE 48K | [`last_best_checkpoint.pt`](https://huggingface.co/alibabasglab/MossFormer2_SE_48K/resolve/main/last_best_checkpoint.pt) saved as `MossFormer2_SE_48K.pt` (`speech_enhance`); runs in the **ComfyReel Speech Denoise** node that ships with ComfyReel |
 | Extract or remove a sound effect by description | SAM-Audio | [ComfyUI-SAM-Audio](https://github.com/ethanfel/ComfyUI-SAM-Audio) with `facebook/sam-audio-base` |
 
-A node pack you already have keeps working with ComfyReel as it is. When you install one for ComfyReel, install it from the link in the tables: clone that address into `ComfyUI/custom_nodes`, or paste it into ComfyUI Manager's **Install via Git URL**. Six of the links are jtydhr88 forks, which keep the Python packages ComfyUI and the other packs use; searching the pack by name in ComfyUI Manager installs the original, which changes them:
+A node pack you already have keeps working with ComfyReel as it is. When you install one for ComfyReel, install it from the link in the tables: clone that address into `ComfyUI/custom_nodes`, or paste it into ComfyUI Manager's **Install via Git URL**. Four of the links are jtydhr88 forks, which keep the Python packages ComfyUI and the other packs use; searching the pack by name in ComfyUI Manager installs the original, which changes them:
 
-- **comfyui_controlnet_aux**: the original pulls a second cv2 distribution through mediapipe, and its nodes pip install mediapipe and the latest protobuf while a workflow runs.
-- **ComfyUI-KJNodes**: the original installs opencv-python-headless over the opencv-python the other packs use.
 - **ComfyUI-LTXVideo**, **ComfyUI-VoxCPM**, **ComfyUI_FL-CosyVoice3**: the originals install diffusers, which downgrades huggingface-hub from 2.x to 1.x. LTXVideo and VoxCPM never use it; the CosyVoice fork needs it only for CosyVoice2 and CosyVoice-300M, so install diffusers yourself if you pick those models.
 - **ComfyUI-Easy-IndexTTS2**: the fork runs on transformers 5 and drops `descript-audiotools`, which the original installs and which downgrades protobuf to 3.19.
-
-comfyui_controlnet_aux still installs onnxruntime-gpu next to the onnxruntime that Kokoro and CosyVoice 3 need; ComfyUI itself does not use onnxruntime.
 
 ## 3D Director
 
