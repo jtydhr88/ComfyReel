@@ -7,18 +7,86 @@ description: "把任意 ComfyUI 工作流做成你自己的动作，有自己的
 
 自定义动作和[自定义工作流](/zh/guides/custom-workflows)是两回事：自定义工作流是给内置功能换一份背后的工作流，自定义动作是新增一个你自己的功能。
 
+## 动手做一个：工具栏里的胶片质感
+
+这个例子把 [Spektrafilm](https://github.com/jtydhr88/ComfyUI-Spektrafilm) 节点包的胶片模拟做成图片节点工具栏里的一个动作：挑好胶卷和相纸，图片就变成胶片冲印的效果。先在 ComfyUI 里装好这个节点包。
+
+### 1. 在 ComfyUI 里导出工作流
+
+在 ComfyUI 里打开节点包自带的 `example_workflows/photo_film_look.json`（**文件 → 打开**）。这个工作流读一张图，做胶片模拟，再用一个预览节点显示冲印结果。在 ComfyUI 菜单里选 **文件 → 导出 (API)**，把文件存下来。
+
+<Frame>
+  <img src="/images/custom-actions-export-api-zh.webp" alt="ComfyUI 里的胶片质感工作流，菜单停在 文件 → 导出 (API)" />
+</Frame>
+
+### 2. 新建动作
+
+在 ComfyReel 左上角的 logo 菜单里选 **自定义动作…**，点 **新建动作**，选刚导出的文件。加载图像已经被勾成必填输入，预览节点也已经勾成输出。
+
+1. 名字填 **胶片质感**，再用一句话写写它是干什么的。
+2. 把图片输入改名为 **照片**。
+3. 在 **Spektrafilm Film Simulation** 下面勾上 `film_stock`、`print_paper` 和 `exposure_compensation_ev`，分别改名为 **胶卷**、**相纸**、**曝光**。
+
+<Frame>
+  <img src="/images/custom-actions-inputs-zh.webp" alt="动作对话框：名字、说明、勾了必填的照片输入和三个参数" style={{ maxWidth: '760px' }} />
+</Frame>
+
+4. 往下翻，把输出改名为 **冲印成片**，点 **保存**。
+
+<Frame>
+  <img src="/images/custom-actions-outputs-zh.webp" alt="勾好的胶片参数，以及改名为冲印成片的 Spektrafilm Preview 输出" style={{ maxWidth: '760px' }} />
+</Frame>
+
+### 3. 在工具栏里运行
+
+这个动作只有一张必填图片，所以它出现在图片节点的工具栏里。选中一个图片节点，点 **动作** 旁边的小箭头，选 **胶片质感**。
+
+<Frame>
+  <img src="/images/custom-actions-toolbar-zh.webp" alt="选中图片节点后的工具栏，动作菜单在右侧" />
+</Frame>
+
+会从这张图连出一个新节点，同时打开参数。选好胶卷和相纸，调一下曝光，点生成按钮。
+
+<Frame>
+  <img src="/images/custom-actions-run-zh.webp" alt="从照片连出的胶片质感节点，参数是 kodak_vision3_250d、kodak_2383、曝光 0.5" />
+</Frame>
+
+冲印好的图片出现在新节点里。
+
+<Frame>
+  <img src="/images/custom-actions-result-zh.webp" alt="原照片和带胶片效果的胶片质感节点" />
+</Frame>
+
+## 动手做一个：两张图的自定义节点
+
+有两张必填图片的动作会变成一个**自定义节点**，图片从连线进来。这个例子用 [LayerStyle](https://github.com/chflame163/ComfyUI_LayerStyle) 的图像混合节点，把一张漏光图叠到照片上。两张图用同样的尺寸，这里都是 768 × 512。
+
+1. 在 ComfyUI 里打开 LayerStyle 节点包里的 `workflow/image_blend_example.json`。里面有三组混合，只留一个 **图层工具：图像混合**、连着它的两个加载图像和它的保存图像，其余删掉。把 `blend_mode` 设成 `screen`、`opacity` 设成 100：工作流里的值就是动作的默认值。用 **文件 → 导出 (API)** 导出。
+2. 在 ComfyReel 里用这个文件 **新建动作**。两个加载图像都勾成了必填输入，保存图像勾成了输出。再勾上 `blend_mode` 和 `opacity`，输入分别叫 **底图**、**叠加层**、**混合模式**、**不透明度**，输出叫 **叠加结果**，动作名字填 **叠加光效**，保存。
+
+<Frame>
+  <img src="/images/custom-actions-blend-action-zh.webp" alt="叠加光效的动作对话框：两张必填图片、两个参数和保存图像输出" style={{ maxWidth: '760px' }} />
+</Frame>
+
+3. 双击画布，打开 **自定义动作**，选 **叠加光效**。画布上出现一个自定义节点，上面是参数和还缺的输入。
+4. 把照片和漏光图都连到它上面。上面那张填 **底图**，下面那张填 **叠加层**，节点上会写出哪张图进了哪个输入。点 **运行**。
+
+<Frame>
+  <img src="/images/custom-actions-blend-node-zh.webp" alt="照片和漏光图连到叠加光效节点，节点里是叠好的图" />
+</Frame>
+
 ## 做一个动作
 
-1. 在 ComfyUI 里打开工作流，点 **工作流 → 导出 (API)**。
+1. 在 ComfyUI 里打开工作流，点 **文件 → 导出 (API)**。
 2. 在 ComfyReel 左上角的 logo 菜单里选 **自定义动作…**，点 **新建动作**，选刚导出的文件。
 3. 给动作起个名字，愿意的话再用一句话写写它是干什么的。
 4. 勾选要在画布上露出来的东西：
-   - **输入**按节点列出工作流里的所有控件。勾 Load Image、Load Video、Load Audio 的控件，它就成了一个由连进来的节点填的输入；勾文字控件，就能在画布上直接填；勾数字、开关或下拉控件，它就成了一个参数。
-   - **输出**列出所有输出节点（Save Image、Save Video、Save Audio 之类）。勾上你要拿回结果的那几个，第一个就是动作的结果。每种输出只能有一个；图片输出旁边的图层按钮表示整批都要。
+   - **输入**按节点列出工作流里的所有控件。勾 Load Image、Load Video、Load Audio 的控件，它就成了一个由连进来的节点填的输入；勾文字控件，就能在画布上直接填；勾数字、开关或下拉控件，它就成了一个参数。节点某个选项底下的参数也会列出来，比如 **Resize Image/Mask** 选了“scale by multiplier”，倍数就列成 `resize_type.multiplier`，照样能勾。
+   - **输出**列出所有输出节点。哪种输出节点都行：Save Image 这类保存节点、Preview Image，还有各个节点包自己的预览或输出节点。勾上你要拿回结果的那几个，第一个就是动作的结果。每种输出只能有一个；图片输出旁边的图层按钮表示整批都要。
 5. 给输入和输出改个好懂的名字，用箭头调顺序，再设几个开关：媒体输入少了就跑不了的，打开**必填**；图片是遮罩的，打开**遮罩**；要接节点提示词框的文字，打开**主提示词**；种子之类的打开**每次随机**。
 6. 点**保存**。让工作流跑不起来的问题会列在保存按钮上面。
 
-工作流里节点标题带的标记如果和自定义工作流一样（`@image`、`@image2`、`@mask`、`@video`、`@audio`、`@prompt`、`@save` 等），导入时会自动帮你勾好。
+导入文件时，ComfyReel 会把加载素材的节点（Load Image、Load Video、Load Audio）勾成必填输入；工作流只有一个输出节点的话，这个输出也一并勾好。节点标题里带了和自定义工作流一样的标记（`@image`、`@image2`、`@mask`、`@video`、`@audio`、`@prompt`、`@save` 等）的，就按标记来勾。
 
 没勾的种子每次运行都会换一个新值，所以不会直接拿缓存的结果。
 
@@ -42,6 +110,8 @@ ComfyReel 按动作的必填媒体输入来摆放它：
 - **结果可以接着往下传。** 第一个输出是图片的自定义节点，连到别的节点时就当图片节点用；视频、音频、文字也是一样。
 - **多个输出。** 有好几个输出的动作，其余输出显示在结果下面。点旁边的 **+** 可以把它单独放成一个节点。
 - **换动作**（箭头按钮）可以给这个节点换一个动作。动作被删掉后，用过它的节点里的结果都还在，节点会请你换一个动作。
+
+结果和其他生成结果一样留在画布上，来自预览节点的也一样。
 
 ## 管理动作
 

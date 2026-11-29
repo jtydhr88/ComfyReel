@@ -7,18 +7,86 @@ A custom action wraps one of your ComfyUI workflows with a name, the inputs it t
 
 Custom actions sit next to [custom workflows](/guides/custom-workflows): a custom workflow takes the place of the workflow behind a built-in feature, a custom action is a new feature of its own.
 
+## Example: a film look in the toolbar
+
+This example turns the film simulation of the [Spektrafilm](https://github.com/jtydhr88/ComfyUI-Spektrafilm) node pack into a toolbar action for picture nodes: pick a film stock and a print paper, and the picture comes back as a film print. Install the node pack in ComfyUI first.
+
+### 1. Export the workflow from ComfyUI
+
+Open `example_workflows/photo_film_look.json` from the node pack in ComfyUI (**File → Open**). It loads a picture, simulates the film and shows the print in a preview node. Choose **File → Export (API)** in the ComfyUI menu and save the file.
+
+<Frame>
+  <img src="/images/custom-actions-export-api.webp" alt="The film look workflow in ComfyUI with the menu open at File, Export (API)" />
+</Frame>
+
+### 2. Create the action
+
+In ComfyReel open the logo menu at the top left, pick **Custom actions…**, then **New action**, and choose the exported file. The Load Image is already ticked as a required input and the preview node as the output.
+
+1. Name it **Film look** and describe it in one sentence.
+2. Rename the image input to **Photo**.
+3. Under **Spektrafilm Film Simulation**, tick `film_stock`, `print_paper` and `exposure_compensation_ev`, and rename them to **Film stock**, **Print paper** and **Exposure**.
+
+<Frame>
+  <img src="/images/custom-actions-inputs.webp" alt="Action dialog: name, description, the Photo input marked Required and the three settings" style={{ maxWidth: '760px' }} />
+</Frame>
+
+4. Scroll down, name the output **Film print** and click **Save**.
+
+<Frame>
+  <img src="/images/custom-actions-outputs.webp" alt="The ticked film settings and the Spektrafilm Preview output named Film print" style={{ maxWidth: '760px' }} />
+</Frame>
+
+### 3. Run it from the toolbar
+
+The action has one required picture, so it goes to the toolbar of picture nodes. Select a picture node, open the arrow next to **Actions** and pick **Film look**.
+
+<Frame>
+  <img src="/images/custom-actions-toolbar.webp" alt="Toolbar of the selected picture node with the Actions menu" />
+</Frame>
+
+A new node linked from the picture opens with the settings. Pick a film stock and a print paper, set the exposure and press the generate button.
+
+<Frame>
+  <img src="/images/custom-actions-run.webp" alt="The new Film look node linked from the photo, with kodak_vision3_250d, kodak_2383 and exposure 0.5" />
+</Frame>
+
+The film print fills the new node.
+
+<Frame>
+  <img src="/images/custom-actions-result.webp" alt="The photo and the Film look node with the film print" />
+</Frame>
+
+## Example: two pictures in a Custom node
+
+An action with two required pictures becomes a **Custom** node that takes its pictures from connections. This example uses the Image Blend node of [LayerStyle](https://github.com/chflame163/ComfyUI_LayerStyle) to lay a light leak over a photo. The two pictures need the same size; here both are 768 × 512.
+
+1. Open `workflow/image_blend_example.json` from the LayerStyle pack in ComfyUI. It holds three blends; keep one **LayerUtility: ImageBlend** with its two Load Image nodes and its Save Image, and delete the rest. Set `blend_mode` to `screen` and `opacity` to 100: the values in the workflow become the defaults of the action. Export it with **File → Export (API)**.
+2. In ComfyReel create a **New action** from the file. Both Load Image nodes are ticked as required inputs and the Save Image as the output. Tick `blend_mode` and `opacity`, and name the inputs **Background**, **Layer**, **Blend mode** and **Opacity**, the output **Blend**. Save it as **Blend layers**.
+
+<Frame>
+  <img src="/images/custom-actions-blend-action.webp" alt="Action dialog of Blend layers: two required pictures, two settings and the Save Image output" style={{ maxWidth: '760px' }} />
+</Frame>
+
+3. Double-click the canvas, open **Custom actions** and pick **Blend layers**. A Custom node appears with the settings and the inputs it still needs.
+4. Connect the photo and the light leak to it. The upper picture fills **Background**, the lower one **Layer**; the node shows which picture went where. Click **Run**.
+
+<Frame>
+  <img src="/images/custom-actions-blend-node.webp" alt="The photo and a light leak connected to the Blend layers node, which shows the blended picture" />
+</Frame>
+
 ## Make an action
 
-1. In ComfyUI, open the workflow and use **Workflow → Export (API)**.
+1. In ComfyUI, open the workflow and use **File → Export (API)**.
 2. In ComfyReel, open the logo menu at the top left and pick **Custom actions…**, then **New action**, and choose the exported file.
 3. Name the action and, if you like, describe it in one sentence.
 4. Tick what the action shows on the canvas:
-   - **Inputs** lists every widget of the workflow, node by node. Tick a Load Image, Load Video or Load Audio widget to make it an input that a connected node fills; tick a text widget to type into it; tick a number, switch or list widget to make it a setting.
-   - **Outputs** lists the output nodes (Save Image, Save Video, Save Audio and the like). Tick the ones whose results you want; the first one is the result of the action. Each kind of output appears once; the layers button next to an image output takes the whole batch.
+   - **Inputs** lists every widget of the workflow, node by node. Tick a Load Image, Load Video or Load Audio widget to make it an input that a connected node fills; tick a text widget to type into it; tick a number, switch or list widget to make it a setting. Settings that belong to one choice of a node are listed too: in **Resize Image/Mask** set to "scale by multiplier", the multiplier shows up as `resize_type.multiplier`.
+   - **Outputs** lists the output nodes. Any output node works: Save Image and the other save nodes, Preview Image, and the preview or output nodes of custom node packs. Tick the ones whose results you want; the first one is the result of the action. Each kind of output appears once; the layers button next to an image output takes the whole batch.
 5. Rename inputs and outputs so they read well, reorder them with the arrows, and set the switches: **Required** for media inputs the action cannot run without, **Mask** for an image that is a mask, **Main prompt** for the text that gets the node's prompt box, **Random each run** for a seed.
 6. Click **Save**. Anything that keeps the workflow from running is listed above the Save button.
 
-Node titles in the workflow that carry the same marks as custom workflows (`@image`, `@image2`, `@mask`, `@video`, `@audio`, `@prompt`, `@save` and so on) are ticked for you when you import the file.
+When you import the file, ComfyReel ticks the media loaders (Load Image, Load Video, Load Audio) as required inputs, and a workflow with a single output node gets that output ticked too. Node titles that carry the same marks as custom workflows (`@image`, `@image2`, `@mask`, `@video`, `@audio`, `@prompt`, `@save` and so on) decide instead: the marked widgets and outputs are ticked for you.
 
 Seeds that you leave unticked get a new value on every run, so a run never comes back from the cache.
 
@@ -42,6 +110,8 @@ A Custom node shows the action's prompt box, its settings, the inputs it takes w
 - **The result travels on.** A Custom node whose first output is a picture feeds other nodes like an image node does; the same goes for video, audio and text.
 - **More outputs.** An action with several outputs shows the others under the result. Click **+** next to one to place it as its own node.
 - **Change action** (the arrows button) lets you pick another action for the node. When an action is deleted, its nodes keep their results and ask you to pick another one.
+
+Results stay on the canvas like any other result, also when they come from a preview node.
 
 ## Manage actions
 
