@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 
-import { addInstance, instanceState, loadInstances, parseAddress, removeInstance, saveTarget, targetOptions, updateInstance, useInstances, type Instance } from '../../platform/comfy/instances'
+import {
+  addInstance, addIssue, instanceState, loadInstances, parseAddress, removeInstance, saveTarget, targetOptions, updateInstance, useInstances, type Instance,
+} from '../../platform/comfy/instances'
 import { t } from '../../platform/i18n'
 import { useEscape } from '../../ui/escape'
 import { IconClose, IconTrash } from '../../ui/icons'
@@ -14,16 +16,20 @@ export function InstancesDialog() {
   const [host, setHost] = useState('')
   const [port, setPort] = useState(8188)
   const [error, setError] = useState('')
+  const [adding, setAdding] = useState(false)
   useEffect(() => { if (open) loadInstances().catch((e) => setError(String(e))) }, [open])
   const close = () => useUi.setState({ instances: false })
   useEscape(close, open)
   if (!open) return null
   const run = (task: Promise<unknown>) => task.then(() => setError(''), (e) => setError(e instanceof Error ? e.message : String(e)))
+  // one add at a time: the machine joins the list before the form clears, and a second press then would read as a duplicate
   const add = () => {
+    if (adding) return
     const address = parseAddress(host.trim(), port)
-    if (!address) return setError(t('instances.badAddress'))
-    if (instances.some((i) => i.host === address.host && i.port === address.port)) return setError(t('instances.duplicate'))
-    return run(addInstance({ label, ...address }).then(() => { setLabel(''); setHost('') }))
+    const issue = addIssue(label, address, instances)
+    if (issue) return setError(issue)
+    setAdding(true)
+    return run(addInstance({ label, ...address }).then(() => { setLabel(''); setHost('') })).finally(() => setAdding(false))
   }
   const onKey = (e: React.KeyboardEvent) => { if (e.key !== 'Escape') e.stopPropagation(); if (e.key === 'Enter' && host.trim()) void add() }
   const targets = targetOptions(instances, statuses)
@@ -61,7 +67,7 @@ export function InstancesDialog() {
           {error && <div className="cr-notice is-error">{error}</div>}
           <div className="cr-instances-foot">
             <button onClick={() => void run(loadInstances())}>{t('instances.refresh')}</button>
-            <button className="cr-nt-apply" disabled={!host.trim()} onClick={() => void add()}>{t('instances.add')}</button>
+            <button className="cr-nt-apply" disabled={!host.trim() || adding} onClick={() => void add()}>{t('instances.add')}</button>
           </div>
         </div>
       </div>

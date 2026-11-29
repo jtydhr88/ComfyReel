@@ -56,6 +56,15 @@ export function parseAddress(text: string, port: number): { host: string; port: 
   return { host, port: at }
 }
 
+/** Why a machine cannot be added as typed: a bad address, one already on the list, or a name the built-in choices use. */
+export function addIssue(label: string, address: { host: string; port: number } | null, instances: Instance[]): string {
+  if (!address) return t('instances.badAddress')
+  if (instances.some((i) => i.host === address.host && i.port === address.port)) return t('instances.duplicate')
+  const name = label.trim().toLowerCase()
+  const builtIn = [t('runOn.auto'), t('runOn.local')].find((x) => x.toLowerCase() === name)
+  return builtIn ? t('instances.reservedName', builtIn) : ''
+}
+
 export async function addInstance(fields: InstanceFields) {
   await json('/comfyreel/instances', send('POST', fields))
   await loadInstances()

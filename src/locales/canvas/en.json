@@ -347,6 +347,7 @@
   "instances.deleteFailed": "Could not delete it; try again in a moment",
   "instances.badAddress": "Not a valid address: enter an IP or host name, such as 192.168.0.140",
   "instances.duplicate": "This machine is already registered",
+  "instances.reservedName": "“{0}” is the name of a built-in choice; pick another name",
   "instances.checking": "Checking…",
   "instances.disabled": "disabled",
   "instances.enabled": "Enabled",

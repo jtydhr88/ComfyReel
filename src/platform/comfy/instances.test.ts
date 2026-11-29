@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { parseAddress, removeInstance } from './instances'
+import { addIssue, parseAddress, removeInstance } from './instances'
 
 describe('parseAddress', () => {
   it('takes a plain host with the port field', () => {
@@ -18,6 +18,21 @@ describe('parseAddress', () => {
     expect(parseAddress('not a host!!', 8188)).toBeNull()
     expect(parseAddress('10.0.0.1', 99999)).toBeNull()
     expect(parseAddress('10.0.0.1', 0)).toBeNull()
+  })
+})
+
+describe('addIssue', () => {
+  const lan = [{ id: 'a', label: 'Render node', host: '192.168.0.86', port: 8280, enabled: true }]
+
+  it('passes a new machine and names a bad or registered address', () => {
+    expect(addIssue('Spark', { host: '192.168.0.140', port: 8188 }, lan)).toBe('')
+    expect(addIssue('', null, lan)).toBe('instances.badAddress')
+    expect(addIssue('', { host: '192.168.0.86', port: 8280 }, lan)).toBe('instances.duplicate')
+  })
+
+  it('refuses the names of the built-in choices', () => {
+    expect(addIssue(' runOn.local ', { host: '10.0.0.2', port: 8188 }, lan)).toBe('instances.reservedName')
+    expect(addIssue('runOn.auto', { host: '10.0.0.2', port: 8188 }, lan)).toBe('instances.reservedName')
   })
 })
 
