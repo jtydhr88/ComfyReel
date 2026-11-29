@@ -1,1 +1,0 @@
-export{n as SubjectPanel}from"./SubjectPanel-CDgiLkd9.js";
