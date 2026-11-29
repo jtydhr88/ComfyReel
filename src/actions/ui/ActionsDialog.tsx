@@ -23,7 +23,7 @@ export function ActionsDialog() {
   const { open, list } = useActions()
   const [info, setInfo] = useState<ObjectInfo | null>(null)
   const [infoError, setInfoError] = useState('')
-  const [draft, setDraft] = useState<{ def: ActionDef; key: number } | null>(null)
+  const [draft, setDraft] = useState<{ def: ActionDef; key: number; fresh: boolean } | null>(null)
   const [problem, setProblem] = useState('')
   const fresh = useRef<HTMLInputElement>(null)
   const importer = useRef<HTMLInputElement>(null)
@@ -40,14 +40,14 @@ export function ActionsDialog() {
   }, [open])
   if (!open) return null
 
-  const edit = (def: ActionDef) => setDraft({ def, key: Date.now() })
+  const edit = (def: ActionDef, isNew = false) => setDraft({ def, key: Date.now(), fresh: isNew })
 
   const fromWorkflow = async (file: File | undefined) => {
     if (!file || !info) return
     const read = readWorkflow(await file.text())
     if ('problem' in read) return setProblem(`${file.name}: ${problemText(read.problem, t)}`)
     setProblem('')
-    edit(createAction({ name: fileBase(file.name), workflow: read.graph, io: suggestIo(read.graph, info) }))
+    edit(createAction({ name: fileBase(file.name), workflow: read.graph, io: suggestIo(read.graph, info) }), true)
   }
 
   const fromExport = async (file: File | undefined) => {
@@ -55,7 +55,7 @@ export function ActionsDialog() {
     const def = asImported(parsed(await file.text()), list.map((a) => a.id))
     if (!def) return setProblem(t('actions.notAction', file.name))
     setProblem('')
-    edit(def)
+    edit(def, true)
   }
 
   const remove = async (def: ActionDef) => {
@@ -68,9 +68,9 @@ export function ActionsDialog() {
   return (
     <div className="cr-dialog-mask" onClick={close}>
       <div className="cr-dialog cr-actions" role="dialog" aria-label={t('actions.title')} onClick={(e) => e.stopPropagation()}>
-        <header><b>{t(draft ? 'actions.edit.title' : 'actions.title')}</b><button aria-label={t('tbc.close')} onClick={close}><IconClose size={16} /></button></header>
+        <header><b>{t(draft ? (draft.fresh ? 'actions.new' : 'actions.edit.title') : 'actions.title')}</b><button aria-label={t('tbc.close')} onClick={close}><IconClose size={16} /></button></header>
         {infoError && <p className="cr-form"><small className="cr-notice is-error">{t('actions.noInfo', infoError)}</small></p>}
-        {draft && info ? <ActionEditor key={draft.key} start={draft.def} info={info} onDone={() => setDraft(null)} /> : (
+        {draft && info ? <ActionEditor key={draft.key} start={draft.def} fresh={draft.fresh} info={info} onDone={() => setDraft(null)} /> : (
           <div className="cr-form">
             <small className="cr-workflows-hint">{t('actions.intro')}</small>
             <div className="cr-act-top">

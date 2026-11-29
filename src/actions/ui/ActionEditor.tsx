@@ -12,11 +12,12 @@ import { ACTION_UI } from './controls'
 
 interface Props {
   start: ActionDef
+  fresh: boolean
   info: ObjectInfo
   onDone: () => void
 }
 
-export function ActionEditor({ start, info, onDone }: Props) {
+export function ActionEditor({ start, fresh, info, onDone }: Props) {
   const [def, setDef] = useState(start)
   const [unmatched, setUnmatched] = useState<string[]>([])
   const [fileProblem, setFileProblem] = useState('')
@@ -60,10 +61,12 @@ export function ActionEditor({ start, info, onDone }: Props) {
           />
         </label>
       </div>
-      <div className="cr-act-replace">
-        <small className="cr-workflows-hint">{t('actions.edit.replaceHint')}</small>
-        <button onClick={() => replace.current?.click()}><IconUpload size={14} />{t('actions.edit.replace')}</button>
-      </div>
+      {!fresh && (
+        <div className="cr-act-replace">
+          <small className="cr-workflows-hint">{t('actions.edit.replaceHint')}</small>
+          <button onClick={() => replace.current?.click()}><IconUpload size={14} />{t('actions.edit.replace')}</button>
+        </div>
+      )}
       {fileProblem && <small className="cr-notice is-error">{fileProblem}</small>}
       {unmatched.length > 0 && <small className="cr-notice is-warn">{t('actions.edit.unmatched', unmatched.join(', '))}</small>}
       <ExposePanel graph={def.workflow} objectInfo={info} io={def.io} nodes={def.nodes} onChange={(io) => setDef(withIo(def, io))} t={t} ui={ACTION_UI} />
