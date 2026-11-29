@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { sendMessage, useBot, type BotChat, type BotMessage } from '../agent/bot'
+import { openChat, sendMessage, toolName, useBot, type BotChat, type BotMessage } from '../agent/bot'
 import { api } from '../platform/comfy/api'
 import { t } from '../platform/i18n'
 import { fill } from '../platform/prompt'
@@ -43,23 +43,44 @@ export function editRequest(node: ReelNode, p: AiEditParams) {
   })
 }
 
+const CUT_TOOLS = ['edit_timeline', 'assemble_cut', 'add_transition', 'add_subtitles']
+
+/** Whether an agent reply wrote to a cut; one that did not asked or answered in the chat instead. */
+const wroteCut = (m: BotMessage | undefined) => !!m?.blocks.some((b) => b.type === 'tool_use' && CUT_TOOLS.includes(toolName(b.name)))
+
+type ChatReply = { chat: BotChat; messages: (BotMessage & { parent_id?: string })[] }
+
 async function settle(id: string) {
   const node = nodeById(id)
   const lock = isEdit(node) ? node.data.agentEditing : undefined
   if (!lock?.chat) return
   const res = await api(`/comfyreel/bot/chats/${lock.chat}`)
   if (!res.ok && res.status !== 404) return
+  let reply: BotMessage | undefined
   if (res.ok) {
-    const { chat, messages } = (await res.json()) as { chat: BotChat; messages: (BotMessage & { parent_id?: string })[] }
-    const reply = messages.find((m) => m.parent_id === lock.message)
+    const { chat, messages } = (await res.json()) as ChatReply
+    reply = messages.find((m) => m.parent_id === lock.message)
     if (chat.busy && (!reply || reply.status === 'streaming')) return
   }
   const live = nodeById(id)
-  if (isEdit(live) && live.data.agentEditing?.startedAt === lock.startedAt) useReel.getState().patch(id, { agentEditing: undefined })
+  if (isEdit(live) && live.data.agentEditing?.startedAt === lock.startedAt) {
+    useReel.getState().patch(id, { agentEditing: undefined, agentAsked: reply && !wroteCut(reply) ? lock.chat : undefined })
+  }
+}
+
+/** After the agent asked in the chat, a later turn there that writes the cut clears the question. */
+async function recheck(id: string, chatId: string) {
+  const res = await api(`/comfyreel/bot/chats/${chatId}`)
+  if (!res.ok) return
+  const { messages } = (await res.json()) as ChatReply
+  const last = messages.filter((m) => m.role === 'assistant').pop()
+  const live = nodeById(id)
+  if (wroteCut(last) && isEdit(live) && live.data.agentAsked === chatId) useReel.getState().patch(id, { agentAsked: undefined })
 }
 
 export function useAgentDone(node: EditNode) {
   const chat = node.data.agentEditing?.chat
+  const asked = node.data.agentAsked
   useEffect(() => {
     if (!chat) return
     void settle(node.id)
@@ -67,6 +88,20 @@ export function useAgentDone(node: EditNode) {
       if (e.event === 'turn_done' && e.chat_id === chat) void settle(node.id)
     })
   }, [chat, node.id])
+  useEffect(() => {
+    if (!asked || chat) return
+    return onComfyEvent('comfyreel-bot', (e: { event: string; chat_id?: string }) => {
+      if (e.event === 'turn_done' && e.chat_id === asked) void recheck(node.id, asked)
+    })
+  }, [asked, chat, node.id])
+}
+
+/** The chat the agent is waiting in: an unanswered question card during the turn, or a reply that left the cut as it was. */
+function useWaiting(node: EditNode, busy: boolean): string | null {
+  const chat = node.data.agentEditing?.chat
+  const asking = useBot((s) => !!chat && s.chatId === chat && s.messages.some((m) => m.blocks.some((b) => b.type === 'ask' && b.status === 'pending')))
+  if (busy) return asking ? chat! : null
+  return node.data.agentAsked ?? null
 }
 
 export function AiEdit({ node }: { node: EditNode }) {
@@ -75,6 +110,7 @@ export function AiEdit({ node }: { node: EditNode }) {
   const [error, setError] = useState('')
   const params = paramsOf(node)
   const busy = agentBusy(node)
+  const waiting = useWaiting(node, busy)
   const issue = slotIssue(node, params.mode)
   const set = (part: Partial<AiEditParams>) => {
     patch(node.id, { aiEdit: { ...params, ...part } })
@@ -89,7 +125,7 @@ export function AiEdit({ node }: { node: EditNode }) {
     const startedAt = Date.now()
     setError('')
     if (useEdit.getState().nodeId === node.id) useEdit.getState().close()
-    patch(node.id, { settings: { ...node.data.settings, resolution: params.resolution }, agentEditing: { startedAt, chat: '' } })
+    patch(node.id, { settings: { ...node.data.settings, resolution: params.resolution }, agentEditing: { startedAt, chat: '' }, agentAsked: undefined })
     useBot.setState({ open: true })
     try {
       const message = await sendMessage(text, [], editRequest(node, params), modeOf(params.mode).skill)
@@ -99,11 +135,16 @@ export function AiEdit({ node }: { node: EditNode }) {
       setError(e instanceof Error ? e.message : String(e))
     }
   }
-  const note = busy ? t('aiEdit.busy') : error || issue
+  const note = waiting ? t(busy ? 'aiEdit.waiting' : 'aiEdit.asked') : busy ? t('aiEdit.busy') : error || issue
+  const toChat = () => { useBot.setState({ open: true }); void openChat(waiting) }
   return (
     <div className="cr-ai-edit">
       <PromptBox node={node} area={area} hint={t('aiEdit.placeholder')} disabled={busy} onSubmit={() => void send()} />
-      {note && <div className={`cr-ai-edit-note${error ? ' is-error' : issue && !busy ? ' is-warn' : ''}`}>{note}</div>}
+      {note && (
+        <div className={`cr-ai-edit-note${error ? ' is-error' : waiting || (issue && !busy) ? ' is-warn' : ''}`}>
+          {note}{waiting && <button className="cr-ai-edit-link" onClick={toChat}>{t('aiEdit.openChat')}</button>}
+        </div>
+      )}
       <div className="cr-ai-edit-bar">
         <AiModePicker value={params.mode} disabled={busy} onPick={(mode) => set({ mode })} />
         <AiParamsPicker node={node} params={params} disabled={busy} onChange={set} />

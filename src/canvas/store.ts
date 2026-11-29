@@ -53,7 +53,7 @@ type BaseData = {
 type MediaData = { subject?: SubjectLink; key?: boolean | Role }
 
 /** `exported` is the node holding this edit's newest export. */
-type EditData = { timeline?: Timeline; aiEdit?: Partial<AiEditParams>; agentEditing?: AgentEditing; exported?: string }
+type EditData = { timeline?: Timeline; aiEdit?: Partial<AiEditParams>; agentEditing?: AgentEditing; agentAsked?: string; exported?: string }
 
 type KindData = {
   text: { versions?: string[]; bg?: string }
