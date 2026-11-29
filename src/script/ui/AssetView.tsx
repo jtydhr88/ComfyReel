@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import { assetGroups } from '../entityRefs'
 import { t } from '../../platform/i18n'
 import { castVoice, loadVoices, useVoices } from '../../library/library'
-import { defaultSettings } from '../../generation/settings'
 import type { Asset, AssetKind } from '../script'
 import { isMedia, useReel, type NodeOf } from '../../canvas/store'
 import { VoiceDialog, voiceLabel } from '../../audio/ui/VoiceDialog'
@@ -46,7 +45,7 @@ function AssetCard({ node, kind, asset, onEdit, onJump }: { node: NodeOf<'script
           {linked ? <IconLink size={14} /> : <IconAudio size={14} />}<span>{voiced ? voiceLabel(cast) : t('shots.voicePick')}</span>
         </button>
       )}
-      {voicing && <VoiceDialog value={voiced ? cast : { voice: defaultSettings('audio').voice }} onPick={(v) => edit({ voice: v.voice, voiceRef: v.voiceRef })} onClose={() => setVoicing(false)} />}
+      {voicing && <VoiceDialog value={voiced ? cast : {}} onPick={(v) => edit({ voice: v.voice, voiceRef: v.voiceRef })} onClose={() => setVoicing(false)} />}
       <Popover anchor={ref.current} open={menu} onClose={() => setMenu(false)} placement="bottom" className="cr-sc-pop cr-sc-menu">
         <MenuList items={items} onPick={() => setMenu(false)} />
       </Popover>

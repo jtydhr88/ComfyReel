@@ -97,7 +97,7 @@ export function VoiceDialog({ value, onPick, onClose, clone = false, linked }: {
     .filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase()))
     // a voice whose language or gender is not known shows under every choice of that filter
     .filter((c) => (filter.lang === 'all' || !c.lang || c.lang === filter.lang) && (filter.gender === 'all' || !c.gender || c.gender === filter.gender))
-  const current = linked ? undefined : value.voiceRef ? voices.find((v) => v.audio === value.voiceRef)?.id : clone ? undefined : value.voice ?? VOICES[0]
+  const current = linked ? undefined : value.voiceRef ? voices.find((v) => v.audio === value.voiceRef)?.id : clone ? undefined : value.voice
   const choose = (c: Card) => {
     onPick(c.audio ? { voiceRef: c.audio } : { voice: c.id })
     onClose()
@@ -193,7 +193,7 @@ export function VoiceButton({ node }: { node: NodeOf<'audio'> }) {
       ><IconAudio size={16} />{standIn ? t('voice.standIn', standIn.name) : voiceName(node)}</button>
       {standIn && <small className="cr-voice-standin" title={t('voice.standInWhy', modelOf(cloneModel())?.label ?? '')}>{t('voice.standInNote')}</small>}
       {reader && <small className="cr-voice-standin" title={t('voice.readsInsteadWhy', modelOf(node.data.model)?.label ?? '', modelOf(reader)?.label ?? '')}>{t('voice.readsInstead', modelOf(reader)?.label ?? '')}</small>}
-      {open && <VoiceDialog value={clone ? s : { voice: s.voice }} clone={clone} linked={clone ? linkedVoice(node)?.data.name : undefined} onPick={pick} onClose={() => setOpen(false)} />}
+      {open && <VoiceDialog value={clone ? s : { voice: s.voice ?? VOICES[0] }} clone={clone} linked={clone ? linkedVoice(node)?.data.name : undefined} onPick={pick} onClose={() => setOpen(false)} />}
     </>
   )
 }
