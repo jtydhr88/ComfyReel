@@ -95,7 +95,7 @@ description: "ComfyReel 每个功能需要哪些模型和自定义节点包，�
 | 录音降噪 | MossFormer2 SE 48K | 下载 [`last_best_checkpoint.pt`](https://huggingface.co/alibabasglab/MossFormer2_SE_48K/resolve/main/last_best_checkpoint.pt)，另存为 `MossFormer2_SE_48K.pt`（`speech_enhance`）；由 ComfyReel 自带的 **ComfyReel Speech Denoise** 节点运行 |
 | 按描述提取或去除音效 | SAM-Audio | [ComfyUI-SAM-Audio](https://github.com/ethanfel/ComfyUI-SAM-Audio)，模型 `facebook/sam-audio-base` |
 
-上面的节点包都可以用 ComfyUI Manager 安装。其中几个链接指向 jtydhr88 的 fork，它们保留 ComfyUI 和其他节点包所用的 Python 包版本；原版会改动这些包：
+你已经装好的节点包可以直接配合 ComfyReel 使用。为 ComfyReel 新装节点包时，请按表格里的链接安装：把该地址克隆到 `ComfyUI/custom_nodes`，或粘贴到 ComfyUI Manager 的 **Install via Git URL**。其中六个链接是 jtydhr88 的 fork，它们保留 ComfyUI 和其他节点包所用的 Python 包版本；在 ComfyUI Manager 里按名字搜索装到的是原版，原版会改动这些包：
 
 - **comfyui_controlnet_aux**：原版通过 mediapipe 再装一份 cv2 发行版，节点运行时还会 pip 安装 mediapipe 并把 protobuf 升到最新。
 - **ComfyUI-KJNodes**：原版装的 opencv-python-headless 会覆盖其他节点包用的 opencv-python。

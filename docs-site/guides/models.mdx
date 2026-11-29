@@ -95,7 +95,7 @@ Folders below are relative to `ComfyUI/models/`. Files may also sit in a subfold
 | Noise removal on recorded samples | MossFormer2 SE 48K | [`last_best_checkpoint.pt`](https://huggingface.co/alibabasglab/MossFormer2_SE_48K/resolve/main/last_best_checkpoint.pt) saved as `MossFormer2_SE_48K.pt` (`speech_enhance`); runs in the **ComfyReel Speech Denoise** node that ships with ComfyReel |
 | Extract or remove a sound effect by description | SAM-Audio | [ComfyUI-SAM-Audio](https://github.com/ethanfel/ComfyUI-SAM-Audio) with `facebook/sam-audio-base` |
 
-Every node pack above installs with ComfyUI Manager. Several links point to jtydhr88 forks, which keep the Python packages ComfyUI and the other packs use. The originals change them:
+A node pack you already have keeps working with ComfyReel as it is. When you install one for ComfyReel, install it from the link in the tables: clone that address into `ComfyUI/custom_nodes`, or paste it into ComfyUI Manager's **Install via Git URL**. Six of the links are jtydhr88 forks, which keep the Python packages ComfyUI and the other packs use; searching the pack by name in ComfyUI Manager installs the original, which changes them:
 
 - **comfyui_controlnet_aux**: the original pulls a second cv2 distribution through mediapipe, and its nodes pip install mediapipe and the latest protobuf while a workflow runs.
 - **ComfyUI-KJNodes**: the original installs opencv-python-headless over the opencv-python the other packs use.
