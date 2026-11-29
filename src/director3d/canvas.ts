@@ -1,13 +1,13 @@
 import { uploadFile } from '../platform/comfy/api'
 import { t } from '../platform/i18n'
-import { BASE, sizeFor } from '../canvas/layout'
-import { currentOutput, kindNode, nodeById, upstream, useReel, type NodeOf, type ReelNode } from '../canvas/store'
+import { sizeFor } from '../canvas/layout'
+import { besideSource } from '../canvas/placement'
+import { currentOutput, kindNode, nodeById, upstream, useReel, type NodeOf } from '../canvas/store'
 import { isSceneEmpty, normalizeComposition, type Camera, type Composition, type Screenshot } from './model'
 import { starterComposition } from './ops'
 import { sceneRevision } from './revision'
 
 const GAP = 120
-const ROW = 80
 
 /** A desk opened for the first time stands one person at the origin in front of the main camera, as a scene to start from. */
 export const compositionOf = (node: NodeOf<'director3d'>): Composition => (node.data.composition
@@ -27,19 +27,11 @@ export async function uploadShot(blob: Blob, name: string): Promise<string> {
   return uploadFile(blob, `${name.replace(/[\\/:*?"<>|\s]+/g, '_')}.jpg`)
 }
 
-function placeRight(director: ReelNode, w: number, h: number) {
-  const { nodes, edges } = useReel.getState()
-  const width = director.measured?.width ?? BASE
-  const children = edges.filter((e) => e.source === director.id).map((e) => nodes.find((n) => n.id === e.target)).filter((n): n is ReelNode => !!n && n.position.x > director.position.x)
-  const bottom = Math.max(...children.map((n) => n.position.y + (n.measured?.height ?? BASE)))
-  return { x: director.position.x + width + GAP, y: children.length ? bottom + ROW : director.position.y, w, h }
-}
-
 export function sendShotToCanvas(nodeId: string, camera: Camera, shot: Screenshot, aspect: number): string | null {
   const director = nodeById(nodeId)
   if (!director) return null
   const [w, h] = sizeFor(aspect)
-  const spot = placeRight(director, w, h)
+  const spot = besideSource(director, w, h)
   const { addNode, link, setGraph } = useReel.getState()
   const id = addNode('image', { x: spot.x, y: spot.y }, { outputs: [shot.imageUrl], aspect, name: `${director.data.name} ${camera.label}-${shot.label}` })
   link(nodeId, id)

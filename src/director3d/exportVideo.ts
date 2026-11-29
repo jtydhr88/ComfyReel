@@ -1,6 +1,7 @@
 import { uploadFile } from '../platform/comfy/api'
 import { t } from '../platform/i18n'
-import { BASE } from '../canvas/layout'
+import { sizeFor } from '../canvas/layout'
+import { besideSource } from '../canvas/placement'
 import { canvasBlob } from '../platform/media'
 import { snap } from '../platform/snap'
 import { useReel, type NodePatch } from '../canvas/store'
@@ -11,9 +12,6 @@ import { Playback } from './playback'
 import { activeCameraTrack } from './timeline'
 
 export const ASPECT_RATIOS: Record<string, number> = { '1:1': 1, '3:4': 3 / 4, '4:3': 4 / 3, '9:16': 9 / 16, '16:9': 16 / 9, '21:9': 21 / 9 }
-
-const GAP = 120
-const ROW = 80
 
 export function exportSize(aspect: number | null): { width: number; height: number } {
   const ar = aspect ?? 16 / 9
@@ -70,18 +68,10 @@ export async function recordAnimation(
   }
 }
 
-function childSpot(directorId: string): { x: number; y: number } {
-  const { nodes, edges } = useReel.getState()
-  const director = nodes.find((n) => n.id === directorId)!
-  const x = director.position.x + (director.measured?.width ?? BASE) + GAP
-  const kids = edges.filter((e) => e.source === directorId).map((e) => nodes.find((n) => n.id === e.target)).filter((n) => n && n.position.x >= x - 1)
-  const bottom = Math.max(...kids.map((n) => n!.position.y + (n!.measured?.height ?? BASE)))
-  return { x, y: kids.length ? bottom + ROW : director.position.y }
-}
-
 export function addChild(directorId: string, kind: 'image' | 'video', data: NodePatch): string {
   const { addNode, link } = useReel.getState()
-  const id = addNode(kind, childSpot(directorId), data)
+  const director = useReel.getState().nodes.find((n) => n.id === directorId)!
+  const id = addNode(kind, besideSource(director, ...sizeFor(data.aspect ?? 16 / 9)), data)
   link(directorId, id)
   return id
 }

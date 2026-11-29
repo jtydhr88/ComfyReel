@@ -1,5 +1,6 @@
 import { derive } from '../canvas/derive'
 import { sizeFor } from '../canvas/layout'
+import { freeNear } from '../canvas/placement'
 import { nodeById, useReel } from '../canvas/store'
 import { AUTO_RATIO, VIDEO_DURATIONS } from '../generation/models'
 import { defaultSettings } from '../generation/settings'
@@ -36,9 +37,9 @@ async function renderFrom(sourceId: string, aspect: number): Promise<string> {
   const outline = precise ? await uploadFile(await outlineOf(source.data.outputs[0]), `${source.data.name}-${t('d3g.outlineName')}.png`) : null
   const render = sized(derive(nodeById(sourceId)!, 'image', { name: t('d3g.renderName'), prompt, settings, aspect }, false), aspect)
   if (!outline) return render
-  const [, h] = sizeFor(aspect)
   const { addNode, link } = useReel.getState()
-  const sheet = sized(addNode('image', { x: source.position.x, y: source.position.y + h + OUTLINE_GAP }, { outputs: [outline], name: t('d3g.outlineName'), aspect }), aspect)
+  const [w, h] = sizeFor(aspect)
+  const sheet = sized(addNode('image', freeNear({ x: source.position.x, y: source.position.y + h + OUTLINE_GAP }, w, h, sourceId), { outputs: [outline], name: t('d3g.outlineName'), aspect }), aspect)
   link(sheet, render)
   return render
 }
