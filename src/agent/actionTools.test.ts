@@ -86,6 +86,8 @@ describe('custom action agent tools', () => {
   it('inspects a workflow and saves, updates and deletes an action', async () => {
     const { rules } = await command('custom_action', { op: 'rules' })
     expect(rules).toContain('API-format')
+    expect(rules).toContain('add_node kind custom')
+    await expect(command('custom_action', { op: 'save', workflow: scaleGraph, name: 'Bad', io: { inputs: [{ node: '2', input: 'speed' }] } })).rejects.toThrow('node 2 has no widget speed')
     const seen = await command('custom_action', { op: 'inspect', workflow: scaleGraph })
     expect(seen.outputs).toEqual([{ node: '3', kind: 'image', title: 'Save Image' }])
     expect(seen.inputs.map((w: { input: string }) => w.input)).toEqual(expect.arrayContaining(['image', 'scale_by', 'upscale_method']))
