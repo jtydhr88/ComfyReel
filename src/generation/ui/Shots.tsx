@@ -114,7 +114,8 @@ export function ShotsChip({ node }: { node: NodeOf<'video'> }) {
         {problem && <small className="cr-mss-error" role="alert">{problem}</small>}
         <footer className="cr-mss-foot">
           <button className="cr-mss-add" disabled={!canAdd} title={canAdd ? '' : t('multishot.full')} onClick={() => { add(); focusRow(shots.length) }}>+ {t('multishot.add')}</button>
-          <button onClick={() => { if (saved.length) save(undefined); else setDraft(null); setOpen(false) }}>{t(saved.length ? 'multishot.off' : 'multishot.close')}</button>
+          {saved.length > 0 && <button onClick={() => { save(undefined); setOpen(false) }}>{t('multishot.off')}</button>}
+          <button onClick={() => { if (!saved.length) setDraft(null); setOpen(false) }}>{t('multishot.close')}</button>
         </footer>
       </Popover>
     </>

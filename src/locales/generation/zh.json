@@ -707,7 +707,7 @@
   "toolPrompt.reshootNote": "保留镜头时使用，{0} 是重拍说明",
   "lora.unreachable": "连不上 {0}，它的 LoRA 暂时列不出来",
   "lora.retry": "重试",
-  "multishot.close": "关闭",
+  "multishot.close": "收起",
   "customWorkflows.action.applyEdit": "把改好的帧应用到整段",
   "customWorkflows.tool.firstFrame": "视频修改：参考帧",
   "toolPrompt.clipEditArea": "框选、画笔或整段修改（Wan VACE 或你的工作流）：{0} 是改动区域现在的样子（英文，由 Agent 写）",
