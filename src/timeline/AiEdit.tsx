@@ -103,12 +103,12 @@ export function AiEdit({ node }: { node: EditNode }) {
   return (
     <div className="cr-ai-edit">
       <PromptBox node={node} area={area} hint={t('aiEdit.placeholder')} disabled={busy} onSubmit={() => void send()} />
-      {note && <div className={`cr-ai-edit-note${error ? ' is-error' : ''}`}>{note}</div>}
+      {note && <div className={`cr-ai-edit-note${error ? ' is-error' : issue && !busy ? ' is-warn' : ''}`}>{note}</div>}
       <div className="cr-ai-edit-bar">
         <AiModePicker value={params.mode} disabled={busy} onPick={(mode) => set({ mode })} />
         <AiParamsPicker node={node} params={params} disabled={busy} onChange={set} />
         <span className="cr-gen-fill" />
-        <button className="cr-gen-go" title={text ? t('aiEdit.send') : t('aiEdit.needPrompt')} disabled={!ready} onClick={() => void send()}><IconArrowUp /></button>
+        <button className="cr-gen-go" title={ready ? t('aiEdit.send') : note || t('aiEdit.needPrompt')} disabled={!ready} onClick={() => void send()}><IconArrowUp /></button>
       </div>
     </div>
   )

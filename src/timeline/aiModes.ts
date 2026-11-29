@@ -2,19 +2,27 @@ import { t } from '../platform/i18n'
 import { defaultVideoResolution } from '../generation/defaults'
 import { cappedSize, largestOf, ratioSize } from './outSize'
 import { currentOutput, upstream, type EditNode, type ReelNode } from '../canvas/store'
+import { likeOf, SPEECH_MODELS } from '../generation/models'
 
 export type AiMode = 'free' | 'trailer' | 'cutdown' | 'interview' | 'musicCut' | 'voiceover'
 export interface AiEditParams { mode: AiMode; ratio: string; duration: number; resolution: string; fit?: 'cover' | 'contain' }
 export interface AgentEditing { startedAt: number; chat: string; message?: string }
 
-interface Slot { key: string; kind: ReelNode['type']; min: number; max: number }
+interface Slot { key: string; kind: ReelNode['type']; min: number; max: number; only?: (n: ReelNode) => boolean }
+
+const NOT_MUSIC = new Set([...SPEECH_MODELS, 'stable-audio'])
+
+/** Speech, cloned voices and sound effects are not music; any other audio (a song, an uploaded track) is. */
+const isMusic = (n: ReelNode) => n.type === 'audio' && !NOT_MUSIC.has(likeOf(n.data.model))
+
+const MUSIC: Slot = { key: 'music', kind: 'audio', min: 0, max: 1, only: isMusic }
 
 export const AI_MODES: { id: AiMode; skill: string | null; slots: Slot[] }[] = [
   { id: 'free', skill: null, slots: [{ key: 'video', kind: 'video', min: 1, max: 30 }] },
-  { id: 'trailer', skill: null, slots: [{ key: 'video', kind: 'video', min: 3, max: 30 }, { key: 'music', kind: 'audio', min: 0, max: 1 }] },
+  { id: 'trailer', skill: null, slots: [{ key: 'video', kind: 'video', min: 3, max: 30 }, MUSIC] },
   { id: 'cutdown', skill: null, slots: [{ key: 'video', kind: 'video', min: 1, max: 30 }] },
   { id: 'interview', skill: null, slots: [{ key: 'video', kind: 'video', min: 1, max: 30 }] },
-  { id: 'musicCut', skill: 'builtin:beat-sync-montage', slots: [{ key: 'video', kind: 'video', min: 3, max: 30 }, { key: 'music', kind: 'audio', min: 0, max: 1 }] },
+  { id: 'musicCut', skill: 'builtin:beat-sync-montage', slots: [{ key: 'video', kind: 'video', min: 3, max: 30 }, MUSIC] },
   { id: 'voiceover', skill: 'builtin:explainer-video', slots: [{ key: 'script', kind: 'text', min: 1, max: 10 }, { key: 'narration', kind: 'audio', min: 0, max: 1 }] },
 ]
 
@@ -41,7 +49,7 @@ const ready = (n: ReelNode) => (n.type === 'text' ? !!n.data.text.trim() : !!cur
 
 export function inputsBySlot(node: ReelNode, mode: AiMode) {
   const inputs = upstream(node.id).filter(ready)
-  return modeOf(mode).slots.map((slot) => ({ slot, nodes: inputs.filter((n) => n.type === slot.kind) }))
+  return modeOf(mode).slots.map((slot) => ({ slot, nodes: inputs.filter((n) => n.type === slot.kind && (!slot.only || slot.only(n))) }))
 }
 
 export function slotIssue(node: ReelNode, mode: AiMode): string {
