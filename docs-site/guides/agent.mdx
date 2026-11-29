@@ -11,7 +11,7 @@ The **ComfyReel Agent** is a tool-using agent that runs on your machine and work
 
 ## Turn it on
 
-The agent is off by default. Open **ComfyReel Agent settings** (the sliders icon in the chat header) and, under **Agents on this machine**, turn on **Enable MCP: let the agent read and edit the canvas** and **Enable the agent: use Claude Code, Codex, Qwen Code, DeepSeek Harness, Hermes or a local LLM on this machine**.
+The agent is off by default. Open **ComfyReel Agent settings** (the sliders icon in the chat header) and, under **Agents on this machine**, turn on **Enable MCP: let the agent read and edit the canvas** and **Enable the agent: use Claude Code, Codex, Qwen Code, DeepSeek Harness, Hermes, CodeBuddy or a local LLM on this machine**.
 
 <Frame>
   <img src="/images/agent-settings.webp" alt="ComfyReel Agent settings: collaboration, autonomy level, notifications and the switches under Agents on this machine" style={{ maxWidth: '530px' }} />
@@ -24,6 +24,7 @@ The agent is off by default. Open **ComfyReel Agent settings** (the sliders icon
 | Qwen Code | `qwen` on PATH with a model configured |
 | DeepSeek Harness | `dsh` on PATH, signed in |
 | Hermes | `hermes` on PATH, or Hermes Agent on another machine reached over SSH, set in **Hermes SSH host**; **Hermes profile** picks the profile it runs with |
+| CodeBuddy | CodeBuddy Code (`codebuddy`, the engine of WorkBuddy) installed and signed in with `/login` |
 | Local LLM | any OpenAI-compatible endpoint with tool calling, set in **Local LLM URL (OpenAI compatible)**; set `COMFYREEL_LOCAL_LLM_API_KEY` before starting ComfyUI if it needs a key |
 
 Pick the agent and its model per chat with the chip next to the mode in the input box. Each agent uses its own login on this machine.

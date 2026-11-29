@@ -11,7 +11,7 @@ description: "和一个能在画布上写剧本、拍镜头、剪片子的 Agent
 
 ## 开启
 
-Agent 默认关闭。打开 **ComfyReel Agent 全局设置**（对话框标题栏的滑杆图标），在 **本机 Agent** 下勾选 **开启 MCP：允许 Agent 读写画布** 和 **开启 Agent：调用本机 Claude Code / Codex / Qwen Code / DeepSeek Harness / Hermes 或本地大模型**。
+Agent 默认关闭。打开 **ComfyReel Agent 全局设置**（对话框标题栏的滑杆图标），在 **本机 Agent** 下勾选 **开启 MCP：允许 Agent 读写画布** 和 **开启 Agent：调用本机 Claude Code / Codex / Qwen Code / DeepSeek Harness / Hermes / CodeBuddy 或本地大模型**。
 
 <Frame>
   <img src="/images/agent-settings.webp" alt="ComfyReel Agent 全局设置：协作、自主程度、通知，以及本机 Agent 下的开关" style={{ maxWidth: '530px' }} />
@@ -24,6 +24,7 @@ Agent 默认关闭。打开 **ComfyReel Agent 全局设置**（对话框标题�
 | Qwen Code | PATH 中有 `qwen` 并配置好模型 |
 | DeepSeek Harness | PATH 中有 `dsh` 且已登录 |
 | Hermes | PATH 中有 `hermes`，或者通过 SSH 连到另一台装有 Hermes Agent 的机器，填在 **Hermes SSH 主机**；**Hermes 配置名** 决定它用哪个配置运行 |
+| CodeBuddy | 已安装 CodeBuddy Code（`codebuddy`，WorkBuddy 的引擎）并用 `/login` 登录 |
 | 本地大模型 | 任意支持工具调用的 OpenAI 兼容接口，填在 **本地大模型地址（OpenAI 兼容）**；如需密钥，启动 ComfyUI 前设置环境变量 `COMFYREEL_LOCAL_LLM_API_KEY` |
 
 每个对话可以用输入框里模式旁边的标签单独选择 Agent 和模型。各 Agent 使用自己在本机上的登录。

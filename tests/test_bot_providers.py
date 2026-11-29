@@ -14,7 +14,7 @@ def client(bot_client):
 
 
 def test_every_provider_is_registered_with_the_comfyreel_host():
-    for provider_id in ("claude-code", "codex", "qwen-code", "deepseek-harness", "hermes", "local-llm"):
+    for provider_id in ("claude-code", "codex", "qwen-code", "deepseek-harness", "hermes", "codebuddy", "local-llm"):
         provider = get_provider(provider_id)
         assert provider is not None and provider._host is HOST
     assert HOST.name == "comfyreel" and HOST.core_tools == tuple(CORE_MCP_TOOLS)

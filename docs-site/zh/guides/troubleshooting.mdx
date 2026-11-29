@@ -10,7 +10,7 @@ description: "常见提示的含义、处理方法，以及各功能的限制。
 | 模型菜单里某个模型显示 **未安装** 和文件名 | 把这个文件放进[模型](/zh/guides/models)里写的文件夹。菜单打开时、以及某台 [ComfyUI 实例](/zh/guides/comfyui-instances)上线时会重新检查。 |
 | 工具按钮是灰色的 | 鼠标悬停查看原因（缺模型文件、视频太长或太短、没有音轨、图片太大或太小）。 |
 | **ComfyReel Agent 未开启：请在 Agent 设置里打开 MCP 和 Agent** | 文本节点、剧本、提示词辅助和 Agent 都需要本机上的 Agent。在 [ComfyReel Agent 设置](/zh/guides/agent#开启)的 **本机 Agent** 下打开两个开关。 |
-| **没有可用的 Agent，请先在设置中配置** | 安装并登录一个支持的 Agent（Claude Code、Codex、Qwen Code、DeepSeek Harness、Hermes），或填写 **本地大模型地址**。 |
+| **没有可用的 Agent，请先在设置中配置** | 安装并登录一个支持的 Agent（Claude Code、Codex、Qwen Code、DeepSeek Harness、Hermes、CodeBuddy），或填写 **本地大模型地址**。 |
 | 任务失败，提示"……缺少节点……"或"……缺少模型文件……" | 在提示里写的那台机器上安装对应节点包或文件，或者点 **改在「…」上运行**，把任务发到已经装好的机器。 |
 | **服务器上已找不到这个任务** | 任务等待期间 ComfyUI 重启了或队列被清空了。重新生成即可。 |
 | **保存失败，正在自动重试…** | 保持页面打开直到显示 **已保存**；**立即重试** 会马上再试一次。检查 ComfyUI 是否还在运行。 |
