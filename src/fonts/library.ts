@@ -11,6 +11,8 @@ declare global {
 type Source = 'uploaded' | 'bundled'
 export interface Font { family: string; source: Source; url: string; label?: string; weight?: string }
 type Access = 'prompt' | 'granted' | 'denied' | 'unsupported'
+interface Download { ready: number; total: number; downloading: boolean; error: string | null }
+interface Library extends Download { fonts: { family: string; file: string; zh?: string; weight?: string }[] }
 
 interface FontState {
   fonts: Font[]
@@ -19,6 +21,7 @@ interface FontState {
   pinned: string[]
   recent: string[]
   loaded: Set<string>
+  download: Download
 }
 
 const DIR = 'comfyreel/fonts'
@@ -26,9 +29,13 @@ const PREFS = 'fonts'
 const RECENT_MAX = 8
 const COMMON = ['Microsoft YaHei', 'SimHei', 'SimSun', 'KaiTi', 'FangSong', 'PingFang SC', 'Arial', 'Georgia', 'Times New Roman', 'Courier New', 'Impact']
 const FONT_FILE = /\.(ttf|otf|woff2)$/i
+const LIBRARY = '/comfyreel/font-library'
+const POLL_MS = 2000
+const NO_LIBRARY: Library = { fonts: [], ready: 0, total: 0, downloading: false, error: null }
 
 export const useFonts = create<FontState>(() => ({
   fonts: [], system: COMMON, access: window.queryLocalFonts ? 'prompt' : 'unsupported', pinned: [], recent: [], loaded: new Set(),
+  download: { ready: 0, total: 0, downloading: false, error: null },
 }))
 
 const userPath = (file: string) => `/userdata/${encodeURIComponent(`${DIR}/${file}`)}`
@@ -40,19 +47,40 @@ async function listUploaded(): Promise<Font[]> {
   return files.filter((f) => FONT_FILE.test(f)).map(uploaded)
 }
 
-async function listBundled(): Promise<Font[]> {
-  const res = await fetch('/comfyreel/fonts/manifest.json')
-  const rows: { family: string; file: string; zh?: string; weight?: string }[] = res.ok ? await res.json() : []
-  return rows.map((r) => ({ family: r.family, source: 'bundled', url: `/comfyreel/fonts/${encodeURIComponent(r.file)}`, label: lang === 'zh' ? r.zh : undefined, weight: r.weight }))
+async function fetchLibrary(path = LIBRARY, init?: RequestInit): Promise<Library> {
+  const res = await fetch(path, { cache: 'no-store', ...init })
+  if (!res.ok) throw new Error(`${path}: ${res.status}`)
+  return res.json()
+}
+
+let polling: ReturnType<typeof setTimeout> | null = null
+
+/** Shows the fonts that are on disk and, while the rest download, checks back for new ones. */
+function applyLibrary({ fonts, ...download }: Library) {
+  const bundled = fonts.map((r): Font => ({ family: r.family, source: 'bundled', url: `/comfyreel/fonts/${encodeURIComponent(r.file)}`, label: lang === 'zh' ? r.zh : undefined, weight: r.weight }))
+  useFonts.setState((s) => ({ fonts: [...s.fonts.filter((f) => f.source !== 'bundled'), ...bundled], download }))
+  if (download.downloading && !polling) {
+    polling = setTimeout(() => {
+      polling = null
+      void fetchLibrary().then(applyLibrary, () => applyLibrary({ fonts, ...download }))
+    }, POLL_MS)
+  }
 }
 
 let catalog: Promise<void> | null = null
 
 export function loadCatalog() {
-  catalog ??= Promise.all([listUploaded(), listBundled(), readPref(PREFS, { pinned: [] as string[], recent: [] as string[] })])
-    .then(([own, bundled, prefs]) => useFonts.setState({ fonts: [...own, ...bundled], pinned: prefs.pinned, recent: prefs.recent }))
+  catalog ??= Promise.all([listUploaded(), fetchLibrary().catch(() => NO_LIBRARY), readPref(PREFS, { pinned: [] as string[], recent: [] as string[] })])
+    .then(([own, library, prefs]) => {
+      useFonts.setState({ fonts: own, pinned: prefs.pinned, recent: prefs.recent })
+      applyLibrary(library)
+    })
     .catch((e) => { catalog = null; throw e })
   return catalog
+}
+
+export async function retryDownload() {
+  applyLibrary(await fetchLibrary(`${LIBRARY}/download`, { method: 'POST' }))
 }
 
 const faces = new Map<string, Promise<void>>()

@@ -47,7 +47,7 @@ export default defineConfig({
       '/api': comfy(),
       '/ws': comfy(true),
       '/comfyreel/vcam': comfy(true),
-      '^/comfyreel/(workflows|model-paths|model-dir|bot|mcp|mcp_command_result|settings|thumb|builtin-voices|builtin-characters)(/|\\?|$)': comfy(),
+      '^/comfyreel/(workflows|model-paths|model-dir|bot|mcp|mcp_command_result|settings|thumb|builtin-voices|builtin-characters|font-library)(/|\\?|$)': comfy(),
     },
   },
   build: { outDir: 'dist', emptyOutDir: true },

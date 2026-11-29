@@ -9,13 +9,11 @@ from ._common import routes
 
 ASSETS = Path(__file__).parent.parent / "assets"
 SCENE3D = (ASSETS / "scene3d").resolve()
-FONTS = (ASSETS / "fonts").resolve()
 SCENE3D_TYPES = {".glb": "model/gltf-binary", ".json": "application/json"}
 CHARACTERS = (ASSETS / "characters").resolve()
 VOICES = (ASSETS / "voices").resolve()
 VOICE_TYPES = {".mp3": "audio/mpeg"}
 STAGED = "comfyreel/builtin"
-FONT_TYPES = {".ttf": "font/ttf", ".otf": "font/otf", ".woff2": "font/woff2", ".json": "application/json"}
 
 
 def asset(root: Path, types: dict[str, str], name: str) -> web.StreamResponse:
@@ -28,11 +26,6 @@ def asset(root: Path, types: dict[str, str], name: str) -> web.StreamResponse:
 @routes.get("/comfyreel/scene3d/{path:.+}")
 async def scene3d_file(request: web.Request) -> web.StreamResponse:
     return asset(SCENE3D, SCENE3D_TYPES, request.match_info["path"])
-
-
-@routes.get("/comfyreel/fonts/{path:.+}")
-async def font_file(request: web.Request) -> web.StreamResponse:
-    return asset(FONTS, FONT_TYPES, request.match_info["path"])
 
 
 @routes.get("/comfyreel/builtin-voices/{path:.+}")

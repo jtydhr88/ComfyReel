@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import manifest from '../../assets/fonts/manifest.json'
+import catalog from '../../assets/fonts.json'
 import en from '../locales/timeline/en.json'
 import zh from '../locales/timeline/zh.json'
 import { PRESET_GROUPS, presetStyle, TEXT_PRESETS } from './textPresets'
@@ -16,7 +16,7 @@ describe('text style presets', () => {
   })
 
   it('use bundled fonts only', () => {
-    const bundled = new Set(manifest.map((f) => f.family))
+    const bundled = new Set(catalog.map((f) => f.family))
     const used = TEXT_PRESETS.flatMap((p) => (p.style.fontFamily ? [p.style.fontFamily] : []))
     expect(used.filter((f) => !bundled.has(f))).toEqual([])
   })

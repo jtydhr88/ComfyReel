@@ -25,17 +25,6 @@ async def test_rejects_missing_foreign_and_escaping_paths(bot_client, tmp_path, 
         assert (await bot_client.get(f"/comfyreel/scene3d/{path}")).status == 404
 
 
-async def test_serves_bundled_fonts(bot_client, tmp_path, monkeypatch):
-    (tmp_path / "Inter-Regular.ttf").write_bytes(b"\x00\x01\x00\x00")
-    (tmp_path / "OFL.txt").write_text("x")
-    (tmp_path.parent / "secret.ttf").write_bytes(b"x")
-    monkeypatch.setattr(assets, "FONTS", tmp_path.resolve())
-    res = await bot_client.get("/comfyreel/fonts/Inter-Regular.ttf")
-    assert res.status == 200 and res.headers["Content-Type"] == "font/ttf"
-    for path in ("OFL.txt", "missing.otf", "../secret.ttf"):
-        assert (await bot_client.get(f"/comfyreel/fonts/{path}")).status == 404
-
-
 async def test_lists_builtin_voices_and_stages_their_clips(bot_client, tmp_path, monkeypatch):
     import folder_paths
 

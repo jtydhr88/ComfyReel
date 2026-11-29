@@ -13,5 +13,8 @@
   "fonts.uploadHint": "Upload a .ttf, .otf or .woff2 font",
   "fonts.uploadFailed": "Font upload failed: {0}",
   "fonts.allowSystem": "Show fonts installed on this computer",
-  "fonts.systemFallback": "The browser can't list installed fonts, so common fonts are shown"
+  "fonts.systemFallback": "The browser can't list installed fonts, so common fonts are shown",
+  "fonts.downloading": "Downloading fonts {0}/{1}",
+  "fonts.downloadFailed": "{0} fonts could not be downloaded. Check the network and try again",
+  "fonts.retry": "Retry"
 }

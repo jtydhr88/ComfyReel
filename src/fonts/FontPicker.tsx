@@ -6,7 +6,7 @@ import { FONT } from '../timeline/text'
 import { IconCheck, IconChevron, IconSearch, IconUpload, stroke } from '../ui/icons'
 import { Popover } from '../ui/Popover'
 import { toast } from '../ui/Toast'
-import { checkSystem, loadCatalog, loadFonts, markRecent, querySystem, togglePin, uploadFont, useFonts, type Font } from './library'
+import { checkSystem, loadCatalog, loadFonts, markRecent, querySystem, retryDownload, togglePin, uploadFont, useFonts, type Font } from './library'
 
 type Category = 'all' | 'pinned' | 'recent' | 'recommended' | 'system' | 'uploaded'
 
@@ -32,6 +32,25 @@ function Row({ family, selected, pinned, onPick }: { family: string; selected: b
         <button className={`cr-font-pin${pinned ? ' is-on' : ''}`} title={t(pinned ? 'fonts.unpin' : 'fonts.pin')} onClick={(e) => { e.stopPropagation(); togglePin(family) }}><IconPin /></button>
       )}
       {selected && <IconCheck size={16} />}
+    </div>
+  )
+}
+
+function DownloadNote() {
+  const { ready, total, downloading, error } = useFonts((s) => s.download)
+  if (downloading) {
+    return (
+      <div className="cr-font-progress">
+        <span>{t('fonts.downloading', ready, total)}</span>
+        <div><i style={{ width: `${(100 * ready) / Math.max(total, 1)}%` }} /></div>
+      </div>
+    )
+  }
+  if (!error) return null
+  return (
+    <div className="cr-font-note cr-font-failed" title={error}>
+      <span>{t('fonts.downloadFailed', total - ready)}</span>
+      <button onClick={() => void retryDownload().catch(() => toast(t('fonts.downloadFailed', total - ready), true))}>{t('fonts.retry')}</button>
     </div>
   )
 }
@@ -107,6 +126,7 @@ function Library({ value, onPick }: { value: string; onPick: (family: string) =>
         <button className="cr-font-upload" title={t('fonts.uploadHint')} onClick={() => file.current?.click()}><IconUpload size={14} />{t('fonts.upload')}</button>
         <input ref={file} type="file" accept=".ttf,.otf,.woff2" hidden onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = '' }} />
       </div>
+      <DownloadNote />
       {askSystem && <button className="cr-font-access" onClick={() => void querySystem()}>{t('fonts.allowSystem')}</button>}
       {category === 'system' && access !== 'granted' && access !== 'prompt' && <div className="cr-font-note">{t('fonts.systemFallback')}</div>}
       <div ref={list} className="cr-font-list" onScroll={(e) => setTop(e.currentTarget.scrollTop)}>

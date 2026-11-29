@@ -24,6 +24,12 @@
 .cr-font-access { height: 30px; border-radius: var(--radius-md); background: var(--chip); color: var(--fg-2); font-size: 12px; }
 .cr-font-access:hover { background: var(--chip-hover); }
 .cr-font-note { padding: 0 4px; font-size: 12px; color: var(--muted); }
+.cr-font-progress { display: flex; flex-direction: column; gap: var(--space-xs); padding: 0 4px; font-size: 12px; color: var(--muted); }
+.cr-font-progress > div { height: 3px; border-radius: 2px; background: var(--chip); overflow: hidden; }
+.cr-font-progress i { display: block; height: 100%; background: var(--accent); transition: width 0.3s; }
+.cr-font-failed { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+.cr-font-failed button { flex-shrink: 0; height: 24px; padding: 0 8px; border-radius: var(--radius-sm); background: var(--chip); color: var(--fg-2); font-size: 12px; }
+.cr-font-failed button:hover { background: var(--chip-hover); }
 
 .cr-font-list { position: relative; height: 300px; overflow-y: auto; }
 .cr-font-list > div { position: relative; }
