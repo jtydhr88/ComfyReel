@@ -46,12 +46,24 @@ export function mentions(script: Script, text: string): EntityRef[] {
   return dedupe(out)
 }
 
+// A Latin name or tail counts only as a whole word: "other" inside "each other" is no mention of "Father".
+function has(text: string, piece: string): boolean {
+  for (let at = text.indexOf(piece); at >= 0; at = text.indexOf(piece, at + 1)) {
+    const before = ASCII.test(piece[0]) && at > 0 && ASCII.test(text[at - 1])
+    const after = ASCII.test(piece[piece.length - 1]) && ASCII.test(text[at + piece.length] ?? '')
+    if (!before && !after) return true
+  }
+  return false
+}
+
 function suffixOf(a: Asset, list: Asset[], text: string): string | undefined {
   const name = Array.from(a.name.trim())
   const min = Math.max(2, Math.ceil(name.length * 0.6))
   for (let k = name.length - 1; k >= min; k--) {
+    const first = name[name.length - k]
+    if (!first.trim() || (ASCII.test(first) && ASCII.test(name[name.length - k - 1]))) continue
     const tail = name.slice(-k).join('')
-    if (text.includes(tail) && list.filter((b) => b.name.trim().endsWith(tail)).length === 1) return tail
+    if (has(text, tail) && list.filter((b) => b.name.trim().endsWith(tail)).length === 1) return tail
   }
   return undefined
 }
@@ -64,7 +76,7 @@ export function backfill(script: Script, text: string, refs: EntityRef[] = []): 
   for (const a of byLength(list)) {
     if (kept.some((r) => r.asset === a.id)) continue
     const name = a.name.trim()
-    const hit = text.includes(name) ? name : suffixOf(a, list, text)
+    const hit = has(text, name) ? name : suffixOf(a, list, text)
     if (!hit || covered.some((c) => c.includes(hit))) continue
     covered.push(hit)
     found.push({ text: hit, asset: a.id })

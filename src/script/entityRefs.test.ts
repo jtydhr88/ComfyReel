@@ -46,6 +46,13 @@ describe('mentions', () => {
 })
 
 describe('backfill', () => {
+  it('matches Latin names and tails as whole words only', () => {
+    const s = { ...script(), characters: [{ id: 'f', name: 'Father', description: '' }, { id: 'j', name: 'Mr Smith', description: '' }] }
+    expect(backfill(s, 'They hold each other')).toEqual([])
+    expect(backfill(s, 'Fatherhood suits him')).toEqual([])
+    expect(backfill(s, 'Father waves at Smith.')).toEqual([{ text: 'Father', asset: 'f' }, { text: 'Smith', asset: 'j' }])
+  })
+
   it('finds plain names in text order', () => {
     expect(backfill(script(), '雨伞在咖啡馆里')).toEqual([{ text: '雨伞', asset: 'p1' }, { text: '咖啡馆', asset: 's1' }])
   })
