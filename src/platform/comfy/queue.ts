@@ -160,7 +160,7 @@ async function snapshot(promptId: string, alive: Alive): Promise<{ queue: QueueS
   return { queue: { running: [], pending: ahead < 0 ? [] : [...Array<string>(ahead).fill(''), promptId] }, hist, queued: false }
 }
 
-async function waitForOutput<T>(promptId: string, pick: (outputs: Record<string, any>) => T | null, watch: (queue: QueueState) => boolean, alive: Alive): Promise<T> {
+export async function waitForOutput<T>(promptId: string, pick: (outputs: Record<string, any>) => T | null, watch: (queue: QueueState) => boolean, alive: Alive): Promise<T> {
   let misses = 0
   for (;;) {
     const { queue, hist, queued } = await snapshot(promptId, alive)
@@ -193,15 +193,6 @@ export function waitForFiles(promptId: string, node: string, watch: (queue: Queu
     const files = filesOf(outputs[node])
     return files.length ? files : null
   }, watch, alive)
-}
-
-const resultsOf = (out: Record<string, any> | undefined): string[] => {
-  const files = filesOf(out)
-  return files.length ? files : Array.isArray(out?.text) ? out.text.map(String) : []
-}
-
-export function waitForResults(promptId: string, nodes: string[], watch: (queue: QueueState) => boolean, alive = always): Promise<Record<string, string[]>> {
-  return waitForOutput(promptId, (outputs) => (resultsOf(outputs[nodes[0]]).length ? Object.fromEntries(nodes.map((n) => [n, resultsOf(outputs[n])])) : null), watch, alive)
 }
 
 export function waitForText(promptId: string, node: string): Promise<string> {

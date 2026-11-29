@@ -18,7 +18,7 @@ vi.mock('../platform/comfy/queue', () => ({
   }),
   interrupt: vi.fn<() => Promise<void>>(async () => {}),
   waitForFiles: vi.fn<() => Promise<string[]>>(() => new Promise(() => {})),
-  waitForResults: vi.fn<() => Promise<Record<string, string[]>>>(() => new Promise(() => {})),
+  waitForOutput: vi.fn<() => Promise<unknown>>(() => new Promise(() => {})),
   targetHosts: () => ['local'],
 }))
 vi.mock('../canvas/sync', () => ({ pull: async () => {}, flush: async () => {} }))

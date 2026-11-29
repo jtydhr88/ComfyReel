@@ -40,7 +40,12 @@ export const TWO_OUTPUTS = make('two1', 'Invert and shrink', twoOutputs, {
   outputs: [{ node: '3', kind: 'image', label: 'Inverted' }, { node: '5', kind: 'images', label: 'Small copy' }],
 })
 
-export const OPTIONAL = make('optional1', 'Blend or keep', blend, {
+export const SOUND = make('sound1', 'Tone', {
+  1: { class_type: 'ToneGenerator', inputs: { seconds: 2 } },
+  2: { class_type: 'PreviewAudio', inputs: { audio: ['1', 0] } },
+}, { outputs: [{ node: '2', kind: 'audio', label: 'Preview' }] })
+
+export const OPTIONAL =make('optional1', 'Blend or keep', blend, {
   inputs: [image('1', 'Base'), image('2', 'Overlay', { required: false })],
   outputs: [{ node: '4', kind: 'image', label: 'Blended' }],
 })
