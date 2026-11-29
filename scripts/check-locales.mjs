@@ -4,7 +4,8 @@ import { join, relative } from 'node:path'
 const SRC = join(import.meta.dirname, '..', 'src')
 const LOCALES = join(SRC, 'locales')
 const LANGS = ['zh', 'en']
-const DOMAINS = ['agent', 'audio', 'direction', 'canvas', 'charstudio', 'common', 'd3import', 'defaults', 'director3d', 'fonts', 'generation', 'home', 'image-tools', 'library', 'opening', 'script', 'skills', 'storyboard', 'timeline', 'video-tools']
+const KIT = join(SRC, 'actionkit', 'locales')
+const DOMAINS = ['actions', 'agent', 'audio', 'direction', 'canvas', 'charstudio', 'common', 'd3import', 'defaults', 'director3d', 'fonts', 'generation', 'home', 'image-tools', 'library', 'opening', 'script', 'skills', 'storyboard', 'timeline', 'video-tools']
 const verbose = process.argv.includes('--verbose')
 
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]))
@@ -12,6 +13,12 @@ const rel = (f) => relative(SRC, f).replaceAll('\\', '/')
 
 const errors = []
 const defs = { zh: new Map(), en: new Map() }
+const load = (file, lang) => {
+  for (const [key, text] of Object.entries(JSON.parse(readFileSync(file, 'utf8')))) {
+    if (!defs[lang].has(key)) defs[lang].set(key, [])
+    defs[lang].get(key).push({ file: rel(file), text })
+  }
+}
 for (const file of walk(LOCALES).filter((f) => f.endsWith('.json'))) {
   const [domain, name] = relative(LOCALES, file).split(/[\\/]/)
   const lang = name?.replace('.json', '')
@@ -19,11 +26,9 @@ for (const file of walk(LOCALES).filter((f) => f.endsWith('.json'))) {
     errors.push(`${rel(file)}: locale files must be locales/<domain>/{zh,en}.json with a domain from ${DOMAINS.join(', ')}`)
     continue
   }
-  for (const [key, text] of Object.entries(JSON.parse(readFileSync(file, 'utf8')))) {
-    if (!defs[lang].has(key)) defs[lang].set(key, [])
-    defs[lang].get(key).push({ file: rel(file), text })
-  }
+  load(file, lang)
 }
+for (const lang of LANGS) load(join(KIT, `${lang}.json`), lang)
 
 const notes = []
 for (const lang of LANGS) {
