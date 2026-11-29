@@ -1,5 +1,6 @@
 import asyncio
 import json
+import locale
 import logging
 import os
 import shlex
@@ -38,6 +39,13 @@ def base_spawn_env() -> dict:
     env = dict(os.environ)
     env.setdefault("MCP_TOOL_TIMEOUT", str(MCP_TOOL_TIMEOUT_MS))
     return env
+
+
+def decode_console(data: bytes) -> str:
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data.decode(locale.getpreferredencoding(False), "replace")
 
 
 async def run_command(argv: list[str], *, timeout: float,

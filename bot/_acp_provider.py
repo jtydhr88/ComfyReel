@@ -13,6 +13,7 @@ from ._cli_common import (
     TURN_IDLE_TIMEOUT_S,
     TURN_MAX_S,
     base_spawn_env,
+    decode_console,
     kill_process_tree,
     run_command,
 )
@@ -135,7 +136,7 @@ class AcpProvider(AgentProvider):
                     version = out.decode("utf-8", "replace").strip().splitlines()
                     status = ProviderStatus(available=True, version=version[0] if version else "")
                 else:
-                    detail = err.decode("utf-8", "replace").strip()[-200:]
+                    detail = decode_console(err).strip()[-200:]
                     status = ProviderStatus(available=False, detail=coded(
                         "version_check_failed", f"{self.label} --version exited with {code}: {detail}",
                         agent=self.label, detail=detail))

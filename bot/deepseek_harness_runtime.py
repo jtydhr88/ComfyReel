@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-from ._cli_common import base_spawn_env
+from ._cli_common import base_spawn_env, decode_console
 from .errors import coded
 
 MAC_APP_COMMAND = Path("/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh")
@@ -92,6 +92,6 @@ async def ensure_profile(argv: list[str], profile: str) -> str:
         return coded("dsh_profile_failed", profile=profile, detail=str(e))
     if (profile_dir(profile) / "package.json").is_file():
         return ""
-    detail = (err or b"").decode("utf-8", "replace").strip()
+    detail = decode_console(err or b"").strip()
     text = f"could not create the {profile} profile" + (f": {detail[-400:]}" if detail else "")
     return coded("dsh_profile_failed", text, profile=profile, detail=detail[-400:])
