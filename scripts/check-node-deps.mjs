@@ -5,11 +5,8 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const PACKS = [
-  ['comfyui_controlnet_aux', 'jtydhr88/comfyui_controlnet_aux'],
   ['comfyui-inpaint-nodes', 'Acly/comfyui-inpaint-nodes'],
-  ['ComfyUI-VideoHelperSuite', 'Kosinkadink/ComfyUI-VideoHelperSuite'],
   ['ComfyUI-LTXVideo', 'jtydhr88/ComfyUI-LTXVideo'],
-  ['ComfyUI-KJNodes', 'jtydhr88/ComfyUI-KJNodes'],
   ['comfyui-kokoro', 'stavsap/comfyui-kokoro'],
   ['ComfyUI-Easy-IndexTTS2', 'jtydhr88/ComfyUI-Easy-IndexTTS2'],
   ['ComfyUI_FL-CosyVoice3', 'jtydhr88/ComfyUI_FL-CosyVoice3'],
