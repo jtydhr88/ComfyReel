@@ -6,6 +6,8 @@ import { likeOf, modelOf, modelsFor, SPEECH_MODELS, type ModelDef } from './mode
 import { currentOutput, upstream, useReel, type ReelNode } from '../canvas/store'
 import { STYLE_TARGETS } from './styleNode'
 import { SCORED } from './linkMedia'
+import { outKind } from '../actions/kinds'
+import { slotsFor } from '../actions/node'
 
 export type RefKind = 'image' | 'video' | 'audio'
 
@@ -38,7 +40,7 @@ export function altModel(node: ReelNode, kind: RefKind): ModelDef | undefined {
   return modelsFor(node.type!).find((m) => (m.refs?.[kind] ?? 0) > 0 && SPEECH_MODELS.includes(m.id) === speech)
 }
 
-const asRef = (n: ReelNode, kind: RefKind) => n.type === kind && n.data.op?.type !== 'motion'
+const asRef = (n: ReelNode, kind: RefKind) => outKind(n) === kind && n.data.op?.type !== 'motion'
 
 export const accepted = (node: ReelNode) => REF_KINDS.filter((k) => !checked(node) || refLimit(node, k) > 0 || altModel(node, k))
 
@@ -68,6 +70,13 @@ export function admitRef(target: ReelNode, kind: RefKind): boolean {
   return true
 }
 
+function admitAction(from: ReelNode, to: ReelNode): boolean {
+  const room = slotsFor(to, from)
+  if (!room || room.used < room.limit) return true
+  notify(room.limit ? t('actions.slotsFull', room.limit) : t('actions.noSlot'))
+  return false
+}
+
 function admitStyle(to: ReelNode | undefined): boolean {
   const ok = !!to && STYLE_TARGETS.includes(to.type!) && !to.data.op
   if (!ok) notify(t('p2.styleTarget'))
@@ -80,10 +89,12 @@ export function admitLink(source: string, target: string): boolean {
   const to = nodes.find((n) => n.id === target)
   if (to?.type === 'style') return false
   if (from?.type === 'style') return admitStyle(to)
-  const kind = from?.type as RefKind
-  if (!from || !to || !REF_KINDS.includes(kind) || !asRef(from, kind) || edges.some((e) => e.source === source && e.target === target)) return true
+  if (!from || !to || edges.some((e) => e.source === source && e.target === target)) return true
+  const kind = outKind(from) as RefKind
+  const custom = to.type === 'custom'
+  if (!custom && (!REF_KINDS.includes(kind) || !asRef(from, kind))) return true
   const at = useRefNotice.getState().at
-  const ok = admitRef(to, kind)
+  const ok = custom ? admitAction(from, to) : admitRef(to, kind)
   if (useRefNotice.getState().at !== at) setGraph(useReel.getState().nodes.map((n) => ({ ...n, selected: n.id === target })), useReel.getState().edges)
   return ok
 }

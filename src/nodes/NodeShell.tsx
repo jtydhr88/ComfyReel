@@ -20,7 +20,7 @@ const HandleDot = () => (
 interface Props {
   node: ReelNode
   width: number
-  height: number
+  height?: number
   info?: string
   source?: boolean
   children: ReactNode

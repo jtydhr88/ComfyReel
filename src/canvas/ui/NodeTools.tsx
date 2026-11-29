@@ -48,6 +48,6 @@ export function NodeTools({ node }: { node: ReelNode }) {
     )
   }
   const src = currentOutput(node)
-  if (!src || node.type === 'text') return null
+  if (!src || node.type === 'text' || node.type === 'custom') return null
   return <MediaTools node={node} src={src} />
 }

@@ -33,6 +33,8 @@ import { IconChevron, IconClock, IconFrame } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 import { Options, OptionSlider } from './Options'
 import { VoiceEffects } from '../../audio/ui/VoiceEffects'
+import { actionById, refId } from '../../actions/store'
+import { ModelParams } from '../../actions/ui/ActionCard'
 
 const quality = (q: string) => t(`quality.${q}`)
 const ratioLabel = (r: string) => (r === AUTO_RATIO ? t('gen.ratioAuto') : r)
@@ -202,17 +204,20 @@ export function SettingsPicker({ node }: { node: NodeOf<MediaKind> }) {
   const [open, setOpen] = useState(false)
   const set = (part: Partial<Settings>) => patch(node.id, { settings: { ...node.data.settings, ...part }, ...(node.data.outputs.length ? {} : { aspect: undefined }) })
   const Icon = node.type === 'audio' ? IconClock : IconFrame
+  const action = actionById(refId(node.data.model))
+  const text = action ? t('actions.settings') : summary(node)
   return (
     <>
-      <button ref={ref} className={`cr-gen-pick${open ? ' is-open' : ''}`} title={summary(node)} onClick={() => setOpen(!open)}>
-        <Icon /><span className="cr-gen-pick-text">{summary(node)}</span><IconChevron />
+      <button ref={ref} className={`cr-gen-pick${open ? ' is-open' : ''}`} title={text} onClick={() => setOpen(!open)}>
+        <Icon /><span className="cr-gen-pick-text">{text}</span><IconChevron />
       </button>
       <Popover anchor={ref.current} open={open} onClose={() => setOpen(false)} className="cr-settings">
-        {node.type === 'image' && (node.data.op?.type === 'scene'
+        {action && <ModelParams node={node} />}
+        {!action && node.type === 'image' && (node.data.op?.type === 'scene'
           ? <SceneOptions s={node.data.settings} set={set} />
           : <ImageOptions node={node} s={node.data.settings} set={set} />)}
-        {node.type === 'video' && <VideoOptions node={node} s={node.data.settings} set={set} />}
-        {node.type === 'audio' && <AudioOptions node={node} s={node.data.settings} set={set} />}
+        {!action && node.type === 'video' && <VideoOptions node={node} s={node.data.settings} set={set} />}
+        {!action && node.type === 'audio' && <AudioOptions node={node} s={node.data.settings} set={set} />}
       </Popover>
     </>
   )

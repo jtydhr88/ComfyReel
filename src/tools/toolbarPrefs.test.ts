@@ -21,8 +21,8 @@ describe('toolbar preferences', () => {
 
   it('orders and hides tools, and new tools still show up', () => {
     const out = arranged(LAYOUTS.audio, { order: ['stem', 'edit'], hidden: ['voice'] })
-    expect(ids(out)).toEqual(['stem', 'edit', 'split', 'sep'])
-    expect(orderedIds(LAYOUTS.audio, { order: ['gone', 'voice'], hidden: [] })).toEqual(['voice', 'edit', 'split', 'stem'])
+    expect(ids(out)).toEqual(['stem', 'edit', 'split', 'actions', 'sep'])
+    expect(orderedIds(LAYOUTS.audio, { order: ['gone', 'voice'], hidden: [] })).toEqual(['voice', 'edit', 'split', 'stem', 'actions'])
   })
 
   it('moves a tool one step and stops at the ends', () => {

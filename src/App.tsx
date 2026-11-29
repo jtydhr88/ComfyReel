@@ -6,6 +6,7 @@ import { startJobs } from './generation/jobs'
 import { LONG_JOBS } from './generation/longVideo'
 import { loadMaterials } from './generation/materials'
 import { loadWorkflowConfig } from './generation/customWorkflows'
+import { loadActions } from './actions/registry'
 import { loadToolPrompts } from './generation/toolPrompts'
 import { loadGenDefaults } from './generation/defaults'
 import { loadModels } from './generation/models'
@@ -32,7 +33,7 @@ function Editor({ id }: { id: string }) {
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     setFailed('')
-    const prefs = [loadWorkflowConfig(), loadToolPrompts(), loadGenDefaults()].map((p) => p.catch(() => {}))
+    const prefs = [loadWorkflowConfig(), loadToolPrompts(), loadGenDefaults(), loadActions()].map((p) => p.catch(() => {}))
     // the canvas opens at once; the model check runs behind it and controls that need it say they are checking
     void loadInstances().catch(() => {}).then(loadModels).catch(() => {})
     const ready = Promise.all([loadMaterials(), ...prefs])

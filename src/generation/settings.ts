@@ -90,6 +90,7 @@ export interface SettingsOf {
   director3d: LayoutSettings
   memo: NoSettings
   style: Direction
+  custom: NoSettings
 }
 
 export type Settings = SettingsOf[Kind]
@@ -104,6 +105,7 @@ const DEFAULTS: { [K in Kind]: () => SettingsOf[K] } = {
   director3d: () => ({ ratio: '16:9' }),
   memo: () => ({}),
   style: () => ({}),
+  custom: () => ({}),
 }
 
 export const defaultSettings = <K extends Kind>(kind: K): SettingsOf[K] => DEFAULTS[kind]()
@@ -120,6 +122,7 @@ export const REQUIRED: { [K in Kind]: readonly (keyof SettingsOf[K])[] } = {
   director3d: ['ratio'],
   memo: [],
   style: [],
+  custom: [],
 }
 
 const SPEECH = ['voice', 'voiceRef', 'speed', 'emotion', 'intensity', 'pitch', 'volume', 'stability', 'modify', 'soundEffect'] as const
@@ -134,4 +137,5 @@ export const SETTING_KEYS: { [K in Kind]: readonly (keyof SettingsOf[K])[] } = {
   director3d: ['ratio'],
   memo: [],
   style: ['style', 'lighting', 'styling', 'palette', 'composition', 'rhythm', 'camera'],
+  custom: [],
 }

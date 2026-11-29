@@ -38,6 +38,8 @@ import { toolPrompt } from './toolPrompts'
 import { keyframeSlots, keyframeTakes } from './keyframes'
 import { activeShots, shotPrompt, shotsProblem, shotsTotal } from './shots'
 import { editGraph, i2vGraph, t2iGraph, withContextWindows } from './workflows'
+import { carriesText, outKind, textOf } from '../actions/kinds'
+import { hostsAction, nodeBuilt, nodeNeed } from '../actions/node'
 
 const seed = (fixed?: number) => (fixed !== undefined && fixed >= 0 ? fixed : Math.floor(Math.random() * 2 ** 31))
 
@@ -46,7 +48,6 @@ const STEPS: Record<string, Record<string, number>> = { 'qwen-image-2.1': { low:
 export const tunable = (model: string) => model in STEPS
 
 const takeSeconds = (node: NodeOf<'video'>) => Math.min(node.data.settings.duration, modelOf(node.data.model)?.durations?.[1] ?? node.data.settings.duration)
-const carriesText = (n: ReelNode) => n.type === 'text' || n.type === 'memo'
 
 export interface Inputs { prompt: string; images: string[]; videos: string[]; audios: string[]; names: Record<'image' | 'video' | 'audio', string[]>; control?: string }
 
@@ -57,7 +58,7 @@ export const controlOf = (node: ReelNode): ReelNode | undefined =>
 /** What a video node will be given once the nodes it is connected to have run: a picture still being rendered counts. */
 export function plannedCounts(node: ReelNode) {
   const ups = upstream(node.id).filter((n) => n.data.op?.type !== 'motion')
-  const count = (kind: string) => ups.filter((n) => n.type === kind && (currentOutput(n) || n.data.prompt.trim() || n.data.job)).length
+  const count = (kind: string) => ups.filter((n) => outKind(n) === kind && (currentOutput(n) || n.data.prompt.trim() || n.data.job)).length
   return { images: count('image'), videos: count('video'), audios: count('audio') }
 }
 
@@ -65,8 +66,8 @@ export function gatherInputs(node: ReelNode): Inputs {
   const ups = upstream(node.id)
   // media models get plain text; text-to-text keeps the Markdown
   const media = node.type === 'image' || node.type === 'video' || node.type === 'audio'
-  const texts = ups.filter(carriesText).map((n) => (media ? plainText(n.data.text) : n.data.text.trim())).filter(Boolean)
-  const withOutput = (kind: string) => ups.filter((n) => n.type === kind && currentOutput(n))
+  const texts = ups.filter(carriesText).map((n) => (media ? plainText(textOf(n)) : textOf(n).trim())).filter(Boolean)
+  const withOutput = (kind: string) => ups.filter((n) => outKind(n) === kind && currentOutput(n))
   const isControl = (n: ReelNode) => node.type === 'video' && !node.data.op && n.data.op?.type === 'motion'
   const control = withOutput('video').find(isControl)
   const [images, videos, audios] = [withOutput('image'), withOutput('video').filter((n) => !isControl(n)), withOutput('audio')]
@@ -419,6 +420,7 @@ function sourceLoras(node: ReelNode, inputs: Inputs): LoraPick[] {
 }
 
 export function buildGraph(node: ReelNode, take = 0): Promise<Built> {
+  if (hostsAction(node)) return nodeBuilt(node)
   const inputs = gatherInputs(node)
   if (node.data.op) {
     const loras = sourceLoras(node, inputs)
@@ -451,7 +453,10 @@ export function inputKey(node: ReelNode): string {
   const inputs = gatherInputs(node)
   const { prompt, images, videos, audios, control } = inputs
   const carried = sourceLoras(node, inputs)
-  return JSON.stringify([{ prompt, images, videos, audios, control },model, settings, op, timeline?.clips, timeline?.texts, timeline?.subtitles, ...(carried.length ? [carried] : [])])
+  const hosted = hostsAction(node) ? [node.data.values, ...(node.type === 'custom' ? [node.data.action, node.data.bind] : [])] : []
+  return JSON.stringify([
+    { prompt, images, videos, audios, control }, model, settings, op, timeline?.clips, timeline?.texts, timeline?.subtitles, ...(carried.length ? [carried] : []), ...hosted,
+  ])
 }
 
 export function graphFor(node: ReelNode, model = node.data.model): string {
@@ -474,9 +479,10 @@ export type Need = 'prompt' | 'image' | 'promptOrImage' | 'media' | 'promptOrMed
 export function missingInput(node: ReelNode): Need | null {
   const inputs = gatherInputs(node)
   const own = node.type === 'video' && camerasDeferred(node.data.settings.mode) ? stripCameras(node.data.prompt) : node.data.prompt.trim()
-  const typed = !!own || upstream(node.id).some((n) => carriesText(n) && n.data.text.trim())
+  const typed = !!own || upstream(node.id).some((n) => carriesText(n) && textOf(n).trim())
   const media = inputs.images.length + inputs.videos.length + inputs.audios.length > 0
   const { op } = node.data
+  if (hostsAction(node)) return nodeNeed(node)
   if (node.type === 'script') return typed || inputs.videos.length ? null : 'prompt'
   if (node.type === 'text') return typed ? null : 'prompt'
   if (op) return opMissing(op, inputs, typed)

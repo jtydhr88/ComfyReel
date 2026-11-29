@@ -17,6 +17,8 @@ import { LAYOUTS, type SplitSpec } from './layouts'
 import { itemsIn, type BarCtx, type BarKind, type Entry } from './tools'
 import { arranged, loadPicks, loadToolbarPrefs, pick, usePicks, useToolbarPrefs } from '../toolbarPrefs'
 import { CustomizeBar } from './CustomizeBar'
+import { useActions } from '../../actions/store'
+import { ACTION_SLOT, actionItems } from '../../actions/ui/toolbar'
 
 const IconCustomize = () => (
   <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
@@ -68,13 +70,14 @@ export function Toolbar({ node, src }: { node: ReelNode; src: string }) {
   const [overlay, show] = useState<ReactNode>(null)
   const ctx = useBarCtx(node, src, show, (tool) => open(node.id, tool), (op, name, start = false) => deriveOp(node, op, name, opOutput(op), start))
   const prefs = useToolbarPrefs((s) => s.prefs[kind])
+  const actions = useActions((s) => s.list)
   useEffect(() => { void loadToolbarPrefs(); void loadPicks() }, [])
   return (
     <>
       {kind !== 'audio' && <SubjectSync node={node} />}
       {arranged(LAYOUTS[kind], prefs).map((s, i) => {
         if (s === 'sep' || s === 'tall') return <Sep key={i} tall={s === 'tall'} />
-        const shown = itemsIn(kind, s.slot, ctx)
+        const shown = s.slot === ACTION_SLOT ? actionItems(kind, node, actions) : itemsIn(kind, s.slot, ctx)
         if (s.split) return <SplitSlot key={s.slot} slot={`${kind}.${s.slot}`} spec={s.split} shown={shown} />
         return shown.map(([e, item]) => (s.icons
           ? <IconBtn key={`${s.slot}${e.order}`} icon={item.icon!} title={item.label} disabled={item.disabled} onClick={item.act} />

@@ -2,6 +2,7 @@ import type { NodeOf, ReelNode } from '../canvas/store'
 import type { Need, Inputs } from '../generation/generate'
 import type { MediaKind } from '../generation/models'
 import type { Built } from '../generation/ops'
+import { t } from '../platform/i18n'
 
 export interface ToolOps {}
 
@@ -28,7 +29,16 @@ export const OPS = Object.fromEntries(defs.map((d) => [d.type, d])) as { [K in k
 
 export const AGENT_TOOLS = Object.fromEntries(defs.filter((d) => d.agent).map((d) => [d.agent!.name, d]))
 
-const defOf = (op: Op) => OPS[op.type] as unknown as OpDef
+const RUNTIME = new Map<string, OpDef>()
+
+export function setRuntimeOps(list: OpDef[]) {
+  RUNTIME.clear()
+  for (const def of list) RUNTIME.set(def.type, def)
+}
+
+const GONE = { type: '', output: 'image', needs: null, build: () => { throw new Error(t('actions.gone')) } } as unknown as OpDef
+
+const defOf = (op: Op) => (OPS as Record<string, OpDef | undefined>)[op.type] ?? RUNTIME.get(op.type) ?? GONE
 
 const SOURCE: Record<Exclude<Needs, null>, string> = { image: 'image', video: 'video', audio: 'audio', media: 'audio or video' }
 

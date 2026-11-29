@@ -1,3 +1,5 @@
+import { surfaceOf } from '../../actionkit/surface'
+import { useActions } from '../../actions/store'
 import { directionCatalog } from '../../direction/parse'
 import { EMOTIONS } from '../../generation/generate'
 import { VIDEO_RESOLUTIONS } from '../../generation/defaults'
@@ -34,5 +36,10 @@ export default () => ({
     note: 'kokoro speaks the prompt; cosyvoice and index-tts clone a connected audio and take settings emotion (one of emotions) ' +
       'with intensity 0-1 and stability 0-1; cosyvoice also speaks fillers written as (laughs), (sighs), (breath); ' +
       'ace-step makes music; stable-audio makes sound effects',
+  },
+  custom: {
+    actions: useActions.getState().list.map((def) => ({ id: def.id, name: def.name, surface: surfaceOf(def) })),
+    note: 'the user\'s custom actions: add_node kind custom with action <id>, or run_action; list_actions gives their inputs and params. ' +
+      'Models action:<id> above run an action with no required media input; set its params with update_node params',
   },
 })

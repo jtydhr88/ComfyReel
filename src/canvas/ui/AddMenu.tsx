@@ -5,11 +5,13 @@ import { t } from '../../platform/i18n'
 import type { MaterialKind } from '../../generation/materials'
 import type { Kind } from '../../generation/models'
 import { IconEffectLib, IconMaterials, IconStyleLib } from '../../ui/assetIcons'
-import { IconChevronRight, IconHistory, IconPerson, IconScissors, IconSearch, IconSpark, IconUpload, KIND_ICONS, stroke } from '../../ui/icons'
+import { IconAction, IconChevronRight, IconHistory, IconPerson, IconScissors, IconSearch, IconSpark, IconUpload, KIND_ICONS, stroke } from '../../ui/icons'
+import type { ActionDef } from '../../actionkit/types'
+import { actionRef, useActions } from '../../actions/store'
 import { useMaterialModal } from './ToolbarMenus'
 import '../../styles/canvas.css'
 
-export type AddChoice = Kind | 'upload' | 'edit' | 'history' | 'library' | 'director' | 'breakdown'
+export type AddChoice = Kind | 'upload' | 'edit' | 'history' | 'library' | 'director' | 'breakdown' | `action:${string}`
 
 const MARGIN = 12
 const SUB_W = 180
@@ -27,7 +29,15 @@ export function AddMenu({ at, anchor = 'point', onPick, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
   const [query, setQuery] = useState<string | null>(null)
-  const [sub, setSub] = useState<{ left: number; top: number } | null>(null)
+  const [sub, setSub] = useState<{ left: number; top: number; which: 'materials' | 'actions' } | null>(null)
+  const actions = useActions((s) => s.list)
+  const subRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const el = subRef.current
+    const over = el && sub ? el.getBoundingClientRect().bottom - (innerHeight - MARGIN) : 0
+    if (el && sub && over > 0) el.style.top = `${Math.max(MARGIN, sub.top - over)}px`
+  }, [sub])
 
   useLayoutEffect(() => {
     const r = ref.current!.getBoundingClientRect()
@@ -60,10 +70,20 @@ export function AddMenu({ at, anchor = 'point', onPick, onClose }: Props) {
       </button>
     )
   }
-  const openSub = (el: HTMLElement) => {
+  const openSub = (el: HTMLElement, which: 'materials' | 'actions') => {
     const r = el.getBoundingClientRect()
-    setSub({ left: r.right + SUB_W + 8 > innerWidth ? r.left - SUB_W - 8 : r.right + 8, top: r.top - 6 })
+    setSub({ left: r.right + SUB_W + 8 > innerWidth ? r.left - SUB_W - 8 : r.right + 8, top: r.top - 6, which })
   }
+  const subRow = (which: 'materials' | 'actions', icon: ReactNode, label: string) => (!q || label.toLowerCase().includes(q)) && (
+    <button className="cr-menu-item" aria-haspopup="menu" aria-expanded={sub?.which === which} onMouseEnter={(e) => openSub(e.currentTarget, which)} onClick={(e) => openSub(e.currentTarget, which)}>
+      <span className="cr-add-icon">{icon}</span><span>{label}</span><span className="cr-gen-fill" /><IconChevronRight size={12} />
+    </button>
+  )
+  const actionRow = (def: ActionDef) => (
+    <button key={def.id} className="cr-menu-item" title={def.description} onClick={() => onPick(actionRef(def.id))}>
+      <span className="cr-add-icon"><IconAction size={20} /></span><span>{def.name}</span>
+    </button>
+  )
   const openLib = (kind: MaterialKind) => {
     useMaterialModal.setState({ kind })
     onClose()
@@ -85,13 +105,18 @@ export function AddMenu({ at, anchor = 'point', onPick, onClose }: Props) {
       {row('audio', KIND_ICONS.audio)}
       {row('script', KIND_ICONS.script)}
       {row('memo', KIND_ICONS.memo)}
-      {(!q || t('materials.title').toLowerCase().includes(q)) && (
-        <button className="cr-menu-item" aria-haspopup="menu" aria-expanded={!!sub} onMouseEnter={(e) => openSub(e.currentTarget)} onClick={(e) => openSub(e.currentTarget)}>
-          <span className="cr-add-icon"><IconMaterials size={20} /></span><span>{t('materials.title')}</span><span className="cr-gen-fill" /><IconChevronRight size={12} />
-        </button>
+      {subRow('materials', <IconMaterials size={20} />, t('materials.title'))}
+      {subRow('actions', <IconAction size={20} />, t('actions.add'))}
+      {q && actions.filter((def) => def.name.toLowerCase().includes(q)).map(actionRow)}
+      {sub?.which === 'actions' && (
+        <div ref={subRef} className="cr-popover cr-add-sub" style={{ left: sub.left, top: sub.top, width: SUB_W, maxHeight: innerHeight - 2 * MARGIN, overflowY: 'auto' }} role="menu">
+          <button className="cr-menu-item" onClick={() => onPick('custom')}><span className="cr-add-icon"><IconAction size={20} /></span>{t('actions.addEmpty')}</button>
+          {actions.map(actionRow)}
+          <button className="cr-menu-item" onClick={() => { onClose(); useActions.setState({ open: true }) }}><span className="cr-add-icon" />{t('actions.manage')}</button>
+        </div>
       )}
-      {sub && (
-        <div className="cr-popover cr-add-sub" style={{ ...sub, width: SUB_W }} role="menu">
+      {sub?.which === 'materials' && (
+        <div className="cr-popover cr-add-sub" style={{ left: sub.left, top: sub.top, width: SUB_W }} role="menu">
           <button className="cr-menu-item" onClick={() => openLib('style')}><span className="cr-add-icon"><IconStyleLib size={20} /></span>{t('toolbar.styleLib')}</button>
           <button className="cr-menu-item" onClick={() => openLib('effect')}><span className="cr-add-icon"><IconEffectLib size={20} /></span>{t('toolbar.effectLib')}</button>
         </div>

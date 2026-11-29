@@ -26,6 +26,8 @@ import { fillWith } from '../fill'
 import { MemoNode } from '../../nodes/MemoNode'
 import { ScriptNode } from '../../nodes/ScriptNode'
 import { StyleNode } from '../../nodes/StyleNode'
+import { CustomNode } from '../../nodes/CustomNode'
+import { customData, refId } from '../../actions/store'
 import { TextNode } from '../../nodes/TextNode'
 import { freeNear, GAP, gridSpots, sizeOfNew } from '../placement'
 import { SUBJECT_MIME } from '../refDrag'
@@ -50,6 +52,7 @@ import { OpeningHost } from '../../opening/ui/Editor'
 import { PanoramaHost } from '../../tools/image/ui/PanoramaHost'
 import { InstancesDialog } from './InstancesDialog'
 import { WorkflowsDialog } from '../../generation/ui/WorkflowsDialog'
+import { ActionsDialog } from '../../actions/ui/ActionsDialog'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { StarterCards } from './StarterCards'
 import { isDocument, placeDocuments } from '../../nodes/textDocs'
@@ -77,6 +80,7 @@ const nodeTypes = {
   director3d: guarded(Director3dNode),
   memo: guarded(MemoNode),
   style: guarded(StyleNode),
+  custom: guarded(CustomNode),
 }
 const edgeTypes = { default: FlowEdge }
 
@@ -201,7 +205,8 @@ export function Canvas() {
 
   const create = (choice: AddChoice, m: Menu) => {
     setMenu(null)
-    const kind = (['upload', 'history', 'library', 'director', 'breakdown'] as AddChoice[]).includes(choice) ? null : choice === 'edit' ? 'video' : choice as Kind
+    const action = refId(choice)
+    const kind = (['upload', 'history', 'library', 'director', 'breakdown'] as AddChoice[]).includes(choice) ? null : choice === 'edit' ? 'video' : action ? 'custom' : choice as Kind
     const [w, h] = kind ? sizeOfNew({ type: kind, data: { settings: defaultSettings(kind), outputs: [], ...(choice === 'edit' ? editData() : {}) } } as never) : [BASE, BASE]
     // a node added from a + handle sits on that side of the drop point, then moves to the nearest free spot
     const x = m.from ? (m.from.source ? m.flow.x : m.flow.x - w) : m.flow.x - w / 2
@@ -211,7 +216,7 @@ export function Canvas() {
     if (choice === 'director') return useBot.setState({ open: true })
     if (choice === 'upload') return void pickFiles('image/*,video/*,audio/*', true).then((list) => placeFiles(list, at))
     if (choice === 'breakdown') return void pickFiles('video/*', false).then(([v]) => v && useTool.getState().open(addNode('video', at, { outputs: [v.url], name: v.name }), 'breakdown'))
-    const id = choice === 'edit' ? addNode('video', at, editData()) : addNode(choice, at)
+    const id = choice === 'edit' ? addNode('video', at, editData()) : action ? addNode('custom', at, customData(action)) : addNode(choice as Kind, at)
     if (m.from) m.from.source ? link(m.from.id, id) : link(id, m.from.id)
   }
 
@@ -389,6 +394,7 @@ export function Canvas() {
       <ShortcutsDialog />
       <InstancesDialog />
       <WorkflowsDialog />
+      <ActionsDialog />
       <Toast />
       <PanoramaHost />
       <ErrorBoundary kind="overlay" onClose={() => useDirector.getState().close()}><Director3dHost /></ErrorBoundary>

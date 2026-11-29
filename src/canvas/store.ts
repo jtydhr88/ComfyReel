@@ -11,6 +11,7 @@ import { modelsFor, type Kind } from '../generation/models'
 import { defaultSettings, type Settings, type SettingsOf } from '../generation/settings'
 import type { Opening } from '../opening/store'
 import type { Op } from '../tools/ops'
+import type { ActionValues, OutputKind } from '../actionkit/types'
 import type { Script } from '../script/script'
 import type { Role } from '../storyboard/storyboard'
 import type { AgentEditing, AiEditParams } from '../timeline/aiModes'
@@ -22,7 +23,9 @@ export interface ChainPlan { kind: string; steps: number; data: unknown; loras?:
 interface ChainState { plan: ChainPlan; done: string[][]; prompt?: string; result?: string }
 
 /** `target` is the node a smart edit export lands in, chosen when it starts. */
-export interface Job { id: string; started: number; result: string; queue?: string[]; chain?: ChainState; target?: string }
+export interface JobOutput { node: string; kind: OutputKind }
+
+export interface Job { id: string; started: number; result: string; queue?: string[]; chain?: ChainState; target?: string; outputs?: JobOutput[] }
 
 type BaseData = {
   name: string
@@ -48,6 +51,8 @@ type BaseData = {
   rating?: number
   ratings?: Record<string, number>
   favorite?: boolean
+  values?: ActionValues
+  extras?: Record<string, Partial<Record<OutputKind, string[]>>>
 }
 
 type MediaData = { subject?: SubjectLink; key?: boolean | Role }
@@ -66,6 +71,7 @@ type KindData = {
   director3d: { composition?: Composition; cover?: string; coverRevision?: string; panorama?: DirectorPanorama }
   memo: { size?: [number, number]; bg?: string }
   style: Record<never, never>
+  custom: { action?: string; bind?: Record<string, string> }
 }
 
 type DataOf<K extends Kind> = BaseData & KindData[K] & { settings: SettingsOf[K] }
@@ -80,6 +86,7 @@ export type ReelNode =
   | Node<DataOf<'director3d'>, 'director3d'>
   | Node<DataOf<'memo'>, 'memo'>
   | Node<DataOf<'style'>, 'style'>
+  | Node<DataOf<'custom'>, 'custom'>
 
 export type NodeOf<K extends Kind> = Extract<ReelNode, { type: K }>
 
@@ -122,7 +129,7 @@ interface State extends Project {
   setGraph: (nodes: ReelNode[], edges: Edge[]) => void
 }
 
-const PREFIX: Record<Kind, string> = { text: 't', image: 'i', video: 'v', audio: 'a', group: 'g', script: 's', director3d: 'd', memo: 'm', style: 'y' }
+const PREFIX: Record<Kind, string> = { text: 't', image: 'i', video: 'v', audio: 'a', group: 'g', script: 's', director3d: 'd', memo: 'm', style: 'y', custom: 'c' }
 
 export const newNodeId = (kind: Kind) => `${PREFIX[kind]}-${shortId()}`
 

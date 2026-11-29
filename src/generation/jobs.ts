@@ -6,7 +6,7 @@ import { interrupt, queuePrompt, untilStopped, waitForFiles, type QueueState } f
 import { buildGraph, canGenerate, inputKey, isH3, write, writes } from './generate'
 import { chainLorasOn } from './loras'
 import { shortId } from '../platform/id'
-import { recordHistory } from '../library/library'
+import { jobFiles, remember, withExtras } from './results'
 import type { Built } from './ops'
 import { chainDef } from './chains'
 import { regenerated } from '../script/script'
@@ -141,17 +141,15 @@ async function watch(nodeId: string, promptId: string, result: string) {
   const { patch } = useReel.getState()
   followed.add(promptId)
   try {
-    const files = await waitForFiles(promptId, result, (queue) => track(nodeId, promptId, queue), () => live(nodeId, promptId))
+    const { files, extra } = await jobFiles(nodeById(nodeId)?.data.job, promptId, result, (queue) => track(nodeId, promptId, queue), () => live(nodeId, promptId))
     const node = nodeById(nodeId)
     if (!node?.data.job || !live(nodeId, promptId)) return
     const render = isEdit(node)
     const job = without(node.data.job, promptId)
-    patch(nodeId, { ...(render ? {} : { outputs: [...files, ...node.data.outputs], current: 0 }), job, ...(job ? {} : { error: node.data.failedJob ? node.data.error : '' }) })
+    const done = render ? {} : { outputs: [...files, ...node.data.outputs], current: 0, ...withExtras(node, files, extra) }
+    patch(nodeId, { ...done, job, ...(job ? {} : { error: node.data.failedJob ? node.data.error : '' }) })
     const owner = render ? files[0] && finishRender(nodeId, files[0], node.data.job.target) : node
-    if (owner && (owner.type === 'image' || owner.type === 'video' || owner.type === 'audio')) {
-      const { id: project } = useReel.getState()
-      recordHistory(files.map((src) => ({ src, kind: owner.type as 'image' | 'video' | 'audio', name: owner.data.name, prompt: owner.data.prompt, project, node: owner.id, created: Date.now() })))
-    }
+    if (owner) remember(owner, files)
   } catch (e) {
     const job = nodeById(nodeId)?.data.job
     if (!job || !live(nodeId, promptId)) return
@@ -302,10 +300,7 @@ function deliver(nodeId: string, files: string[]) {
   const node = nodeById(nodeId)
   if (!node) return
   useReel.getState().patch(nodeId, { outputs: [...files, ...node.data.outputs], current: 0, job: null, error: '' })
-  if (node.type === 'image' || node.type === 'video' || node.type === 'audio') {
-    const { id: project } = useReel.getState()
-    recordHistory(files.map((src) => ({ src, kind: node.type as 'image' | 'video' | 'audio', name: node.data.name, prompt: node.data.prompt, project, node: node.id, created: Date.now() })))
-  }
+  remember(node, files)
 }
 
 /**
@@ -390,7 +385,7 @@ async function start(nodeId: string, on?: string) {
       for (const id of ids) void interrupt(id)
       throw e
     }
-    patch(nodeId, { job: { id: ids[0], started: Date.now(), result: first.result, queue: ids.slice(1), ...(isEdit(node) ? { target: newNodeId('video') } : {}) }, genKey })
+    patch(nodeId, { job: { id: ids[0], started: Date.now(), result: first.result, queue: ids.slice(1), outputs: first.outputs, ...(isEdit(node) ? { target: newNodeId('video') } : {}) }, genKey })
     ids.forEach((id) => void follow(nodeId, id, first.result))
   } catch (e) {
     patch(nodeId, await failure(e))

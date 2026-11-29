@@ -9,8 +9,11 @@ import { COSYVOICE, SPEECH_GRAPHS } from '../audio/speech'
 import { VACE, VACE_MODELS } from '../tools/video/subjectVace'
 import type { CustomAction } from './customMarkers'
 import { useWorkflowConfig } from './customWorkflows'
+import { actionRef, refId, useActions } from '../actions/store'
+import { primaryOutput } from '../actionkit/io'
+import { resultKind, surfaceOf } from '../actionkit/surface'
 
-export type Kind = 'text' | 'image' | 'video' | 'audio' | 'group' | 'script' | 'director3d' | 'memo' | 'style'
+export type Kind = 'text' | 'image' | 'video' | 'audio' | 'group' | 'script' | 'director3d' | 'memo' | 'style' | 'custom'
 
 export type MediaKind = 'image' | 'video' | 'audio'
 
@@ -27,6 +30,7 @@ export interface ModelDef {
   durations?: [number, number]
   dir?: { name: string; files: string[] }
   custom?: CustomAction
+  action?: string
   like?: string
   modes?: VideoMode[]
 }
@@ -113,7 +117,19 @@ export function customModels(kind?: Kind): ModelDef[] {
   })
 }
 
-export const modelOf = (id: string) => MODELS.find((m) => m.id === id) ?? (id.startsWith(CUSTOM_PREFIX) ? customModels().find((m) => m.id === id) : undefined)
+const REF_KINDS = ['image', 'video', 'audio'] as const
+
+export function actionModels(kind?: Kind): ModelDef[] {
+  return useActions.getState().list.flatMap((def) => {
+    const made = resultKind(primaryOutput(def.io)?.kind)
+    if (surfaceOf(def) !== 'model' || (made !== 'image' && made !== 'video' && made !== 'audio') || (kind && kind !== made)) return []
+    const refs = Object.fromEntries(REF_KINDS.map((k) => [k, def.io.inputs.filter((it) => it.kind === k).length]))
+    return [{ id: actionRef(def.id), kind: made, label: def.name, desc: def.description || t('actions.modelDesc'), eta: 0, graphs: [], action: def.id, refs }]
+  })
+}
+
+export const modelOf = (id: string) => MODELS.find((m) => m.id === id)
+  ?? (id.startsWith(CUSTOM_PREFIX) ? customModels().find((m) => m.id === id) : refId(id) ? actionModels().find((m) => m.id === id) : undefined)
 
 export function customOf(id: string): CustomAction | undefined {
   const action = id.slice(CUSTOM_PREFIX.length) as CustomAction
@@ -261,7 +277,7 @@ export const cloneModel = (saved?: string) => (saved && CLONE_MODELS.includes(sa
 export function modelsFor(kind: Kind): ModelDef[] {
   const all = MODELS.filter((m) => m.kind === kind)
   const ok = all.filter((m) => !missingFor(m.id).length)
-  return [...(ok.length ? ok : all), ...customModels(kind)]
+  return [...(ok.length ? ok : all), ...customModels(kind), ...actionModels(kind)]
 }
 
 export const VIDEO_MODES = ['text', 'image', 'frames', 'imageRef', 'videoRef', 'audioRef', 'talking', 'reference', 'keyframes', 'long'] as const

@@ -62,7 +62,7 @@ describe('agent commands', () => {
     expect(nodeById(id)).toMatchObject({ type: 'style', data: { settings: { style: 'wuxia-epic', palette: { id: 'moss-shadow' } } } })
     expect(nodeById(id)!.data.name).toBeTruthy()
     expect(() => addNode({ kind: 'look', x: 0, y: 0, settings: { composition: 'nope' } })).toThrow('unknown composition')
-    expect(() => addNode({ kind: 'style', x: 0, y: 0 })).toThrow('kind must be one of text, image, video, audio, script, edit, look; got "style"')
+    expect(() => addNode({ kind: 'style', x: 0, y: 0 })).toThrow('kind must be one of text, image, video, audio, script, edit, look, custom; got "style"')
     expect(shot.id).toBeTruthy()
   })
 })

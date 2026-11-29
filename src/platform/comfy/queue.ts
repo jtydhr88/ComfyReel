@@ -160,7 +160,7 @@ async function snapshot(promptId: string, alive: Alive): Promise<{ queue: QueueS
   return { queue: { running: [], pending: ahead < 0 ? [] : [...Array<string>(ahead).fill(''), promptId] }, hist, queued: false }
 }
 
-async function waitForOutput<T>(promptId: string, node: string, pick: (out: Record<string, any>) => T | null, watch: (queue: QueueState) => boolean, alive: Alive): Promise<T> {
+async function waitForOutput<T>(promptId: string, pick: (outputs: Record<string, any>) => T | null, watch: (queue: QueueState) => boolean, alive: Alive): Promise<T> {
   let misses = 0
   for (;;) {
     const { queue, hist, queued } = await snapshot(promptId, alive)
@@ -172,7 +172,7 @@ async function waitForOutput<T>(promptId: string, node: string, pick: (out: Reco
       if (err) throw new JobError(String(err[1]?.exception_message ?? 'execution failed'), machineOf(promptId))
       if (messages.some((m) => m[0] === 'execution_interrupted')) throw new Error(t('job.interrupted'))
       if (hist.status?.status_str === 'error') throw new JobError('execution failed', machineOf(promptId))
-      const value = hist.outputs?.[node] ? pick(hist.outputs[node]) : null
+      const value = hist.outputs ? pick(hist.outputs) : null
       if (value !== null) return value
       if (hist.status?.completed) throw new Error('the workflow produced no output')
     } else if (!queued && ++misses >= 2) {
@@ -182,14 +182,28 @@ async function waitForOutput<T>(promptId: string, node: string, pick: (out: Reco
   }
 }
 
+const filesOf = (out: Record<string, any> | undefined): string[] => {
+  const items: FileRef[] = out ? [...(out.images ?? []), ...(out.videos ?? []), ...(out.gifs ?? []), ...(out.audio ?? []), ...(out['3d'] ?? [])] : []
+  return items.map(viewUrl)
+}
+
 /** `alive` says whether the job is still wanted: it ends the wait, also while the job's machine cannot be reached. */
 export function waitForFiles(promptId: string, node: string, watch: (queue: QueueState) => boolean = () => true, alive = always): Promise<string[]> {
-  return waitForOutput(promptId, node, (out) => {
-    const items: FileRef[] = [...(out.images ?? []), ...(out.videos ?? []), ...(out.gifs ?? []), ...(out.audio ?? []), ...(out['3d'] ?? [])]
-    return items.length ? items.map(viewUrl) : null
+  return waitForOutput(promptId, (outputs) => {
+    const files = filesOf(outputs[node])
+    return files.length ? files : null
   }, watch, alive)
 }
 
+const resultsOf = (out: Record<string, any> | undefined): string[] => {
+  const files = filesOf(out)
+  return files.length ? files : Array.isArray(out?.text) ? out.text.map(String) : []
+}
+
+export function waitForResults(promptId: string, nodes: string[], watch: (queue: QueueState) => boolean, alive = always): Promise<Record<string, string[]>> {
+  return waitForOutput(promptId, (outputs) => (resultsOf(outputs[nodes[0]]).length ? Object.fromEntries(nodes.map((n) => [n, resultsOf(outputs[n])])) : null), watch, alive)
+}
+
 export function waitForText(promptId: string, node: string): Promise<string> {
-  return waitForOutput(promptId, node, (out) => out.text?.[0] ?? null, () => true, always)
+  return waitForOutput(promptId, (outputs) => outputs[node]?.text?.[0] ?? null, () => true, always)
 }

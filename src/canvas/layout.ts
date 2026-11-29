@@ -7,6 +7,7 @@ export const EDIT_WIDTH = 566
 export const MEMO_HEIGHT = 220
 export const MIN_ZOOM = 0.1
 export const STYLE_SIZE = 242
+export const CUSTOM_WIDTH = 380
 const AUDIO_ROW = 148
 
 export function sizeFor(aspect: number): [number, number] {
@@ -19,6 +20,7 @@ export function nodeSize(node: ReelNode, aspect: number | null): [number, number
   if (node.type === 'text') return [BASE, BASE]
   if (node.type === 'memo') return node.data.size ?? [BASE, MEMO_HEIGHT]
   if (node.type === 'style') return [STYLE_SIZE, STYLE_SIZE]
+  if (node.type === 'custom') return [CUSTOM_WIDTH, BASE]
   if (isEdit(node)) return [EDIT_WIDTH, BASE]
   return sizeFor(aspect ?? ratioOf(node.data.settings.ratio))
 }

@@ -148,7 +148,14 @@ export const IconDirector3d = ({ size = 18 }: P) => stroke(size, (
   </>
 ))
 
-export const KIND_ICONS ={ text: IconText, image: IconImage, video: IconVideo, audio: IconAudio, group: IconGroup, script: IconScript, director3d: IconDirector3d, memo: IconLink, style: IconBrush }
+export const IconAction = ({ size = 18 }: P) => stroke(size, (
+  <><rect x="3" y="3" width="6" height="6" rx="1.5" /><rect x="11" y="11" width="6" height="6" rx="1.5" /><path d="M9 6h3a2 2 0 012 2v3M11 14H8a2 2 0 01-2-2V9" /></>
+))
+
+export const KIND_ICONS = {
+  text: IconText, image: IconImage, video: IconVideo, audio: IconAudio, group: IconGroup, script: IconScript, director3d: IconDirector3d, memo: IconLink, style: IconBrush,
+  custom: IconAction,
+}
 export const IconSearch = ({ size = 16 }: P) => stroke(size, <><circle cx="9" cy="9" r="5.5" /><path d="M13 13l3.5 3.5" /></>)
 export const IconRotate = ({ size = 16 }: P) => stroke(size, <path d="M15.5 10a5.5 5.5 0 11-1.6-3.9M15.5 3.5v3h-3" />)
 export const IconAspect = ({ size = 18 }: P) => stroke(size, <><rect x="3" y="3" width="14" height="14" rx="2" /><path d="M3 11h6v6" /></>)

@@ -8,6 +8,7 @@ import { useReel } from '../store'
 import { flush, useUnsaved } from '../sync'
 import { backToComfyUI } from '../../platform/comfyHome'
 import { useWorkflowConfig } from '../../generation/customWorkflows'
+import { useActions } from '../../actions/store'
 import { IconEdit } from '../../ui/assetIcons'
 import { IconBoard, IconCheck, IconChevron, IconExpand, IconFlow, IconLogo, IconPlus, IconTrash } from '../../ui/icons'
 import { ask } from '../../ui/ask'
@@ -94,6 +95,7 @@ export function LogoMenu() {
         <button onClick={() => { setOpen(false); useUi.setState({ panel: 'versions' }) }}>{t('toolbar.versions')}</button>
         <button onClick={() => { setOpen(false); useUi.setState({ instances: true }) }}>{t('instances.menu')}</button>
         <button onClick={() => { setOpen(false); useWorkflowConfig.setState({ open: true }) }}>{t('customWorkflows.menu')}</button>
+        <button onClick={() => { setOpen(false); useActions.setState({ open: true }) }}>{t('actions.menu')}</button>
         <div className="cr-menu-sep" />
         <DefaultResolution />
         <div className="cr-menu-sep" />

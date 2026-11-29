@@ -184,6 +184,16 @@ class CustomWorkflow(Base):
     updated: Mapped[int] = mapped_column(Integer)
 
 
+class CustomAction(Base):
+    __tablename__ = "comfyreel_custom_actions"
+
+    user:    Mapped[str] = mapped_column(String, primary_key=True)
+    id:      Mapped[str] = mapped_column(String, primary_key=True)
+    data:    Mapped[str] = mapped_column(Text)
+    created: Mapped[int] = mapped_column(Integer)
+    updated: Mapped[int] = mapped_column(Integer)
+
+
 class Skill(Base):
     __tablename__ = "comfyreel_skills"
 

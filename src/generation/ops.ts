@@ -6,9 +6,9 @@ import { editBase } from './base'
 import { rewire } from './customNeeds'
 import { fillPrompt, toolPrompt } from './toolPrompts'
 import { INPAINT_PROMPT } from '../tools/image/prompts'
-import type { ChainPlan } from '../canvas/store'
+import type { ChainPlan, JobOutput } from '../canvas/store'
 
-export interface Built { graph: PromptGraph; result: string; runOn?: string; chain?: ChainPlan }
+export interface Built { graph: PromptGraph; result: string; runOn?: string; chain?: ChainPlan; outputs?: JobOutput[] }
 
 export const chained = (chain: ChainPlan): Built => ({ graph: {}, result: '', chain })
 

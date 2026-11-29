@@ -17,6 +17,12 @@ AGENT_GUIDE = (
     "apply_tool runs upscale, cutout, outpaint, angles, relight, panorama, "
     "layers, preset scenes (grids, turnarounds, setting sheets), video upscale "
     "and audio extraction into a new linked node.\n"
+    "- Custom actions are the user's own workflows with a name, inputs and "
+    "params: list_actions shows them, run_action runs one on nodes (a tool "
+    "action also works as apply_tool tool action:<id>), add_node kind custom "
+    "with action places one as a node that linked nodes feed by kind in "
+    "order, and custom_action (op rules first) inspects, saves and deletes "
+    "them.\n"
     "- For a short film: write the shot list yourself with create_script "
     "(consistent character descriptions), then script_action prepare_assets, "
     "generate_shots and generate_videos, then an edit node with the videos "
@@ -104,6 +110,9 @@ CORE_MCP_TOOLS = [
     "run_subagents",
     "handoff",
     "custom_workflow",
+    "list_actions",
+    "run_action",
+    "custom_action",
     "suggest_prompts",
     "episode_check",
     "assemble_cut",

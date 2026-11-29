@@ -3,7 +3,8 @@ import { useRef, useState } from 'react'
 import { t } from '../../platform/i18n'
 import { notInstalled } from '../generate'
 import { useWorkflowConfig } from '../customWorkflows'
-import { customModels, modelOf, MODELS, useModelsChecked } from '../models'
+import { actionModels, customModels, modelOf, MODELS, useModelsChecked } from '../models'
+import { useActions } from '../../actions/store'
 import { switchModel } from '../modelSwitch'
 import type { ReelNode } from '../../canvas/store'
 import { IconChevron, IconSpark } from '../../ui/icons'
@@ -15,9 +16,10 @@ export function ModelPicker({ node }: { node: ReelNode }) {
   const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   useWorkflowConfig((s) => s.config)
+  useActions((s) => s.list)
   const checked = useModelsChecked()
   const model = modelOf(node.data.model)
-  const list = [...MODELS.filter((m) => m.kind === node.type), ...customModels(node.type)]
+  const list = [...MODELS.filter((m) => m.kind === node.type), ...customModels(node.type), ...actionModels(node.type)]
   return (
     <>
       <button ref={ref} className={`cr-gen-pick${open ? ' is-open' : ''}`} title={model?.label ?? t('gen.noModel')} onClick={() => setOpen(!open)}>

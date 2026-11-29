@@ -8,6 +8,8 @@ import { allMaterials, markUsed, materialName, materialOf, useMaterials } from '
 import { likeOf, SPEECH_MODELS, useModelsChecked } from '../models'
 import { stopJob } from '../../nodes/JobStatus'
 import { readsPrompt } from '../../tools/ops'
+import { hasForm } from '../../actions/ops'
+import { refId } from '../../actions/store'
 import { isEdit, isKind, useReel, type NodeOf, type ReelNode } from '../../canvas/store'
 import { AiEdit } from '../../timeline/AiEdit'
 import { DirectionRow } from '../../direction/ui/DirectionRow'
@@ -85,6 +87,7 @@ function Chips({ node, area }: { node: ReelNode; area: RefObject<HTMLDivElement 
   const { op } = node.data
   const preset = presetOf(op)
   const speech = node.type === 'audio' && SPEECH_MODELS.includes(likeOf(node.data.model))
+  const plain = !op && !refId(node.data.model)
   return (
     <div className="cr-gen-refs">
       {op && !isEdit(node) && (
@@ -94,13 +97,13 @@ function Chips({ node, area }: { node: ReelNode; area: RefObject<HTMLDivElement 
         </span>
       )}
       {speech ? <><PauseChip node={node} area={area} /><FillerChip node={node} area={area} /></> : accepted(node).length > 0 && <RefPicker node={node} />}
-      {(node.type === 'image' || node.type === 'video') && !op && <MarkChip node={node} area={area} />}
+      {(node.type === 'image' || node.type === 'video') && plain && <MarkChip node={node} area={area} />}
       {node.type === 'script' && <ScriptPresetChip value={node.data.settings.preset} onChange={(preset) => useReel.getState().patch(node.id, { settings: { ...node.data.settings, preset } })} />}
-      {isKind(node, 'video') && !op && <EffectPicker node={node} />}
-      {node.type === 'video' && !op && accepted(node).includes('image') && <CharacterChip node={node} />}
-      {node.type === 'video' && !op && <CameraChip node={node} area={area} />}
-      {node.type === 'video' && !op && <VideoPlanChip node={node} />}
-      {node.type === 'video' && !op && <AttachmentChips node={node} />}
+      {isKind(node, 'video') && plain && <EffectPicker node={node} />}
+      {node.type === 'video' && plain && accepted(node).includes('image') && <CharacterChip node={node} />}
+      {node.type === 'video' && plain && <CameraChip node={node} area={area} />}
+      {node.type === 'video' && plain && <VideoPlanChip node={node} />}
+      {node.type === 'video' && plain && <AttachmentChips node={node} />}
       <ModelWarning node={node} />
       <UnusedRefs node={node} />
       <StyleWarning node={node} />
@@ -124,18 +127,20 @@ export function GenPanel({ node }: { node: ReelNode }) {
   const speech = node.type === 'audio' && SPEECH_MODELS.includes(likeOf(node.data.model))
   const media = node.type === 'image' || node.type === 'video' || node.type === 'audio'
   const fixed = !!op && !isEdit(node) && !readsPrompt(op)
+  const plain = !op && !refId(node.data.model)
   return (
     <NodeToolbar nodeId={node.id} position={Position.Bottom} offset={20} isVisible className="cr-gen nodrag nopan nowheel">
       <span ref={setMarker} hidden />
-      {(node.type === 'image' || node.type === 'video') && !op && <DirectionRow node={node} />}
+      {(node.type === 'image' || node.type === 'video') && plain && <DirectionRow node={node} />}
       <Chips node={node} area={area} />
       <RefThumbs node={node} />
       {isEdit(node) ? <AiEdit node={node} /> : fixed ? <OpCard node={node} /> : <PromptBox node={node} area={area} onSubmit={submit} />}
+      {!fixed && hasForm(op) && <OpCard node={node} />}
       {!isEdit(node) && <div className="cr-gen-bar">
         {/* pickers on the left shorten with an ellipsis; when even that does not fit they take a row of their own above the icons and Generate */}
         <div className="cr-gen-pickers">
         {!op && (writes(node) ? <TextModelPicker node={node} /> : <ModelPicker node={node} />)}
-        {!op && node.type === 'video' && <ModePicker node={node} />}
+        {plain && node.type === 'video' && <ModePicker node={node} />}
         {!op && media && (
           <>
             <span className="cr-gen-sep" />
@@ -146,12 +151,12 @@ export function GenPanel({ node }: { node: ReelNode }) {
         {node.type === 'image' && op?.type === 'scene' && <SettingsPicker node={node} />}
         </div>
         <div className="cr-gen-actions">
-        {node.type === 'image' && (!op || presetOf(op)) && <PresetPicker node={node} />}
+        {node.type === 'image' && (plain || presetOf(op)) && <PresetPicker node={node} />}
         {!fixed && <PromptLibraryButton node={node} area={area} />}
         {!fixed && <TranslateButton node={node} />}
-        {node.type === 'video' && !op && <DirectorStyleButton node={node} />}
-        {!op && node.type === 'video' && <OptimizeButton node={node} />}
-        {(node.type === 'image' || node.type === 'video') && !op && (
+        {node.type === 'video' && plain && <DirectorStyleButton node={node} />}
+        {plain && node.type === 'video' && <OptimizeButton node={node} />}
+        {(node.type === 'image' || node.type === 'video') && plain && (
           <button className={`cr-gen-icon${advanced ? ' is-on' : ''}`} title={t('autolink.advanced')} onClick={() => setAdvanced(!advanced)}><IconSliders /></button>
         )}
         {speech && <CharCount node={node} />}
@@ -165,7 +170,7 @@ export function GenPanel({ node }: { node: ReelNode }) {
         </button>
         </div>
       </div>}
-      {advanced && (node.type === 'image' || node.type === 'video') && !op && <AdvancedSettings node={node} />}
+      {advanced && (node.type === 'image' || node.type === 'video') && plain && <AdvancedSettings node={node} />}
       <PickBanner node={node} />
       <RefNotice />
     </NodeToolbar>

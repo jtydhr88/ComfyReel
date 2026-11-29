@@ -88,7 +88,7 @@ describe('add_node placement', () => {
   })
 
   it('names the missing kind and the kinds it takes', () => {
-    expect(() => addNode({})).toThrow('missing kind (one of text, image, video, audio, script, edit, look)')
+    expect(() => addNode({})).toThrow('missing kind (one of text, image, video, audio, script, edit, look, custom)')
     expect(() => addNode({ kind: 'photo' })).toThrow('kind must be one of')
   })
 })

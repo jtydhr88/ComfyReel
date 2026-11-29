@@ -5,6 +5,7 @@ from .. import chat_store
 from ..bot_turns import broadcast
 from ..mcp_commands import PageGone, owner, submit_command
 from ._context import BOT_CHAT_ID, CLIENT, PROJECT
+from .action_specs import ACTION_TOOLS
 from .bot_tools import bot_turn_state, maybe_ask_run_approval
 from .review import review_generation
 
@@ -54,6 +55,10 @@ _NODE_FIELDS = {
     "settings": _SETTINGS,
     "x": _NUM, "y": _NUM,
 }
+_ACTION_FIELDS = {
+    "action": {"type": "string", "description": "custom action id from list_actions (custom nodes)"},
+    "params": {"type": "object", "additionalProperties": True, "description": "custom action params by label or key"},
+}
 _TOOLS_ENUM = ["upscale", "cutout", "outpaint", "angles", "relight", "panorama", "layers", "scene",
                "video_upscale", "extract_audio", "mute_video", "trim_video", "separate_audio", "remove_subtitles",
                "remove_object", "replace_text", "edit_video_frame", "edit_video"]
@@ -68,7 +73,7 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
 PAGE_WAIT_S = 540.0
 PAGE_POLL_S = 2.0
 # Commands that only read or wait, which can be sent again when their page closed before it answered.
-RESENDABLE = ("wait_nodes", "get_canvas", "view_nodes", "get_timeline", "read_screenplay", "subjects", "list_models")
+RESENDABLE = ("wait_nodes", "get_canvas", "view_nodes", "get_timeline", "read_screenplay", "subjects", "list_models", "list_actions")
 
 
 def _note_waiting_for_page() -> None:
@@ -168,18 +173,21 @@ SPECS: dict[str, dict] = {
         "style, palette, composition, camera, rhythm; connect it into several image, video or script nodes "
         "to give a whole sequence one look). "
         "inputs: node ids to link into it. "
+        "custom hosts one of the user's custom actions: action is its id from list_actions (without it the node asks the user "
+        "to pick one), params its params, prompt its main prompt; linked nodes fill its inputs by kind in order. "
         "Placement: without x/y it goes beside near (or its first input) in a tidy row or column: to the right of the "
         "source, under it when the source sits in a row, under the earlier results of the same source; with neither "
         "it goes to a free spot in view. x/y that would overlap a node are moved to the nearest free spot. "
         "Returns id and the final x, y. "
         "url: an attached file's /api/view URL from the chat, kept as the output of an image, video or audio node. "
         "Does not generate; call run_nodes.",
-        {"kind": {"type": "string", "enum": ["text", "image", "video", "audio", "script", "edit", "look"]},
-         "inputs": _IDS, "near": _ID, "url": _STR, **_NODE_FIELDS},
+        {"kind": {"type": "string", "enum": ["text", "image", "video", "audio", "script", "edit", "look", "custom"]},
+         "inputs": _IDS, "near": _ID, "url": _STR, **_NODE_FIELDS, **_ACTION_FIELDS},
         ["kind"]),
     "update_node": _tool(
-        "Change a node's name, prompt, text, model, settings or position.",
-        {"id": _ID, **_NODE_FIELDS}, ["id"]),
+        "Change a node's name, prompt, text, model, settings or position; on a custom node also its action and params, "
+        "and params on a node whose model is a custom action (action:<id>).",
+        {"id": _ID, **_NODE_FIELDS, **_ACTION_FIELDS}, ["id"]),
     "connect": _tool(
         "Link nodes: each pair makes source an input of target. remove=true unlinks instead.",
         {"links": {"type": "array", "items": _schema({"source": _ID, "target": _ID}, ["source", "target"])},
@@ -221,8 +229,10 @@ SPECS: dict[str, dict] = {
         "area to change when there is no target, engine?: fast (Wan VACE, about 3 min per 2.5 s) | quality (MiniMax H3, about 8 min)} on "
         "the same video carries the edit through the clip; with neither target nor box it edits the whole clip on MiniMax H3 (about 16 min "
         "per 2.5 s). "
-        "prompt adds an extra request where the tool takes one.",
-        {"id": _ID, "tool": {"type": "string", "enum": _TOOLS_ENUM}, "params": {"type": "object", "additionalProperties": True},
+        "prompt adds an extra request where the tool takes one. "
+        "tool may also be a custom action from list_actions (action:<id>), with its params and prompt.",
+        {"id": _ID, "tool": {"type": "string", "description": "one of " + ", ".join(_TOOLS_ENUM) + ", or action:<id>"},
+         "params": {"type": "object", "additionalProperties": True},
          "prompt": _STR},
         ["id", "tool"], approval="tool"),
     "create_script": _tool(
@@ -419,6 +429,8 @@ SPECS: dict[str, dict] = {
          "feature": _STR, "workflow": {"type": "object"}, "file": _STR, "name": _STR},
         ["action"]),
 }
+
+SPECS.update({name: _tool(description, properties, required, **relay) for name, (description, properties, required, relay) in ACTION_TOOLS.items()})
 
 TOOLS: dict[str, dict] = {
     name: {"description": spec["description"], "inputSchema": spec["inputSchema"],

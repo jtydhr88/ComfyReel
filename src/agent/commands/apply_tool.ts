@@ -1,11 +1,24 @@
+import { applyAction } from '../../actions/apply'
 import { deriveOp } from '../../canvas/derive'
 import { placeNode } from '../../canvas/placement'
 import { useReel } from '../../canvas/store'
 import { run } from '../../generation/jobs'
-import { agentOp } from '../../tools/ops'
+import { agentOp, AGENT_TOOLS } from '../../tools/ops'
+import { argValues, findAction } from '../actionTools'
 import { nodeOf, type Args } from '../command'
 
+function applyOwn(args: Args) {
+  const source = nodeOf(args.id)
+  const def = findAction(args.tool)
+  const id = applyAction(source, def, argValues(def, args.params, args.prompt), false)
+  if (args.prompt) useReel.getState().patch(id, { prompt: String(args.prompt) })
+  void run(id)
+  const at = placeNode(id, { near: source })
+  return { id, x: at.x, y: at.y }
+}
+
 export default (args: Args) => {
+  if (!AGENT_TOOLS[String(args.tool)]) return applyOwn(args)
   const source = nodeOf(args.id)
   const [op, kind, label, links] = agentOp(String(args.tool), args.params ?? {})
   const linked = links.map(nodeOf)
