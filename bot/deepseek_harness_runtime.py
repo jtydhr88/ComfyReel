@@ -20,7 +20,7 @@ DISABLED_ENTRY_IDS = (
     "tool-skill", "skill", "skill-filesystem", "skill-badge",
     "tool-subagent", "tool-subagent-fork", "tool-subagent-control",
     "tool-subagent-list-agents", "subagent", "subagent-spawn-in-process",
-    "subagent-fork-in-process",
+    "subagent-fork-in-process", "agent-team", "tool-agent-team",
     "tool-workflow", "workflow-ptc", "ptc-runtime",
     "tool-todo", "tool-goal", "tool-ralph",
     "tool-web", "web-search-deepseek",
