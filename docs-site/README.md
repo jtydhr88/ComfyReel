@@ -1,6 +1,6 @@
 # ComfyReel Docs Site
 
-The documentation for ComfyReel, built with [Mintlify](https://mintlify.com) for **comfyreel.org**. English pages live at the root (`index.mdx`, `guides/`), Chinese pages under `zh/`. Navigation, theme and languages are in `docs.json`. Screenshots are in `images/`.
+The documentation for ComfyReel, built with [Mintlify](https://mintlify.com) for **comfyreel.com**. English pages live at the root (`index.mdx`, `guides/`), Chinese pages under `zh/`. Navigation, theme and languages are in `docs.json`. Screenshots are in `images/`.
 
 ## Local preview
 
@@ -17,6 +17,6 @@ If Node 22 is missing: `nvm install 22`.
 ## Deploy
 
 1. In the Mintlify dashboard, connect the GitHub app to `jtydhr88/ComfyReel` and set the content directory to `docs-site`.
-2. Add the custom domain `comfyreel.org` and the DNS records Mintlify shows.
+2. Add the custom domain `comfyreel.com`, then in Cloudflare add a CNAME `@` → `cname.mintlify.builders` (proxied) plus the TXT records Mintlify shows, and set SSL/TLS to Full.
 
 Every push to `main` then redeploys the site.

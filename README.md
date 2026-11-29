@@ -2,9 +2,11 @@ English | [中文](README.zh-CN.md)
 
 # ComfyReel
 
+**A professional-grade, open-source infinite canvas solution for creative work.**
+
 A free, open-source AI film and video canvas that runs inside your own ComfyUI. Scripts, characters, shots, clips, music and voices are nodes on one canvas; ComfyReel Agent works on it with you; every image, video and audio model runs on your GPU or on other ComfyUI machines on your network.
 
-Documentation with screenshots for every feature: **[comfyreel.org](https://comfyreel.org)** (English and Chinese).
+Documentation with screenshots for every feature: **[comfyreel.com](https://comfyreel.com)** (English and Chinese).
 
 ![A short film on the ComfyReel canvas: story, script, characters, shot images, shot videos, a smart edit and the final cut](docs-site/images/canvas.webp)
 
@@ -31,19 +33,19 @@ git clone https://github.com/jtydhr88/ComfyReel
 pip install -r ComfyReel/requirements.txt
 ```
 
-Restart ComfyUI and open `http://127.0.0.1:8188/comfyreel/` (your ComfyUI address and port). Optional 3D library and fonts: `node scripts/fetch-scene3d.mjs` and `node scripts/fetch-fonts.mjs`. Details: [Getting started](https://comfyreel.org/guides/getting-started).
+Restart ComfyUI and open `http://127.0.0.1:8188/comfyreel/` (your ComfyUI address and port). Optional 3D library and fonts: `node scripts/fetch-scene3d.mjs` and `node scripts/fetch-fonts.mjs`. Details: [Getting started](https://comfyreel.com/guides/getting-started).
 
 ## Models
 
-Install the models for the features you use. Qwen Image 2.1 covers image generation and most image tools, MiniMax H3 covers video; the menus mark anything missing with the file name. The full list of files, folders and node packs, with a quick-reference table per feature, is on the [Models](https://comfyreel.org/guides/models) page. Text, scripts and ComfyReel Agent use an agent on this machine; see [ComfyReel Agent](https://comfyreel.org/guides/agent).
+Install the models for the features you use. Qwen Image 2.1 covers image generation and most image tools, MiniMax H3 covers video; the menus mark anything missing with the file name. The full list of files, folders and node packs, with a quick-reference table per feature, is on the [Models](https://comfyreel.com/guides/models) page. Text, scripts and ComfyReel Agent use an agent on this machine; see [ComfyReel Agent](https://comfyreel.com/guides/agent).
 
-Every model step can run your own ComfyUI workflow: see [Custom workflows](https://comfyreel.org/guides/custom-workflows).
+Every model step can run your own ComfyUI workflow: see [Custom workflows](https://comfyreel.com/guides/custom-workflows).
 
 ## Use
 
 Start from the home page or an empty canvas, which offers ready-made setups such as **Words to picture** and **Story to shots**. The guides walk through each part:
 
-[The canvas](https://comfyreel.org/guides/canvas) · [Generate](https://comfyreel.org/guides/generate) · [Image tools](https://comfyreel.org/guides/image-tools) · [Video tools](https://comfyreel.org/guides/video-tools) · [Audio](https://comfyreel.org/guides/audio) · [Script and storyboard](https://comfyreel.org/guides/script-storyboard) · [Smart edit](https://comfyreel.org/guides/timeline) · [3D Director](https://comfyreel.org/guides/director-3d) · [ComfyUI instances](https://comfyreel.org/guides/comfyui-instances)
+[The canvas](https://comfyreel.com/guides/canvas) · [Generate](https://comfyreel.com/guides/generate) · [Image tools](https://comfyreel.com/guides/image-tools) · [Video tools](https://comfyreel.com/guides/video-tools) · [Audio](https://comfyreel.com/guides/audio) · [Script and storyboard](https://comfyreel.com/guides/script-storyboard) · [Smart edit](https://comfyreel.com/guides/timeline) · [3D Director](https://comfyreel.com/guides/director-3d) · [ComfyUI instances](https://comfyreel.com/guides/comfyui-instances)
 
 ## Known limits
 
@@ -52,7 +54,7 @@ Start from the home page or an empty canvas, which offers ready-made setups such
 - Subtitle removal handles burned-in Chinese and English subtitles.
 - Pause marks in speech come out shorter than written.
 
-More in [Troubleshooting and limits](https://comfyreel.org/guides/troubleshooting).
+More in [Troubleshooting and limits](https://comfyreel.com/guides/troubleshooting).
 
 ## Development
 
