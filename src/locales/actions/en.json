@@ -4,7 +4,7 @@
   "actions.title": "Custom actions",
   "actions.intro": "Turn any ComfyUI workflow into an action of your own: give it a name, tick the widgets you want to set on the canvas and the outputs you want back. It shows up where it fits: in the model list, in a node's toolbar, or as a custom node in the add menu.",
   "actions.new": "New action",
-  "actions.newHint": "New action takes an API-format workflow: in ComfyUI use Workflow → Export (API). Import takes an action file exported here.",
+  "actions.newHint": "New action takes an API-format workflow: in ComfyUI use File → Export (API). Import takes an action file exported here.",
   "actions.import": "Import",
   "actions.empty": "No actions yet.",
   "actions.editOne": "Edit {0}",

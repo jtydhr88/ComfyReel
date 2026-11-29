@@ -4,7 +4,7 @@
   "actions.title": "自定义动作",
   "actions.intro": "把任意一个 ComfyUI 工作流做成你自己的动作：起个名字，勾上想在画布上调的控件和想拿回来的输出。它会出现在合适的地方：模型列表、节点工具栏，或者添加菜单里的自定义节点。",
   "actions.new": "新建动作",
-  "actions.newHint": "新建动作要用 API 格式的工作流：在 ComfyUI 里点「工作流 → 导出 (API)」。导入用的是在这里导出的动作文件。",
+  "actions.newHint": "新建动作要用 API 格式的工作流：在 ComfyUI 里点「文件 → 导出 (API)」。导入用的是在这里导出的动作文件。",
   "actions.import": "导入",
   "actions.empty": "还没有动作。",
   "actions.editOne": "编辑「{0}」",

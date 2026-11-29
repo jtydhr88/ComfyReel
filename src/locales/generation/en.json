@@ -425,7 +425,7 @@
   "customWorkflows.outputNeedsFrames": "The result node {0} needs a video or images input.",
   "customWorkflows.noSizeWidgets": "@size node {0} needs width and height widgets.",
   "customWorkflows.noTextWidget": "@prompt node {0} has no text widget to fill. If its text comes from another node, title that node @prompt instead.",
-  "customWorkflows.notApiFormat": "This is not an API-format workflow. In ComfyUI use Workflow → Export (API).",
+  "customWorkflows.notApiFormat": "This is not an API-format workflow. In ComfyUI use File → Export (API).",
   "customWorkflows.notJson": "This file is not valid JSON.",
   "customWorkflows.outputNeedsImages": "Result node {0} needs an images input.",
   "customWorkflows.title": "Custom workflows",

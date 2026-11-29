@@ -425,7 +425,7 @@
   "customWorkflows.outputNeedsFrames": "结果节点 {0} 需要有 video 或 images 输入。",
   "customWorkflows.noSizeWidgets": "@size 节点 {0} 需要有 width 和 height。",
   "customWorkflows.noTextWidget": "@prompt 节点 {0} 没有可填的文本框。如果它的文本来自别的节点，请把 @prompt 标在那个节点上。",
-  "customWorkflows.notApiFormat": "这不是 API 格式的工作流。请在 ComfyUI 里用 工作流 → 导出（API）。",
+  "customWorkflows.notApiFormat": "这不是 API 格式的工作流。请在 ComfyUI 里用 文件 → 导出 (API)。",
   "customWorkflows.notJson": "这个文件不是有效的 JSON。",
   "customWorkflows.outputNeedsImages": "结果节点 {0} 需要有 images 输入。",
   "customWorkflows.title": "自定义工作流",

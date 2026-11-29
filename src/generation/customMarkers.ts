@@ -281,7 +281,7 @@ export function markerRules(): string {
   return [
     'Connect a user\'s own ComfyUI workflow to a ComfyReel feature. ComfyReel finds the nodes to fill by their title (_meta.title in API format), ' +
       'so the job is to title the right nodes and install the workflow.',
-    'Steps:\n1. The workflow must be API format (Workflow > Export (API) in ComfyUI): an object of node id -> {class_type, inputs, _meta}. ' +
+    'Steps:\n1. The workflow must be API format (File > Export (API) in ComfyUI): an object of node id -> {class_type, inputs, _meta}. ' +
       'A UI-format file (with "nodes" and "links") cannot be used; ask the user to export it as API.\n' +
       '2. Pick the feature and set _meta.title of the nodes listed for it below. Titles are case-insensitive. Each marker goes on exactly one node; ' +
       'a node that receives several values carries several markers separated by spaces, e.g. "@prompt @size". Other words in the title are ignored, so "Positive @prompt" works. ' +
