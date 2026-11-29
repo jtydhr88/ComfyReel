@@ -6,7 +6,7 @@ vi.mock('../platform/comfy/userStore', () => ({
   writePref: async (_: string, value: unknown) => { store.file = value },
 }))
 
-import { arranged, moved, orderedIds, prefsFor, resetBar, setBar, slotIds, useToolbarPrefs } from './toolbarPrefs'
+import { arranged, loadPicks, moved, orderedIds, pick, prefsFor, resetBar, setBar, slotIds, usePicks, useToolbarPrefs } from './toolbarPrefs'
 import { LAYOUTS, type Slot } from './ui/layouts'
 
 beforeEach(() => { store.file = {}; useToolbarPrefs.setState({ prefs: {}, loaded: false }) })
@@ -36,5 +36,13 @@ describe('toolbar preferences', () => {
     await setBar('image', { order: [], hidden: ['marks'] })
     await resetBar('video')
     expect(store.file).toEqual({ image: { order: [], hidden: ['marks'] } })
+  })
+
+  it('remembers the last picked split tool across reloads', async () => {
+    store.file = { 'image.edit': 2 }
+    await loadPicks()
+    expect(usePicks.getState()['image.edit']).toBe(2)
+    await pick('image.edit', 4)
+    expect(store.file).toEqual({ 'image.edit': 4 })
   })
 })

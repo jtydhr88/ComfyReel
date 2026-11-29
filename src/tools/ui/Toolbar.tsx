@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { create } from 'zustand'
 import { useShallow } from 'zustand/shallow'
 
 import { deriveOp } from '../../canvas/derive'
@@ -16,7 +15,7 @@ import { SubjectSync } from '../video/ui/SubjectSync'
 import { Btn, IconBtn, Sep, Split, type Item } from './Bar'
 import { LAYOUTS, type SplitSpec } from './layouts'
 import { itemsIn, type BarCtx, type BarKind, type Entry } from './tools'
-import { arranged, loadToolbarPrefs, useToolbarPrefs } from '../toolbarPrefs'
+import { arranged, loadPicks, loadToolbarPrefs, pick, usePicks, useToolbarPrefs } from '../toolbarPrefs'
 import { CustomizeBar } from './CustomizeBar'
 
 const IconCustomize = () => (
@@ -24,8 +23,6 @@ const IconCustomize = () => (
     <path d="M3.5 6h7M14.5 6h2M3.5 14h2M9.5 14h7M12.5 4v4M7.5 12v4" />
   </svg>
 )
-
-const useRemembered = create<Record<string, number>>(() => ({}))
 
 function useFacts(kind: string, src: string) {
   const [dims, setDims] = useState<[number, number] | null>(null)
@@ -48,11 +45,12 @@ function useFacts(kind: string, src: string) {
 }
 
 function SplitSlot({ slot, spec, shown }: { slot: string; spec: SplitSpec; shown: [Entry, Item][] }) {
-  const remembered = useRemembered((s) => s[slot])
+  const remembered = usePicks((s) => s[slot])
   if (!shown.length) return null
-  const items = shown.map(([e, i]) => (e.primary && spec.remember !== undefined ? { ...i, act: () => { useRemembered.setState({ [slot]: e.order }); i.act() } } : i))
+  const items = shown.map(([e, i]) => (e.primary && spec.remember !== undefined ? { ...i, act: () => { void pick(slot, e.order); i.act() } } : i))
   if (spec.remember !== undefined) {
-    const face = items[shown.findIndex(([e]) => e.order === (remembered ?? spec.remember))]
+    const at = shown.findIndex(([e]) => e.order === remembered)
+    const face = items[at < 0 ? shown.findIndex(([e]) => e.order === spec.remember) : at]
     return <Split icon={face.icon} label={face.label} title={face.title} onPrimary={() => { if (!face.disabled) face.act() }} items={items} />
   }
   const primary = spec.primary === undefined ? undefined : shown.find(([e]) => e.order === spec.primary)?.[1].act
@@ -70,7 +68,7 @@ export function Toolbar({ node, src }: { node: ReelNode; src: string }) {
   const [overlay, show] = useState<ReactNode>(null)
   const ctx = useBarCtx(node, src, show, (tool) => open(node.id, tool), (op, name, start = false) => deriveOp(node, op, name, opOutput(op), start))
   const prefs = useToolbarPrefs((s) => s.prefs[kind])
-  useEffect(() => { void loadToolbarPrefs() }, [])
+  useEffect(() => { void loadToolbarPrefs(); void loadPicks() }, [])
   return (
     <>
       {kind !== 'audio' && <SubjectSync node={node} />}

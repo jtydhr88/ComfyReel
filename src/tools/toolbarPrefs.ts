@@ -26,6 +26,24 @@ async function save(prefs: Prefs) {
   await writePref(FILE, prefs)
 }
 
+/** The tool last picked in each remembering split menu, by `kind.slot`. */
+export const usePicks = create<Record<string, number>>(() => ({}))
+
+const PICKS = 'toolbar-picks'
+let picking: Promise<void> | null = null
+
+export function loadPicks(): Promise<void> {
+  picking ??= readPref<Record<string, number>>(PICKS, {}).then((saved) => {
+    if (saved && typeof saved === 'object') usePicks.setState((now) => ({ ...saved, ...now }))
+  }, () => { })
+  return picking
+}
+
+export function pick(slot: string, order: number) {
+  usePicks.setState({ [slot]: order })
+  return writePref(PICKS, usePicks.getState())
+}
+
 export const slotIds = (layout: Slot[]) => layout.flatMap((s) => (typeof s === 'string' ? [] : [s.slot]))
 
 export function orderedIds(layout: Slot[], prefs: BarPrefs): string[] {
