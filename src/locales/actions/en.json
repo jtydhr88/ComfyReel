@@ -49,5 +49,6 @@
   "bot.tool.run_action": "Run a custom action",
   "bot.tool.custom_action": "Set up a custom action",
   "actions.slotsFull": "All {0} inputs of this kind are already connected.",
-  "actions.noSlot": "This action has no input for this kind of node."
+  "actions.noSlot": "This action has no input for this kind of node.",
+  "actions.anonymous": "custom action"
 }

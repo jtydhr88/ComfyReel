@@ -49,5 +49,6 @@
   "bot.tool.run_action": "运行自定义动作",
   "bot.tool.custom_action": "设置自定义动作",
   "actions.slotsFull": "这类输入已经连满了（{0} 个）。",
-  "actions.noSlot": "这个动作不接这种节点。"
+  "actions.noSlot": "这个动作不接这种节点。",
+  "actions.anonymous": "自定义动作"
 }
