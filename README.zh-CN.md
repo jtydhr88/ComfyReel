@@ -21,7 +21,7 @@
 - **智能剪辑**：多轨时间轴，支持 AI 剪辑、标题和字幕；导出 MP4、Premiere 或剪映草稿。
 - **3D 导演台**：用人偶、道具、灯光和机位排布场景，录制运镜，把手机当作相机。
 - **角色**：角色造型室、十二个内置角色、主体库。
-- **ComfyReel Agent 与 MCP**：Claude Code、Codex、Qwen Code、DeepSeek Harness、Hermes、CodeBuddy、OpenCode 或本地大模型可以驱动所有功能；任何本地 MCP 客户端也可以。
+- **ComfyReel Agent 与 MCP**：Claude Code、Codex、Qwen Code、DeepSeek Harness、Hermes、CodeBuddy、OpenCode、Antigravity 或本地大模型可以驱动所有功能；任何本地 MCP 客户端也可以。
 
 ![视频编辑：原视频、改好的参考帧和修改后的视频](docs-site/images/video-edit-chain.webp)
 

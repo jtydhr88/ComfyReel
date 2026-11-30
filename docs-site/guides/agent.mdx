@@ -11,7 +11,7 @@ The **ComfyReel Agent** is a tool-using agent that runs on your machine and work
 
 ## Turn it on
 
-The agent is off by default. Open **ComfyReel Agent settings** (the sliders icon in the chat header) and, under **Agents on this machine**, turn on **Enable MCP: let the agent read and edit the canvas** and **Enable the agent: use Claude Code, Codex, Qwen Code, DeepSeek Harness, Hermes, CodeBuddy, OpenCode or a local LLM on this machine**.
+The agent is off by default. Open **ComfyReel Agent settings** (the sliders icon in the chat header) and, under **Agents on this machine**, turn on **Enable MCP: let the agent read and edit the canvas** and **Enable the agent: use Claude Code, Codex, Qwen Code, DeepSeek Harness, Hermes, CodeBuddy, OpenCode, Antigravity or a local LLM on this machine**.
 
 <Frame>
   <img src="/images/agent-settings.webp" alt="ComfyReel Agent settings: collaboration, autonomy level, notifications and the switches under Agents on this machine" style={{ maxWidth: '530px' }} />
@@ -26,6 +26,7 @@ The agent is off by default. Open **ComfyReel Agent settings** (the sliders icon
 | Hermes | `hermes` on PATH, or Hermes Agent on another machine reached over SSH, set in **Hermes SSH host**; **Hermes profile** picks the profile it runs with |
 | CodeBuddy | CodeBuddy Code (`codebuddy`, the engine of WorkBuddy) installed and signed in with `/login` |
 | OpenCode | `opencode` on PATH; sign in with `opencode auth login` or connect a provider in OpenCode |
+| Antigravity | the Antigravity CLI (`agy`) installed; sign in with `agy acp --login` |
 | Local LLM | any OpenAI-compatible endpoint with tool calling, set in **Local LLM URL (OpenAI compatible)**; set `COMFYREEL_LOCAL_LLM_API_KEY` before starting ComfyUI if it needs a key |
 
 Pick the agent and its model per chat with the chip next to the mode in the input box. Each agent uses its own login on this machine.
@@ -43,7 +44,7 @@ Text nodes, scripts, prompt translation and optimization, edit text, shot breakd
 - **Generate images/videos/audio/scripts automatically**: off means the agent asks before each generation. It applies to new chats; switch the current chat at the bottom of the input box, which also becomes your default.
 - **Agent Autonomy Level**: **Low Autonomy**, **Balanced** or **High Autonomy**, sent with every request.
 - Browser notifications and a sound when a reply finishes.
-- **Also mount the official comfy-mcp (read-only tools)** and **Let Claude Code, CodeBuddy and OpenCode use their own web search and web page tools** are opt-in; **comfy-mcp command** points at a comfy-mcp you installed elsewhere.
+- **Also mount the official comfy-mcp (read-only tools)** and **Let Claude Code, CodeBuddy, OpenCode and Antigravity use their own web search and web page tools** are opt-in; **comfy-mcp command** points at a comfy-mcp you installed elsewhere.
 - **External MCP clients can generate** (on by default): MCP clients outside the panel may run nodes, tools, script batches and cuts without the panel's approval cards. Turn it off to keep generation in the chat.
 - **Default agent**: the agent that writes text nodes, scripts and the other one-shot tasks.
 - **Local LLM URL (OpenAI compatible)**, **Hermes SSH host** and **Hermes profile** set up those two agents.
