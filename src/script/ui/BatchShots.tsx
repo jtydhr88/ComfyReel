@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { assetGroups } from '../entityRefs'
 import { t } from '../../platform/i18n'
 import { shotKey, type Shot } from '../script'
-import { clipPrompt, generateShots, generateShotVideos, readyRefs, REF_LIMIT, shotPrompt, videoRange } from '../scriptBatch'
+import { clipPrompt, generateShots, generateShotVideos, readyRefs, REF_LIMIT, shotFrame, shotPrompt, videoRange } from '../scriptBatch'
 import { kindNode, useReel, type NodeOf } from '../../canvas/store'
 import { Check, Modal } from './Modal'
 import { assetImage } from '../stages'
@@ -45,9 +45,10 @@ export function BatchShots({ node, kind, onClose }: { node: NodeOf<'script'>; ki
 
   const live = kindNode(node.id, 'script') ?? node
   const outOfRange = chosen.filter((s) => durations[shotKey(s)] < min || durations[shotKey(s)] > max)
-  const bare = chosen.filter((s) => !readyRefs(live, s, 'videoPrompt').length)
-  const crowded = chosen.filter((s) => readyRefs(live, s, 'videoPrompt').length > REF_LIMIT)
-  const assetsReady = assetGroups(script).flatMap(([, list]) => list).every((a) => assetImage(nodes, node.id, a.id))
+  const unframed = chosen.filter((s) => !shotFrame(live, s))
+  const bare = unframed.filter((s) => !readyRefs(live, s, 'videoPrompt').length)
+  const crowded = unframed.filter((s) => readyRefs(live, s, 'videoPrompt').length > REF_LIMIT)
+  const assetsReady = !unframed.length || assetGroups(script).flatMap(([, list]) => list).every((a) => assetImage(nodes, node.id, a.id))
   const noPrompt = chosen.some((s) => !(video ? s.videoPrompt || s.plot : s.imagePrompt).trim())
   const reason = video
     ? (outOfRange.length ? t('sp.durationBlocked', shotList(outOfRange)) : '')

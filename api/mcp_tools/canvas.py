@@ -237,21 +237,24 @@ SPECS: dict[str, dict] = {
         ["id", "tool"], approval="tool"),
     "create_script": _tool(
         "Create a script node from a shot list you wrote. "
-        "shots: number, duration (2-10 s), plot, shot_size, camera, lighting, emotion, dialogue, audio, "
-        "characters (character ids), image_prompt (English, first frame), video_prompt (English, motion and camera). "
-        "characters and scenes: id, name, description. "
+        "shots: number, duration (5-15 s), plot, shot_size, camera, lighting, emotion, dialogue, audio, "
+        "characters, scenes and props (ids of every character, scene and prop the shot shows), "
+        "image_prompt (English, first frame), video_prompt (English, motion and camera). "
+        "characters, scenes and props: id, name, description. "
         "aspect_ratio sets the frame of every shot image and video (default 16:9). "
         "Then use script_action.",
         {"title": _STR, "style": _STR,
          "aspect_ratio": {"type": "string", "enum": ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]},
          "characters": {"type": "array", "items": {"type": "object"}},
          "scenes": {"type": "array", "items": {"type": "object"}},
+         "props": {"type": "array", "items": {"type": "object"}},
          "shots": {"type": "array", "items": {"type": "object"}}, "x": _NUM, "y": _NUM},
         ["shots"]),
     "script_action": _tool(
-        "Batch actions on a script node: prepare_assets makes and runs a reference image per character and scene; "
-        "generate_shots makes and runs one image per shot (characters linked as references, waits for assets first); "
-        "generate_videos turns finished shot images into videos; "
+        "Batch actions on a script node: prepare_assets makes and runs a reference image per character, scene and prop; "
+        "generate_shots makes and runs one image per shot (its characters, scenes and props linked as references, waits for assets first); "
+        "generate_videos makes one video per shot: a shot whose image is finished or rendering starts from that image, "
+        "any other shot uses its asset images as references, so run it after generate_shots; "
         "generate_voiceovers speaks each shot's dialogue with Kokoro. "
         "Without shots, generate_shots and generate_videos make only the shots that have none yet; "
         "with shots (shot numbers or keys) they make or redo exactly those. "

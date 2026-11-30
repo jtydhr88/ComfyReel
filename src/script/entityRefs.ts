@@ -18,8 +18,6 @@ const byLength = (list: Asset[]) => [...list].sort((a, b) => b.name.trim().lengt
 
 const ASCII = /[A-Za-z0-9]/
 
-export const refable = (text: string) => Array.from(text).length >= (ASCII.test(text) ? 3 : 2)
-
 export function dedupe(refs: EntityRef[]): EntityRef[] {
   const seen = new Set<string>()
   return refs.filter((r) => {
@@ -103,13 +101,6 @@ export function refAssets(script: Script, shot: Shot, field: 'imagePrompt' | 'vi
     ...mentions(script, shot[field] || shot.plot).map((r) => r.asset),
   ]
   return [...new Set(ids)].map((id) => findAsset(script, id)!).filter(Boolean)
-}
-
-export function anchorRefs(script: Script, shot: Shot, field: 'imagePrompt' | 'videoPrompt'): EntityRef[] {
-  const prompt = field === 'imagePrompt' ? shot.imageRefs : shot.videoRefs
-  const pool = [...(prompt ?? []), ...plotRefs(script, shot), ...(shot.lines ?? []).flatMap((l) => l.refs ?? [])]
-  const names = assetsOf(script).map((a) => ({ text: a.name.trim(), asset: a.id }))
-  return [...pool, ...names].filter((r) => refable(r.text)).sort((a, b) => b.text.length - a.text.length)
 }
 
 export function spokenText(script: Script, lines: DialogueLine[], zh: boolean): string[] {

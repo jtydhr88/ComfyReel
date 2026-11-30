@@ -217,7 +217,7 @@
   "sp.shotTitle": "Generate storyboard images",
   "sp.videoTitle": "Generate videos",
   "sp.shotHint": "Generated character, scene and prop images are used as references so the frames match the shots",
-  "sp.videoHint": "Generated character, scene and prop images are used as references so the videos match the shots. Durations here apply to this run only and are not written back to the table.",
+  "sp.videoHint": "A shot with a generated image starts its video from that image. The other shots use the generated character, scene and prop images as references. Durations here apply to this run only and are not written back to the table.",
   "sp.shotGroupTip": "Creates a storyboard group; run the whole group on the canvas to generate the images",
   "sp.videoGroupTip": "Creates a video group; run the whole group on the canvas to generate the videos",
   "sp.confirmShots": "Create generator group ({0})",

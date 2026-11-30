@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { backfill, dedupe, dialogueOf, mentions, parseLines, parseRefs, parseVideoRef, reconcile, refable, remapShot, spokenText } from './entityRefs'
+import { backfill, dedupe, dialogueOf, mentions, parseLines, parseRefs, parseVideoRef, reconcile, remapShot, spokenText } from './entityRefs'
 import { blankShot, type Script } from './script'
 
 const script = (): Script => ({
@@ -10,15 +10,6 @@ const script = (): Script => ({
   scenes: [{ id: 's1', name: '咖啡馆', description: '' }],
   props: [{ id: 'p1', name: '雨伞', description: '' }],
   shots: [blankShot(1)],
-})
-
-describe('refable', () => {
-  it('needs two CJK characters or three ASCII characters', () => {
-    expect(refable('雨')).toBe(false)
-    expect(refable('雨伞')).toBe(true)
-    expect(refable('Al')).toBe(false)
-    expect(refable('Tom')).toBe(true)
-  })
 })
 
 describe('dedupe', () => {
