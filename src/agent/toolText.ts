@@ -24,7 +24,9 @@ export function toolSubject(use: BotBlock): string {
 
 export function toolArg(use: BotBlock): string {
   const input = use.input ?? {}
-  if (toolOf(use)) return toolSubject(use)
+  const tool = toolOf(use)
+  if (tool) return refId(tool) ? '' : toolSubject(use)
+  if (toolName(use.name) === 'run_action') return ''
   if (ACTION_TOOLS.includes(toolName(use.name)) && input.action != null) return String(input.name ?? actionLabel(input.action)).slice(0, 60)
   return String(input.url ?? input.section ?? input.name ?? input.title ?? input.prompt ?? input.text ?? input.tool ?? input.action ?? '').slice(0, 60)
 }
