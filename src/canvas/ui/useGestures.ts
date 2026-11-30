@@ -1,0 +1,125 @@
+import { useKeyPress, useReactFlow, useStoreApi, type ReactFlowInstance, type XYPosition } from '@xyflow/react'
+import { useEffect, useRef, type PointerEvent, type RefObject } from 'react'
+import { create } from 'zustand'
+
+import { boxSelection, DEFAULT_GESTURES, gesturesFrom, LEFT_MOUSE_SETTING, settingValue, WHEEL_SETTING, wheelZoom, type Gestures } from '../../comfyGestures'
+import { api } from '../../platform/comfy/api'
+import { pasteAt } from '../commands'
+import { selectedIds } from '../derived'
+import { useReel } from '../store'
+import { useUi } from './uiState'
+
+const useComfyNav = create<Gestures>(() => DEFAULT_GESTURES)
+
+const read = (id: string) => api(`/settings/${encodeURIComponent(id)}`, { cache: 'no-store' }).then(settingValue, () => null)
+
+async function loadGestures() {
+  const [left, wheel] = await Promise.all([read(LEFT_MOUSE_SETTING), read(WHEEL_SETTING)])
+  useComfyNav.setState(gesturesFrom(left, wheel))
+}
+
+export function useActiveGestures(): Gestures | null {
+  const on = useUi((s) => s.comfyGestures)
+  const nav = useComfyNav()
+  return on ? nav : null
+}
+
+const FIELDS = 'input, textarea, select, [contenteditable]'
+const SCROLLS = /auto|scroll/
+
+function ownsWheel(target: Element, root: Element) {
+  for (let el: Element | null = target; el && el !== root; el = el.parentElement) {
+    if (el.classList.contains('nowheel') || (el === document.activeElement && el.matches(FIELDS))) return true
+    const { overflowX, overflowY } = getComputedStyle(el)
+    if (SCROLLS.test(overflowY) && el.scrollHeight > el.clientHeight) return true
+    if (SCROLLS.test(overflowX) && el.scrollWidth > el.clientWidth) return true
+  }
+  return false
+}
+
+export function gestureKey(e: KeyboardEvent, rf: ReactFlowInstance, at: () => XYPosition): boolean {
+  if (!useUi.getState().comfyGestures) return false
+  const mod = e.ctrlKey || e.metaKey
+  if (mod && e.shiftKey && !e.altKey && e.code === 'KeyV') {
+    pasteAt(at(), true)
+    return true
+  }
+  if (mod) return false
+  if (e.altKey && (e.code === 'Equal' || e.key === '+')) {
+    void rf.zoomIn({ duration: 200 })
+    return true
+  }
+  if (e.altKey && e.code === 'Minus') {
+    void rf.zoomOut({ duration: 200 })
+    return true
+  }
+  if (e.altKey || e.key !== '.') return false
+  const nodes = selectedIds(useReel.getState().nodes).map((id) => ({ id }))
+  void rf.fitView({ duration: 300, padding: 0.15, ...(nodes.length ? { nodes } : {}) })
+  return true
+}
+
+interface Held { editing: boolean; panning: boolean; space: boolean }
+
+export function useGestures(root: RefObject<HTMLDivElement | null>, { editing, panning, space }: Held) {
+  const nav = useActiveGestures()
+  const ctrl = useKeyPress(nav ? ['Control', 'Meta'] : null)
+  const rf = useReactFlow()
+  const flowStore = useStoreApi()
+  const before = useRef<{ ids: string[]; mode: 'add' | 'subtract' | null }>({ ids: [], mode: null })
+  const on = !!nav
+
+  useEffect(() => {
+    if (!on) return
+    const load = () => { if (!document.hidden) void loadGestures() }
+    load()
+    document.addEventListener('visibilitychange', load)
+    return () => document.removeEventListener('visibilitychange', load)
+  }, [on])
+
+  const wheels = nav && !editing ? nav.wheel : null
+  useEffect(() => {
+    const el = root.current
+    if (!wheels || space || !el) return
+    const wheel = (e: WheelEvent) => {
+      const pane = (e.target as Element).closest('.react-flow__renderer')
+      if (e.ctrlKey || e.metaKey || !pane || ownsWheel(e.target as Element, pane)) return
+      const { x, y, zoom } = rf.getViewport()
+      if (wheels === 'pan') {
+        if (!e.shiftKey || e.deltaY || !e.deltaX) return
+        e.preventDefault()
+        e.stopPropagation()
+        return void rf.setViewport({ x: x - e.deltaX, y, zoom })
+      }
+      e.preventDefault()
+      const { minZoom, maxZoom } = flowStore.getState()
+      const next = wheelZoom(zoom, e, minZoom, maxZoom)
+      const box = pane.getBoundingClientRect()
+      const [px, py] = [e.clientX - box.left, e.clientY - box.top]
+      void rf.setViewport({ x: px - ((px - x) * next) / zoom, y: py - ((py - y) * next) / zoom, zoom: next })
+    }
+    el.addEventListener('wheel', wheel, { passive: false, capture: true })
+    return () => el.removeEventListener('wheel', wheel, { capture: true })
+  }, [wheels, space, root, rf, flowStore])
+
+  const zooms = wheels === 'zoom'
+  const select = !nav || nav.leftDrag === 'select' || ctrl
+  return {
+    flow: {
+      panOnScroll: !editing && !zooms,
+      zoomOnScroll: !editing && !zooms,
+      selectionOnDrag: !panning && !editing && select,
+      panOnDrag: editing ? false : panning ? true : select ? [1] : [0, 1],
+      onSelectionEnd: () => {
+        const { ids, mode } = before.current
+        if (!on || !mode) return
+        const { nodes, edges, setGraph } = useReel.getState()
+        const keep = boxSelection(ids, selectedIds(nodes), mode)
+        setGraph(nodes.map((n) => (!!n.selected === keep.has(n.id) ? n : { ...n, selected: keep.has(n.id) })), edges)
+      },
+    },
+    onPointerDownCapture: (e: PointerEvent) => {
+      before.current = { ids: selectedIds(useReel.getState().nodes), mode: e.altKey ? 'subtract' : e.shiftKey ? 'add' : null }
+    },
+  }
+}

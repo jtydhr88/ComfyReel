@@ -1,0 +1,40 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+
+import { node } from '../__tests__/graph'
+import { copyNodes, pasteAt } from './commands'
+import { edgeId, useReel, type ReelNode } from './store'
+
+const at = (id: string, x: number): ReelNode => ({ ...node('image', { name: id }), id, position: { x, y: 0 } })
+const edge = (source: string, target: string) => ({ id: edgeId(source, target), source, target })
+
+const pasted = () => {
+  const { nodes, edges } = useReel.getState()
+  const added = nodes.filter((n) => !['a', 'b', 'c'].includes(n.id))
+  return { added, links: edges.filter((e) => added.some((n) => n.id === e.target)).map((e) => e.source) }
+}
+
+beforeEach(() => {
+  useReel.setState({ nodes: [at('a', 0), at('b', 400), at('c', 800)], edges: [edge('a', 'b'), edge('b', 'c')] })
+  copyNodes(useReel.getState().nodes.filter((n) => n.id !== 'a'))
+})
+
+describe('paste', () => {
+  it('keeps only the links between the copied nodes', () => {
+    pasteAt({ x: 0, y: 500 })
+    const { added, links } = pasted()
+    expect(added).toHaveLength(2)
+    expect(links).toEqual([added[0].id])
+  })
+
+  it('keeps the links from upstream nodes when asked to', () => {
+    pasteAt({ x: 0, y: 500 }, true)
+    const { added, links } = pasted()
+    expect(links.sort()).toEqual(['a', added[0].id].sort())
+  })
+
+  it('leaves out links from nodes that are gone', () => {
+    useReel.setState({ nodes: useReel.getState().nodes.filter((n) => n.id !== 'a'), edges: [edge('b', 'c')] })
+    pasteAt({ x: 0, y: 500 }, true)
+    expect(pasted().links).toHaveLength(1)
+  })
+})

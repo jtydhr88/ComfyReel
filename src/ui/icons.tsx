@@ -84,6 +84,12 @@ export const IconTidy = ({ size = 16 }: P) => stroke(size, <>
 export const IconMap = ({ size = 16 }: P) => stroke(size, <><path d="M3 5.5l4.5-2 5 2 4.5-2v11l-4.5 2-5-2-4.5 2z" /><path d="M7.5 3.5v11M12.5 5.5v11" /></>)
 export const IconLinks = ({ size = 16 }: P) => stroke(size, <><circle cx="5" cy="6" r="2" /><circle cx="15" cy="14" r="2" /><path d="M7 6c4 0 2 8 6 8" /></>)
 export const IconMagnet = ({ size = 16 }: P) => stroke(size, <path d="M5 3.5v6a5 5 0 0010 0v-6h-3.5v6a1.5 1.5 0 01-3 0v-6zM5 7h3.5M11.5 7H15" />)
+export const IconMouse = ({ size = 22, wheel = false }: P & { wheel?: boolean }) => stroke(size, (
+  <>
+    <rect x="5.5" y="2.5" width="9" height="15" rx="4.5" />
+    <path d={wheel ? 'M10 5v3.5' : 'M10 2.5v5.5M5.5 8h9'} strokeWidth={wheel ? 2 : 1.5} />
+  </>
+))
 export const IconKeyboard = ({ size = 18 }: P) => stroke(size, <><rect x="2.5" y="5" width="15" height="10" rx="2" /><path d="M5.5 8h1M9.5 8h1M13.5 8h1M6 12h8" /></>)
 export const IconHistory = ({ size = 18 }: P) => stroke(size, <><path d="M3.5 10a6.5 6.5 0 102-4.7M3.5 3.5v3h3" /><path d="M10 6.5V10l2.5 1.5" /></>)
 const IconGroup = ({ size = 18 }: P) => stroke(size, (

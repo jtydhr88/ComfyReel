@@ -65,6 +65,7 @@ import { attempt, Toast, toast } from '../../ui/Toast'
 import { ErrorBoundary } from '../../ui/ErrorBoundary'
 import { TopBar } from './TopBar'
 import { useUi } from './uiState'
+import { gestureKey, useGestures } from './useGestures'
 
 const guarded = <P extends object>(Card: ComponentType<P>) => (props: P) => <ErrorBoundary kind="card"><Card {...props} /></ErrorBoundary>
 
@@ -115,6 +116,7 @@ export function Canvas() {
   const [hand, setHand] = useState(false)
   const [space, setSpace] = useState(false)
   const pointer = useRef({ x: innerWidth / 2, y: innerHeight / 2 })
+  const root = useRef<HTMLDivElement>(null)
   const editing = useEdit((s) => s.nodeId)
 
   useEffect(() => startHistory(), [])
@@ -155,6 +157,7 @@ export function Canvas() {
       const mod = e.ctrlKey || e.metaKey
       const key = e.key.toLowerCase()
       const handled = () => { e.preventDefault(); e.stopPropagation() }
+      if (gestureKey(e, rf, flowAtPointer)) return handled()
       if ((key === ' ' || key === 'tab') && onControl(e)) return
       if (key === ' ' && !e.repeat) { setSpace(true); return handled() }
       if (mod && key === 'z') { handled(); return e.shiftKey ? redo() : undo() }
@@ -317,10 +320,13 @@ export function Canvas() {
   }
 
   const panning = hand || space
+  const gestures = useGestures(root, { editing: !!editing, panning, space })
 
   return (
     <div
+      ref={root}
       className={`cr-canvas${panning ? ' is-hand' : ''}`}
+      onPointerDownCapture={gestures.onPointerDownCapture}
       onDoubleClick={onDoubleClick}
       onDragOver={(e) => e.preventDefault()}
       onDrop={onDrop}
@@ -342,12 +348,9 @@ export function Canvas() {
         nodesDraggable={!editing}
         nodesConnectable={!editing}
         elementsSelectable={!editing}
-        panOnScroll={!editing}
-        zoomOnScroll={!editing}
         zoomOnPinch={!editing}
         panOnScrollSpeed={1}
-        selectionOnDrag={!panning && !editing}
-        panOnDrag={editing ? false : panning ? true : [1]}
+        {...gestures.flow}
         snapToGrid={snap}
         snapGrid={[12, 12]}
         minZoom={MIN_ZOOM}

@@ -105,20 +105,21 @@ export function copyNodes(list: ReelNode[]) {
   const ids = new Set(picked.map((n) => n.id))
   clipboard = {
     nodes: picked.map((n) => (n.parentId && ids.has(n.parentId) ? n : { ...n, parentId: undefined, position: absolute(n, nodes) })),
-    edges: edges.filter((e) => ids.has(e.source) && ids.has(e.target)),
+    edges: edges.filter((e) => ids.has(e.target)),
   }
 }
 
 export const copySelection = () => copyNodes(selectedNodes())
 
-export function pasteAt(at: XYPosition) {
+export function pasteAt(at: XYPosition, linked = false) {
   if (!clipboard.nodes.length) return false
   const { nodes, edges, setGraph } = useReel.getState()
   const top = clipboard.nodes.filter((n) => !n.parentId).map((n) => n.position)
   const cx = (Math.min(...top.map((p) => p.x)) + Math.max(...top.map((p) => p.x))) / 2
   const cy = (Math.min(...top.map((p) => p.y)) + Math.max(...top.map((p) => p.y))) / 2
   const { ids, copies } = cloneNodes(clipboard.nodes, { x: at.x - cx, y: at.y - cy })
-  setGraph([...nodes.map((n) => ({ ...n, selected: false })), ...copies], [...edges, ...remapEdges(clipboard.edges, ids, false)])
+  const links = clipboard.edges.filter((e) => ids.has(e.source) || nodes.some((n) => n.id === e.source))
+  setGraph([...nodes.map((n) => ({ ...n, selected: false })), ...copies], [...edges, ...remapEdges(links, ids, linked)])
   return true
 }
 
