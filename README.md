@@ -21,7 +21,7 @@ Documentation with screenshots for every feature: **[comfyreel.org](https://comf
 - **Smart edit**: a multi-track timeline with AI editing, titles and subtitles; export to MP4, Premiere or CapCut.
 - **3D Director**: block scenes with figures, props, lights and cameras, record moves, use a phone as a camera.
 - **Characters**: character studio, a built-in cast of twelve characters, subject library.
-- **ComfyReel Agent and MCP**: Claude Code, Codex, Qwen Code, DeepSeek Harness, Hermes, CodeBuddy or a local LLM can drive every feature; any local MCP client can too.
+- **ComfyReel Agent and MCP**: Claude Code, Codex, Qwen Code, DeepSeek Harness, Hermes, CodeBuddy, OpenCode or a local LLM can drive every feature; any local MCP client can too.
 
 ![Video edit: the source clip, the edited reference frame and the edited clip](docs-site/images/video-edit-chain.webp)
 
