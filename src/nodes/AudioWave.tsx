@@ -5,6 +5,7 @@ import { IconPause, IconPlay } from '../ui/icons'
 import { fitTrim, initialTrim, stamp, useRange } from '../audio/trim'
 import { useActiveTool } from '../tools/mode'
 import { usePlayhead } from './VideoPlayer'
+import { MissingSource, useSourceState } from './MissingSource'
 
 const BARS = 96
 
@@ -30,6 +31,7 @@ export function AudioWave({ node, src, tools = true }: { node: ReelNode; src: st
   const trimming = useActiveTool(node.id) === 'trim' && tools
   const range = useRange((s) => s.range)
   const anchor = useRef<number | null>(null)
+  const [source, failed] = useSourceState(src)
 
   useEffect(() => {
     let live = true
@@ -37,7 +39,7 @@ export function AudioWave({ node, src, tools = true }: { node: ReelNode; src: st
       .then((r) => r.arrayBuffer())
       .then((data) => new OfflineAudioContext(1, 1, 44100).decodeAudioData(data))
       .then((buffer) => { if (live) { setPeaks(peaksOf(buffer)); setLength(buffer.duration) } })
-      .catch(() => setPeaks([]))
+      .catch(() => { if (live) { setPeaks([]); failed() } })
     return () => { live = false }
   }, [src])
 
@@ -91,6 +93,7 @@ export function AudioWave({ node, src, tools = true }: { node: ReelNode; src: st
     else a.pause()
   }
   const pct = (v: number) => `${length ? (v / length) * 100 : 0}%`
+  if (source === 'missing') return <MissingSource />
   return (
     <div className={`cr-wave${trimming ? ' is-trimming' : ''}`}>
       <audio ref={audio} src={src} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onTimeUpdate={(e) => !playing && setTime(e.currentTarget.currentTime)} />

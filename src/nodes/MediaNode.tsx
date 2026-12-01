@@ -18,6 +18,7 @@ import { AUDIO_STARTS, startAs } from '../generation/modelSwitch'
 import { longPreset } from '../generation/longVideo'
 import { IconLong, LongProcessButton } from '../generation/ui/LongVideo'
 import { MarkLayer } from '../generation/ui/Mark'
+import { MissingSource, useSourceState } from './MissingSource'
 import { IconHd } from '../tools/ui/icons'
 import { useActiveTool } from '../tools/mode'
 import { MODES } from '../tools/ui/tools'
@@ -93,13 +94,15 @@ function Output({ node, src, width, onDims }: { node: ReelNode; src: string; wid
 
 function Picture({ src, width, onSize }: { src: string; width: number; onSize: (w: number, h: number) => void }) {
   const step = useZoomStep((s) => s.step)
-  const shown = previewUrl(src, width, step, devicePixelRatio)
+  const [source, failed] = useSourceState(src)
+  const shown = source === 'noPreview' ? src : previewUrl(src, width, step, devicePixelRatio)
   const loaded = (img: HTMLImageElement) => {
     if (shown !== src) return void sizeOf(src).then((size) => size && onSize(...size))
     rememberSize(src, img.naturalWidth, img.naturalHeight)
     onSize(img.naturalWidth, img.naturalHeight)
   }
-  return <img className="cr-media" src={shown} loading="lazy" decoding="async" draggable={false} onLoad={(e) => loaded(e.currentTarget)} />
+  if (source === 'missing') return <MissingSource />
+  return <img className="cr-media" src={shown} loading="lazy" decoding="async" draggable={false} onLoad={(e) => loaded(e.currentTarget)} onError={() => source === 'ok' && failed()} />
 }
 
 function ToolLayer({ node, src }: { node: ReelNode; src: string }) {

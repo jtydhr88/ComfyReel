@@ -25,6 +25,8 @@
   "context.delete": "Delete",
   "context.selectAll": "Select all",
   "node.try": "Try:",
+  "node.sourceMissing": "Source file missing",
+  "node.sourceMissingHint": "The file was moved or deleted.",
   "node.generating": "Generating",
   "try.upload.image": "Upload a picture",
   "try.upload.video": "Upload a video",

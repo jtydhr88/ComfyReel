@@ -25,6 +25,8 @@
   "context.delete": "删除",
   "context.selectAll": "全选",
   "node.try": "尝试：",
+  "node.sourceMissing": "源文件缺失",
+  "node.sourceMissingHint": "文件已被移动或删除。",
   "node.generating": "生成中",
   "try.upload.image": "上传图片",
   "try.upload.video": "上传视频",

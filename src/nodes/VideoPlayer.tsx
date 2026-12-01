@@ -9,6 +9,7 @@ import { IconPause, IconPlay, IconSound, IconSoundOff } from '../ui/icons'
 import { attempt, toast } from '../ui/Toast'
 import { Menu } from '../tools/ui/Bar'
 import { IconCapture } from '../tools/ui/icons'
+import { MissingSource, useSourceState } from './MissingSource'
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
@@ -37,7 +38,8 @@ export function VideoPlayer({ id, src, selected, onMeta, bar = true }: { id: str
   const [hover, setHover] = useState(false)
   const [wanted, setWanted] = useState(false)
   const [playing, setPlaying] = useState(false)
-  const live = selected || hover || playing || wanted || !isViewUrl(src)
+  const [source, failed] = useSourceState(src)
+  const live = selected || hover || playing || wanted || !isViewUrl(src) || source === 'noPreview'
   const [time, setTime] = usePlayhead(video, playing)
   const [length, setLength] = useState(0)
   const [volume, setVolume] = useState(50)
@@ -71,6 +73,7 @@ export function VideoPlayer({ id, src, selected, onMeta, bar = true }: { id: str
   }
   const frame = (at: FrameAt) => attempt(captureFrame(nodeById(id)!, src, at, video.current?.currentTime ?? 0).then((name) => toast(t('p2av.captured', name))))
   const share = length ? (time / length) * 100 : 0
+  if (source === 'missing') return <MissingSource />
   return (
     <div className="cr-vhold" onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
       {live
@@ -81,14 +84,15 @@ export function VideoPlayer({ id, src, selected, onMeta, bar = true }: { id: str
             src={src}
             playsInline
             preload="metadata"
-            poster={isViewUrl(src) ? previewUrl(src, POSTER_PX, 1) : undefined}
+            poster={isViewUrl(src) && source === 'ok' ? previewUrl(src, POSTER_PX, 1) : undefined}
             onLoadedMetadata={(e) => { onMeta(e.currentTarget.videoWidth, e.currentTarget.videoHeight); setLength(e.currentTarget.duration) }}
             onTimeUpdate={(e) => !playing && setTime(e.currentTarget.currentTime)}
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
+            onError={() => source === 'ok' && failed()}
           />
         )
-        : <img className="cr-media" src={previewUrl(src, POSTER_PX, 1)} loading="lazy" decoding="async" draggable={false} />}
+        : <img className="cr-media" src={previewUrl(src, POSTER_PX, 1)} loading="lazy" decoding="async" draggable={false} onError={failed} />}
       {bar && <div className={`cr-vbar nodrag nopan nowheel${playing ? ' is-playing' : ''}`} onPointerLeave={() => setPop(null)}>
         <button className="cr-vbar-play" title={playing ? t('tb.pause') : t('tb.play')} onClick={toggle}>{playing ? <IconPause size={14} /> : <IconPlay size={14} />}</button>
         <span>{clock(time)}</span>
