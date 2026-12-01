@@ -149,7 +149,6 @@
   "library.kind.none": "无标签",
   "library.kind.effect": "特效",
   "library.kind.other": "其他",
-  "p2.videoTooLarge": "请上传小于 1.5G 的视频",
   "p2.voicePersonOnly": "仅主体为人物时支持音色绑定和使用",
   "node.style": "定调素材",
   "p2.styleTarget": "定调素材只能连到图片、视频或剧本节点",

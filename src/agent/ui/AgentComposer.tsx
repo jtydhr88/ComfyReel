@@ -1,7 +1,7 @@
 import { useRef, useState, type DragEvent } from 'react'
 
 import { defaultProvider, sendMessage, stopTurn, useBot } from '../bot'
-import { uploadFile } from '../../platform/comfy/api'
+import { sizeError, uploadFile } from '../../platform/comfy/api'
 import { attach, blankSetting, buildRequest, detach, options, setterSummary, useAgentMode, type Attached } from '../modes'
 import { t } from '../../platform/i18n'
 import { loadSubjects, useLibrary } from '../../library/library'
@@ -21,7 +21,6 @@ import { ScriptPresetChip } from '../../script/ui/ScriptPresetChip'
 import { SkillButton, SkillChip, SlashPanel, useSkillList, type SkillTab } from '../../skills/ui/SkillPicker'
 
 const DOC_MAX = 30000
-const FILE_MAX = 20 * 1024 * 1024
 const MENTION_MAX = 12
 
 export function nodeItem(n: ReelNode): Attached {
@@ -41,7 +40,8 @@ async function upload(files: File[]) {
   for (const f of files) {
     const kind = /\.(pdf|docx)$/i.test(f.name) ? 'pdf' : kindOfFile(f.type)
     const doc = /\.(txt|md|markdown)$/i.test(f.name)
-    if (f.size > FILE_MAX) toast(t('pask.tooLarge', f.name), true)
+    const tooLarge = await sizeError(f, f.name)
+    if (tooLarge) toast(tooLarge, true)
     else if (doc) attach({ id: '', name: f.name, kind: 'file', text: (await f.text()).slice(0, DOC_MAX) })
     else if (kind) await uploadFile(f, f.name).then((src) => attach({ id: '', name: f.name, kind, src }), () => toast(t(`attach.failed.${kind}`), true))
     else toast(t('pask.unsupported'), true)

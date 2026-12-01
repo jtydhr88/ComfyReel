@@ -261,7 +261,6 @@
   "pask.tool.fail": "{0} 执行失败",
   "pask.planTip": "计划：{0}",
   "pask.unsupported": "不支持的文件类型",
-  "pask.tooLarge": "{0} 文件大小不能超过 20MB",
   "director.name": "ComfyReel Agent",
   "director.welcome": "让 ComfyReel Agent 辅助你的无限创意",
   "director.opt.genres": "成长|爱情|家族|喜剧|讽刺|惊悚|推理解谜|恐怖|盗窃与犯罪|求生|冒险旅程|神话奇幻|科幻|年代戏|其他",

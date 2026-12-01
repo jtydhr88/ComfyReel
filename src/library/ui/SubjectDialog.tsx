@@ -25,7 +25,6 @@ const MAX_IMAGES = 4
 const NAME_MAX = 20
 const DESC_MAX = 100
 const VIDEO_SECONDS: [number, number] = [3, 8]
-const VIDEO_BYTES = 1610612736
 const KINDS: SubjectKind[] = ['none', 'character', 'scene', 'prop', 'effect', 'other']
 export const DESCRIBE = fill(describe)
 
@@ -80,7 +79,6 @@ export function SubjectDialog({ subject, onClose }: { subject?: Subject; onClose
   const addVideo = async () => {
     const [v] = await pickFiles('video/mp4,video/quicktime', false)
     if (!v) return
-    if (v.size > VIDEO_BYTES) return setNotice(t('p2.videoTooLarge'))
     const secs = await openVideo(v.url).then((el) => el.duration, () => NaN)
     if (!Number.isFinite(secs)) return setNotice(t('subj.videoUnreadable'))
     if (secs < VIDEO_SECONDS[0] || secs > VIDEO_SECONDS[1]) return setNotice(t('subj.videoRange', ...VIDEO_SECONDS))

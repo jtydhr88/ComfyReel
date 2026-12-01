@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+
 export type PromptGraph = Record<string, { class_type: string; inputs: Record<string, unknown>; _meta?: { title?: string } }>
 
 export interface FileRef { filename: string; subfolder: string; type: string }
@@ -33,7 +35,17 @@ export function annotated(src: string): string {
   return `${sub ? `${sub}/` : ''}${q.get('filename')} [${q.get('type') || 'input'}]`
 }
 
+let maxUpload: Promise<number> | undefined
+const maxUploadSize = () => (maxUpload ??= api('/features').then((r) => r.json()).then((f) => f.max_upload_size))
+
+export async function sizeError(file: Blob, name: string): Promise<string | null> {
+  const max = await maxUploadSize()
+  return file.size > max ? t('shell.uploadTooLarge', name, Math.round(max / 1048576)) : null
+}
+
 export async function uploadFile(file: Blob, name: string): Promise<string> {
+  const tooLarge = await sizeError(file, name)
+  if (tooLarge) throw new Error(tooLarge)
   const body = new FormData()
   body.append('image', file, name)
   body.append('subfolder', 'comfyreel')

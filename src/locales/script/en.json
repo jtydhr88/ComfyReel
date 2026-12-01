@@ -149,7 +149,6 @@
   "library.kind.none": "No tag",
   "library.kind.effect": "Effect",
   "library.kind.other": "Other",
-  "p2.videoTooLarge": "Upload a video smaller than 1.5 GB",
   "p2.voicePersonOnly": "Voices can only be bound to and used with person subjects",
   "node.style": "Look",
   "p2.styleTarget": "A look can only be wired into an image, video or script node",
