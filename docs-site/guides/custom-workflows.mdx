@@ -58,6 +58,8 @@ Titles are case-insensitive, other words are ignored ("Positive @prompt" works),
 | Voiceover | `@prompt` | | audio node model list |
 | Voice clone | `@audio`, `@prompt` | | audio node model list, with a connected recording |
 
+A video node running a custom workflow sets its length from 1 to 30 seconds; `@seconds` gets the value as set.
+
 ## Tools that follow a feature
 
 Many tools are built on the image edit, text to image or image to video workflow. When you set a workflow for that feature, they run it too: each tool puts its own instruction text into `@prompt`, its input image into `@image`, a reference into `@image2` and its output size into `@size`, then adds its own steps after `@save`.

@@ -332,6 +332,8 @@ export const CLONE_MODELS = ['index-tts', 'cosyvoice']
 
 /** The longest continuous take made in one sampling pass with context windows (30.7 s took 808 s at 480p fast on a Spark). */
 export const ONE_PASS_MAX = 30
+export const ANY_DURATION: [number, number] = [1, 30]
+export const durationsOf = (id: string) => modelOf(id)?.durations ?? ANY_DURATION
 
 export function ratioOf(ratio: string): number {
   if (ratio === AUTO_RATIO) return 16 / 9

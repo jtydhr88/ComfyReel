@@ -4,7 +4,7 @@ import { t } from '../platform/i18n'
 import { run } from '../generation/jobs'
 import { sizeFor } from '../canvas/layout'
 import { castVoice, loadVoices, useVoices } from '../library/library'
-import { cloneModel, modelsFor, ratioOf, textVoice } from '../generation/models'
+import { ANY_DURATION, cloneModel, modelsFor, ratioOf, textVoice } from '../generation/models'
 import { defaultVideoResolution } from '../generation/defaults'
 import { defaultSettings } from '../generation/settings'
 import { assetGroups, refAssets } from './entityRefs'
@@ -90,7 +90,7 @@ export function generateShots(node: NodeOf<'script'>, keys: string[]): string[] 
 }
 
 export function videoRange(): [number, number] {
-  return modelsFor('video')[0]?.durations ?? [5, 15]
+  return modelsFor('video')[0]?.durations ?? ANY_DURATION
 }
 
 export function generateShotVideos(node: NodeOf<'script'>, keys: string[], durations: Record<string, number> = {}): string[] {

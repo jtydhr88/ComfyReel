@@ -13,7 +13,7 @@ import { plainText } from './plainText'
 import { chainLoras, chainLorasOn, stackLoras, type LoraPick } from './loras'
 import { materialOf } from './materials'
 import { imageDims, videoDims } from '../platform/media'
-import { AUTO_RATIO, CLONE_MODELS, customOf, HAN, KANA, likeOf, missingIn, modelOf, ONE_PASS_MAX, ratioOf, takesLoras, VOICES, type VideoMode } from './models'
+import { AUTO_RATIO, CLONE_MODELS, customOf, durationsOf, HAN, KANA, likeOf, missingIn, modelOf, ONE_PASS_MAX, ratioOf, takesLoras, VOICES, type VideoMode } from './models'
 import type { SpeechSettings } from './settings'
 import { spokenLine } from '../audio/speechScript'
 import { KEEP, SOUNDTRACK, soundtrackIndex, withSoundtrack } from './soundtrack'
@@ -233,7 +233,7 @@ async function videoGraph(node: NodeOf<'video'>, inputs: Inputs, loras: LoraPick
   const follow = onFrame ? imageDims(framesInOrder(mode, inputs.images, settings.swapFrames)[0]) : settings.ratio === AUTO_RATIO && inputs.videos.length ? videoDims(inputs.videos[0]) : null
   const [width, height] = settings.size ?? videoSize(follow ? await follow.then(([w, h]) => w / h) : ratioOf(settings.ratio), settings.resolution)
   const turbo = settings.quality === 'fast'
-  const [min, max] = settings.oneTake ? [5, ONE_PASS_MAX] : modelOf(node.data.model)?.durations ?? [5, 15]
+  const [min, max] = settings.oneTake ? [5, ONE_PASS_MAX] : durationsOf(node.data.model)
   const shots = activeShots(settings.shots, mode)
   const problem = shots.length ? shotsProblem(shots, max) : null
   if (problem) throw new Error(problem)

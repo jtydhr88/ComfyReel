@@ -8,10 +8,10 @@ import {
   BACKGROUNDS,
   CLONE_MODELS,
   COUNTS,
+  durationsOf,
   IMAGE_RATIOS,
   likeOf,
   missingIn,
-  modelOf,
   QUALITIES,
   RESOLUTIONS,
   SFX_DURATIONS,
@@ -94,7 +94,7 @@ function ControlStrength({ node, s, set }: { node: NodeOf<'video'>; s: VideoSett
 }
 
 function VideoOptions({ node, s, set }: { node: NodeOf<'video'>; s: VideoSettings; set: Setter<VideoSettings> }) {
-  const [min, max] = modelOf(node.data.model)?.durations ?? [5, 15]
+  const [min, max] = durationsOf(node.data.model)
   const frame = s.mode !== 'text' && upstream(node.id).some((n) => n.type === 'image' && currentOutput(n))
   const ratios = s.mode === 'image' || s.mode === 'frames' || s.mode === 'keyframes'
     ? [AUTO_RATIO]
