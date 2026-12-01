@@ -68,6 +68,19 @@ async def test_svg_is_served_as_is_and_unreadable_files_are_not_found(bot_client
     assert (await bot_client.get("/comfyreel/thumb", params={"url": "/api/view?filename=bad.png&type=output"})).status == 404
 
 
+async def test_svg_size_comes_from_its_root_tag(bot_client, fresh_user_dir):
+    out = fresh_user_dir / "output"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "sized.svg").write_text('<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="768px" viewBox="0 0 2048 1536">\n'
+                                   '  <metadata><![CDATA[{"width": 1}]]></metadata><rect width="5" height="5"/></svg>')
+    (out / "boxed.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 640.4 360"/>')
+    (out / "bare.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
+    sizes = [await bot_client.get("/comfyreel/thumb/size", params={"url": f"/api/view?filename={n}&type=output"}) for n in ("sized.svg", "boxed.svg", "bare.svg")]
+    assert await sizes[0].json() == {"width": 1024, "height": 768}
+    assert await sizes[1].json() == {"width": 640, "height": 360}
+    assert sizes[2].status == 404
+
+
 def test_video_still_skips_plain_frames(tmp_path):
     import av
 

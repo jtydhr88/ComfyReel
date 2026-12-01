@@ -1,6 +1,7 @@
 import asyncio
 import hashlib
 import os
+import re
 import uuid
 
 import av
@@ -19,6 +20,9 @@ DARK = 18
 PLAIN_SHARE = 0.9
 PLAIN_DISTANCE = 30
 SCAN_FRAMES = 96
+SVG_HEAD = 16384
+SVG_TAG = re.compile(r"<svg\b[^>]*>", re.IGNORECASE)
+SVG_BOX = re.compile(r'\sviewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)')
 
 
 def _size(max_edge: int) -> int:
@@ -102,8 +106,24 @@ def thumb_for(url: str, max_edge: int) -> str:
     return dest
 
 
+def svg_size(path: str) -> tuple[int, int]:
+    with open(path, encoding="utf-8", errors="replace") as f:
+        tag = SVG_TAG.search(f.read(SVG_HEAD))
+    if not tag:
+        raise ValueError("not an SVG")
+    width, height = (re.search(rf'\s{k}="\s*([\d.]+)(?:px)?\s*"', tag[0]) for k in ("width", "height"))
+    if width and height:
+        return round(float(width[1])), round(float(height[1]))
+    box = SVG_BOX.search(tag[0])
+    if not box:
+        raise ValueError("SVG has no size")
+    return round(float(box[1])), round(float(box[2]))
+
+
 def size_of(url: str) -> tuple[int, int]:
     src = view_path(url)
+    if src.lower().endswith(".svg"):
+        return svg_size(src)
     with (video_frame(src) if src.lower().endswith(VIDEO_EXT) else Image.open(src)) as im:
         w, h = im.size
         return (h, w) if im.getexif().get(0x0112, 1) in (5, 6, 7, 8) else (w, h)
