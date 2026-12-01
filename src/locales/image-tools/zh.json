@@ -12,6 +12,8 @@
   "tools.outpaint": "扩图",
   "tools.cutout": "抠图",
   "tools.layers": "图层分离",
+  "tools.vectorize": "矢量化",
+  "tools.vectorizeTip": "重画成形状和颜色都能改的 SVG 矢量图，要等几分钟",
   "tools.split": "宫格切分",
   "tools.download": "下载",
   "tools.fullscreen": "全屏查看",
@@ -355,6 +357,7 @@
   "tb.angles.wide": "广角镜头",
   "p2.mood.sep": "；",
   "tb.more": "更多选项",
+  "tb.svgRaster": "这个工具要用位图。先把 SVG 裁剪一下，得到位图副本再用",
   "tb.split.auto": "自动识别宫格",
   "tb.split.autoTip": "按生成时的宫格或画面里的分隔线切分"
 }

@@ -20,6 +20,7 @@ description: "ComfyReel 每个功能需要哪些模型和自定义节点包，�
 | 擦除、移动物体 | LaMa + comfyui-inpaint-nodes | 擦除 |
 | 多角度 | Qwen Image 2.1 + QMA 多角度 LoRA | 多角度 |
 | 图层分离 | Qwen Image Layered | 图层分离 |
+| 矢量化 | Unlimited SVG + ComfyUI-UnlimitedSVG | 矢量化 |
 | 音乐、音效 | ACE-Step、Stable Audio Open | 音乐、音效 |
 | 配音、声音克隆、音色设计 | Kokoro、IndexTTS 2 或 CosyVoice 3、VoxCPM2 | 配音、声音克隆 |
 | 人声 / 背景分离、降噪、声音效果、变速、时间轴导出 | ComfyReel 自带节点（另需 Hybrid Demucs 和 MossFormer2 权重） | — |
@@ -48,6 +49,7 @@ description: "ComfyReel 每个功能需要哪些模型和自定义节点包，�
 |---|---|---|
 | 多角度 | [`qwen-image-2.1-qma-camera-angles.safetensors`](https://huggingface.co/gribbliest/qwen-image-2.1-qma-camera-angles)，配合 Qwen Image 2.1 | `loras` |
 | 图层分离 | `qwen_image_layered_bf16.safetensors`（`diffusion_models`）、`qwen_image_layered_vae.safetensors`（`vae`）、`qwen_2.5_vl_7b_fp8_scaled.safetensors`（`text_encoders`） | |
+| 矢量化 | [`unlimited_svg.safetensors`](https://huggingface.co/jtydhr88/Unlimited-SVG-ComfyUI)（6.7 GB），需要安装 [ComfyUI-UnlimitedSVG](https://github.com/jtydhr88/ComfyUI-UnlimitedSVG) | `text_encoders` |
 | 高清（图片和视频）、角色造型室头像 | `4x-UltraSharp.pth` | `upscale_models` |
 | 抠图、智能抠像、样机、角色造型室去背景 | `birefnet.safetensors` | `background_removal` |
 | 擦除、移动对象 | `big-lama.pt`，需要 [comfyui-inpaint-nodes](https://github.com/Acly/comfyui-inpaint-nodes)。擦除选 **Qwen Image 2.1** 时先用 LaMa 填补，再用 Qwen Image 2.1 精修；选 **LaMa** 且只生成一张时只用 LaMa | `inpaint` |

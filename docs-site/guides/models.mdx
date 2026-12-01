@@ -20,6 +20,7 @@ Every action on the canvas runs one of the API workflows in `workflows/` (or a s
 | Erase, move object | LaMa + comfyui-inpaint-nodes | Erase |
 | Angles | Qwen Image 2.1 + QMA camera-angles LoRA | Multiple angles |
 | Layers | Qwen Image Layered | Split into layers |
+| Vectorize | Unlimited SVG + ComfyUI-UnlimitedSVG | Vectorize |
 | Music, sound effects | ACE-Step, Stable Audio Open | Music, Sound effect |
 | Voice-over, voice cloning, voice design | Kokoro, IndexTTS 2 or CosyVoice 3, VoxCPM2 | Voiceover, Voice clone |
 | Vocal / background separation, denoise, voice effects, audio speed, timeline export | nodes that ship with ComfyReel (+ Hybrid Demucs and MossFormer2 weights) | — |
@@ -48,6 +49,7 @@ Folders below are relative to `ComfyUI/models/`. Files may also sit in a subfold
 |---|---|---|
 | Angles | [`qwen-image-2.1-qma-camera-angles.safetensors`](https://huggingface.co/gribbliest/qwen-image-2.1-qma-camera-angles), on top of Qwen Image 2.1 | `loras` |
 | Layers | `qwen_image_layered_bf16.safetensors` (`diffusion_models`), `qwen_image_layered_vae.safetensors` (`vae`), `qwen_2.5_vl_7b_fp8_scaled.safetensors` (`text_encoders`) | |
+| Vectorize | [`unlimited_svg.safetensors`](https://huggingface.co/jtydhr88/Unlimited-SVG-ComfyUI) (6.7 GB), needs [ComfyUI-UnlimitedSVG](https://github.com/jtydhr88/ComfyUI-UnlimitedSVG) | `text_encoders` |
 | Upscale (image and video), character studio avatar | `4x-UltraSharp.pth` | `upscale_models` |
 | Remove background, smart matting, mockup, character studio cutout | `birefnet.safetensors` | `background_removal` |
 | Erase, move object | `big-lama.pt`, needs [comfyui-inpaint-nodes](https://github.com/Acly/comfyui-inpaint-nodes). Erase with **Qwen Image 2.1** fills the area with LaMa first, then refines it with Qwen Image 2.1; with **LaMa** a single result is LaMa only | `inpaint` |

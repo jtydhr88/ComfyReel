@@ -14,7 +14,7 @@ import { hasAudio } from '../video/matting/graph'
 import { SubjectSync } from '../video/ui/SubjectSync'
 import { Btn, IconBtn, Sep, Split, type Item } from './Bar'
 import { LAYOUTS, type SplitSpec } from './layouts'
-import { itemsIn, type BarCtx, type BarKind, type Entry } from './tools'
+import { itemsIn, onVector, type BarCtx, type BarKind, type Entry } from './tools'
 import { arranged, loadPicks, loadToolbarPrefs, pick, usePicks, useToolbarPrefs } from '../toolbarPrefs'
 import { CustomizeBar } from './CustomizeBar'
 import { useActions } from '../../actions/store'
@@ -77,7 +77,7 @@ export function Toolbar({ node, src }: { node: ReelNode; src: string }) {
       {kind !== 'audio' && <SubjectSync node={node} />}
       {arranged(LAYOUTS[kind], prefs).map((s, i) => {
         if (s === 'sep' || s === 'tall') return <Sep key={i} tall={s === 'tall'} />
-        const shown = s.slot === ACTION_SLOT ? actionItems(kind, node, actions) : itemsIn(kind, s.slot, ctx)
+        const shown = s.slot === ACTION_SLOT ? onVector(src, actionItems(kind, node, actions)) : itemsIn(kind, s.slot, ctx)
         if (s.split) return <SplitSlot key={s.slot} slot={`${kind}.${s.slot}`} spec={s.split} shown={shown} />
         return shown.map(([e, item]) => (s.icons
           ? <IconBtn key={`${s.slot}${e.order}`} icon={item.icon!} title={item.label} disabled={item.disabled} onClick={item.act} />

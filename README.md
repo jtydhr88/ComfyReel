@@ -14,7 +14,7 @@ Documentation with screenshots for every feature: **[comfyreel.org](https://comf
 
 - **Canvas**: text, image, video, audio, script, smart edit, 3D Director and reference nodes; links are references; groups, presets, a storyboard view, version history and trash.
 - **Generate**: Qwen Image 2.1 and Z-Image Turbo images; MiniMax H3 video with synced audio (text, image, first / last frame, all-round reference, audio-driven, multi-shot, keyframes, long video); film direction pickers for style, palette, composition, camera and rhythm.
-- **Image tools**: angles, relight, grids and sheets, upscale, expand, inpaint, erase, remove background, element edit, layers, mockup, panoramas.
+- **Image tools**: angles, relight, grids and sheets, upscale, expand, inpaint, erase, remove background, vectorize, element edit, layers, mockup, panoramas.
 - **Video tools**: final takes from drafts, reshoot, extend, a two-step video edit (edit one frame, then apply it to the clip), subtitle and object removal, matting, motion capture, audio separation, a title-opening editor.
 - **Audio**: music, sound effects, voice-over, voice cloning, voice design and 26 built-in voices.
 - **Script and storyboard**: from an outline, a story or a reference video to shots, assets, shot images, videos and voice-overs.

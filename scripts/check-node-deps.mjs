@@ -13,6 +13,7 @@ const PACKS = [
   ['ComfyUI-VoxCPM', 'jtydhr88/ComfyUI-VoxCPM'],
   ['comfyui-audio-pitch', 'Takenoko3333/comfyui-audio-pitch'],
   ['ComfyUI-SAM-Audio', 'ethanfel/ComfyUI-SAM-Audio'],
+  ['ComfyUI-UnlimitedSVG', 'jtydhr88/ComfyUI-UnlimitedSVG'],
 ]
 const PROTECTED = ['torch', 'torchvision', 'torchaudio', 'transformers', 'numpy', 'protobuf', 'safetensors', 'tokenizers', 'av', 'aiohttp', 'pillow']
 const MODULES = {

@@ -49,6 +49,7 @@
   "bot.tool.relight": "Relight",
   "bot.tool.panorama": "Panorama",
   "bot.tool.layers": "Layers",
+  "bot.tool.vectorize": "Vectorize",
   "bot.tool.scene": "Preset",
   "bot.tool.video_upscale": "Video upscale",
   "bot.tool.extract_audio": "Extract audio",

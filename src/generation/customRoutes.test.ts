@@ -221,6 +221,21 @@ describe('tools with their own custom action', () => {
     expect((await build({ type: 'removeSubtitles', boxes: [[0, 600, 1280, 100]] })).chain?.kind).toBe('removeSubtitles')
   })
 
+  it('runs vectorize on a custom workflow whose result is an SVG', async () => {
+    const SVG: PromptGraph = {
+      1: { class_type: 'LoadImage', inputs: { image: 'x.png' }, _meta: { title: '@image' } },
+      2: { class_type: 'MyImageToSVG', inputs: { image: ['1', 0] } },
+      3: { class_type: 'SaveSVGNode', inputs: { svg: ['2', 0], filename_prefix: 'x' } },
+    }
+    expect(checkWorkflow(SVG, 'vectorize').errors).toEqual([])
+    expect(classes((await build({ type: 'vectorize' })).graph)).toContain('UnlimitedSVGImageToSVG')
+    install('vectorize', SVG)
+    const { graph, result } = await build({ type: 'vectorize' })
+    expect(graph[1].inputs.image).toBe('comfyreel/a.png [output]')
+    expect(result).toBe('3')
+    expect(describeRoute(ROUTES.find((r) => r.id === 'vectorize')!, { vectorize: 'mine.json' }, { vectorize: SVG })).toMatchObject({ custom: true, workflow: 'customWorkflows.customName' })
+  })
+
   it('needs no image for a video action but rejects a missing one when given', async () => {
     install('angles', EDIT())
     expect(await resolveCustom('angles', { prompt: 'x' })).toBeNull()

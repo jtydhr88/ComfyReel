@@ -12,6 +12,8 @@
   "tools.outpaint": "Expand",
   "tools.cutout": "Remove background",
   "tools.layers": "Layers",
+  "tools.vectorize": "Vectorize",
+  "tools.vectorizeTip": "Redraw as an editable SVG of shapes and colors. Takes a few minutes",
   "tools.split": "Split grid",
   "tools.download": "Download",
   "tools.fullscreen": "View full screen",
@@ -355,6 +357,7 @@
   "tb.angles.wide": "Wide-angle lens",
   "p2.mood.sep": "; ",
   "tb.more": "More options",
+  "tb.svgRaster": "Needs a pixel image. Crop the SVG first to get a pixel copy",
   "tb.split.auto": "Auto grid",
   "tb.split.autoTip": "Uses the grid the picture was made with, or the one its gutters show"
 }

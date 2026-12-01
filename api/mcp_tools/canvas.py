@@ -59,7 +59,7 @@ _ACTION_FIELDS = {
     "action": {"type": "string", "description": "custom action id from list_actions (custom nodes)"},
     "params": {"type": "object", "additionalProperties": True, "description": "custom action params by label or key"},
 }
-_TOOLS_ENUM = ["upscale", "cutout", "outpaint", "angles", "relight", "panorama", "layers", "scene",
+_TOOLS_ENUM = ["upscale", "cutout", "outpaint", "angles", "relight", "panorama", "layers", "vectorize", "scene",
                "video_upscale", "extract_audio", "mute_video", "trim_video", "separate_audio", "remove_subtitles",
                "remove_object", "replace_text", "edit_video_frame", "edit_video"]
 
@@ -209,7 +209,7 @@ SPECS: dict[str, dict] = {
         "which is returned and already running (wait_nodes on it). "
         "tools: upscale {factor 2|4}, cutout, outpaint {ratio}, angles {horizontal 0-359, vertical -30..60, zoom 1-8}, "
         "relight {direction left|right|top|front|back|bottom, tone warm|cool|neutral|sunset|neon|moon}, panorama, "
-        "layers {count 2-4}, scene {scene: multi_camera_grid_9, story_beat_grid_4, character_turnaround_3view, "
+        "layers {count 2-4}, vectorize (an editable SVG; runs for minutes), scene {scene: multi_camera_grid_9, story_beat_grid_4, character_turnaround_3view, "
         "character_face_turnaround_3view, character_setting_sheet, scene_setting_sheet, product_setting_sheet, "
         "continuous_storyboard_grid_25, cinematic_lighting_correction, frame_prediction_plus_3s, "
         "frame_prediction_minus_5s, portrait_texture_adjustment, expression_adjustment}, "
@@ -416,7 +416,7 @@ SPECS: dict[str, dict] = {
         ["action"]),
     "custom_workflow": _tool(
         "Connect the user's own ComfyUI workflow to a ComfyReel feature (text to image, image edit, cutout, upscale, "
-        "erase, angles, outpaint, layers, video, removeObject, removeSubtitles, music, speech, sfx...). action rules: "
+        "erase, angles, outpaint, layers, vectorize, video, removeObject, removeSubtitles, music, speech, sfx...). action rules: "
         "how to mark the nodes, read it first. list: each feature's markers, its uploaded files, the one in use and "
         "how it is used, plus tools: the workflow every tool runs now and the cases that fall back to the built-in "
         "one. check: validate workflow "
@@ -424,7 +424,7 @@ SPECS: dict[str, dict] = {
         "feature and assign it (refused while check has errors). assign: give feature one of its files, or file \"\" "
         "to remove it. Generation features (image, video, audio) show the assigned workflow as an extra model "
         "custom:<feature> in list_models; set a node's model to it with update_node. Tool features (cutout, upscale, "
-        "erase, angles, outpaint, layers, videoUpscale, removeObject, removeSubtitles) replace the built-in "
+        "erase, angles, outpaint, layers, vectorize, videoUpscale, removeObject, removeSubtitles) replace the built-in "
         "workflow. Tools built on generate, edit or animate (inpaint, relight, panorama, scene, character studio, "
         "subject views, title cards, extend, reshoot...) follow that feature's workflow and fall back to the "
         "built-in one when it lacks a marker they need. There is no delete; the user deletes workflows in the Custom workflows dialog.",

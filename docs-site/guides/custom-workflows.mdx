@@ -3,7 +3,7 @@ title: "Custom workflows"
 description: "Run your own ComfyUI workflow behind a ComfyReel feature by titling its nodes."
 ---
 
-Each ComfyReel feature runs a built-in workflow. You can add your own ComfyUI workflow to a feature: ComfyReel fills in the prompt, the images and the size, and takes the result from the output node. A workflow for a generation feature (image, video, audio) appears as an extra model in the model list of that node, next to the built-in models; a workflow for a tool (remove background, upscale, erase, multiple angles, expand, split into layers, video upscale, remove object, remove subtitles) runs in place of the tool's built-in one. The tools built on text to image, image edit and image to video (inpaint, relight, panorama, scene presets, character studio, title cards and more) follow your workflow for that feature too.
+Each ComfyReel feature runs a built-in workflow. You can add your own ComfyUI workflow to a feature: ComfyReel fills in the prompt, the images and the size, and takes the result from the output node. A workflow for a generation feature (image, video, audio) appears as an extra model in the model list of that node, next to the built-in models; a workflow for a tool (remove background, upscale, erase, multiple angles, expand, split into layers, vectorize, video upscale, remove object, remove subtitles) runs in place of the tool's built-in one. The tools built on text to image, image edit and image to video (inpaint, relight, panorama, scene presets, character studio, title cards and more) follow your workflow for that feature too.
 
 ## Mark the workflow
 
@@ -45,6 +45,7 @@ Titles are case-insensitive, other words are ignored ("Positive @prompt" works),
 | Multiple angles | `@image`, `@prompt` | | replaces the tool; `@prompt` gets camera words such as `<qma> right side view eye-level shot medium shot` |
 | Expand | `@image`, `@pad` | `@prompt`, `@count` | replaces the tool |
 | Split into layers | `@image` | `@prompt`, `@layers` | replaces the tool; `@save` gets the layers as one image batch |
+| Vectorize | `@image` | | replaces the tool; the result is an SVG file, for example from **Save SVG** |
 | Text to video | `@prompt`, `@size` | `@seconds`, `@unet` | video node model list, text mode |
 | Image to video / first and last frame | `@image`, `@prompt` | `@last`, `@size`, `@seconds`, `@unet` | video node model list, image and first/last frame modes |
 | Reference to video | `@prompt` | `@image` … `@image9`, `@video` … `@video3`, `@audio` … `@audio3`, `@size`, `@seconds`, `@unet` | video node model list, reference modes. Up to nine images, three videos and three audios, filled in the order they are connected; the workflow's markers set how many references a node can take. A marker left without a reference is removed from the graph together with its links and the nodes that only depend on it, so connect every loader |

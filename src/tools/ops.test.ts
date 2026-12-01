@@ -52,6 +52,7 @@ const IMAGE_OPS: Case[] = [
   ['panorama from image', { type: 'panorama' }],
   ['panorama from text', { type: 'panorama' }, { images: [] }],
   ['layers', { type: 'layers', count: 3 }],
+  ['vectorize', { type: 'vectorize' }],
   ['inpaint', { type: 'inpaint', mask: MASK, refs: [media('r.png')], count: 2, ratio: '1:1', resolution: '1K' }],
   ['erase with qwen', { type: 'erase', mask: MASK, resolution: '2K' }],
   ['erase with lama', { type: 'erase', mask: MASK, model: 'lama', ratio: '4:3' }],
@@ -177,6 +178,13 @@ describe('opGraph details', () => {
   it('names the target in the erase prompt', async () => {
     const { graph } = await opGraph({ type: 'erase', mask: MASK, target: 'cup' }, inputs(), '', node('image'))
     expect(String(named(graph, 'prompt').inputs.prompt)).toContain('The cup was erased')
+  })
+
+  it('vectorizes the source picture into a saved SVG, with transparent parts as white', async () => {
+    const { graph, result } = await opGraph({ type: 'vectorize' }, inputs(), '', node('image'))
+    expect(named(graph, 'image').inputs.image).toBe('comfyreel/a.png [output]')
+    expect(named(graph, 'svg').inputs).toMatchObject({ image: ['1', 0], mask: ['1', 1], temperature: 0 })
+    expect(graph[result]).toMatchObject({ class_type: 'SaveSVGNode', inputs: { svg: ['3', 0], filename_prefix: 'comfyreel/vectorize' } })
   })
 
   it('writes a panorama latent at 2:1', async () => {

@@ -39,6 +39,25 @@ describe('model check', () => {
     expect(unreachableNames()).toEqual([])
   })
 
+  it('reports the vectorize node pack while it is missing, and nothing while a custom workflow replaces it', async () => {
+    vi.resetModules()
+    serve(() => true)
+    vi.mocked(fetch).mockImplementation(((inner) => async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : input, location.origin)
+      if (url.pathname.endsWith('/UnlimitedSVGLoader')) return new Response('', { status: 404 })
+      return inner!(input, init)
+    })(vi.mocked(fetch).getMockImplementation()))
+    const { loadInstances } = await import('../platform/comfy/instances')
+    const { loadModels, missingIn, vectorizeMissing } = await import('./models')
+    const { useWorkflowConfig } = await import('./customWorkflows')
+    await loadInstances()
+    await loadModels()
+    expect(missingIn('vectorize-unlimited-svg.api.json')).toContain('UnlimitedSVGLoader')
+    expect(vectorizeMissing()).toBe('models.notInstalled')
+    useWorkflowConfig.setState({ config: { vectorize: 'mine.json' } })
+    expect(vectorizeMissing()).toBeUndefined()
+  })
+
   it('lists LoRAs of a machine it cannot reach as unreachable and lists them again once it answers', async () => {
     vi.resetModules()
     let up = false

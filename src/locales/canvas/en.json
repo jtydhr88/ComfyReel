@@ -291,6 +291,7 @@
   "parity.imageCopied": "Image copied",
   "parity.copyFailed": "Copy failed",
   "parity.cutoutBusy": "Removing the background, please wait",
+  "parity.vectorizeBusy": "Vectorizing, please wait",
   "parity.oversize": "The image is larger than the limit: {0}px",
   "parity.undersize": "The image is smaller than the limit: {0}px",
   "parity.gridCellPrompt": "Generate the storyboard frame in row {0}, column {1} on its own",

@@ -92,6 +92,8 @@ export const MODELS: ModelDef[] = [
 
 const CUSTOM_PREFIX = 'custom:'
 
+const VECTORIZE = 'vectorize-unlimited-svg.api.json'
+
 const REF_MODES: VideoMode[] = ['reference', 'imageRef', 'videoRef', 'audioRef']
 
 const AS_MODEL: Partial<Record<CustomAction, Pick<ModelDef, 'kind' | 'like' | 'modes' | 'refs'>>> = {
@@ -241,7 +243,7 @@ export function recheckModels() {
 async function checkModels() {
   await loadModelPaths()
   const inline: Record<string, PromptGraph> = { [VACE]: VACE_MODELS, [SFX]: SFX_MODELS, [STEMS]: STEM_MODELS, ...SPEECH_GRAPHS }
-  const names = [...new Set([...MODELS.flatMap((m) => m.graphs), ...Object.keys(inline)])]
+  const names = [...new Set([...MODELS.flatMap((m) => m.graphs), ...Object.keys(inline), VECTORIZE])]
   const graphs = await Promise.all(names.map((name) => inline[name] ?? loadWorkflow(name)))
   const classes = [...new Set(graphs.flatMap((g) => Object.values(g).map((n) => n.class_type)))]
   const hosts = targetHosts()
@@ -268,6 +270,8 @@ function notInstalled(graph: string): string | undefined {
 export const sfxMissing = () => notInstalled(SFX)
 
 export const stemMissing = () => notInstalled(STEMS)
+
+export const vectorizeMissing = () => (useWorkflowConfig.getState().config.vectorize ? undefined : notInstalled(VECTORIZE))
 
 const missingFor = (id: string) => missingIn(modelOf(id)?.graphs[0] ?? '')
 

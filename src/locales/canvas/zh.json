@@ -291,6 +291,7 @@
   "parity.imageCopied": "图片已复制",
   "parity.copyFailed": "复制失败",
   "parity.cutoutBusy": "正在抠图，请稍候",
+  "parity.vectorizeBusy": "正在矢量化，请稍候",
   "parity.oversize": "图片长边超过最大限制：{0}px",
   "parity.undersize": "图片长边小于最小限制：{0}px",
   "parity.gridCellPrompt": "单独生成【第{0}行第{1}列】的分镜图像",

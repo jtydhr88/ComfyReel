@@ -1,7 +1,7 @@
 import { titleTags, type PromptGraph } from '../platform/comfy/api'
 import { t } from '../platform/i18n'
 
-export type CustomAction = 'generate' | 'edit' | 'cutout' | 'upscale' | 'erase' | 'angles' | 'outpaint' | 'layers' | 'video' | 'animate' | 'refVideo'
+export type CustomAction = 'generate' | 'edit' | 'cutout' | 'upscale' | 'erase' | 'angles' | 'outpaint' | 'layers' | 'vectorize' | 'video' | 'animate' | 'refVideo'
   | 'videoUpscale' | 'removeObject' | 'removeSubtitles' | 'applyEdit' | 'music' | 'sfx' | 'speech' | 'clone'
 type SlotMarker = 'image' | 'image2' | 'image3' | 'image4' | 'image5' | 'image6' | 'image7' | 'image8' | 'image9' | 'video' | 'video2' | 'video3' | 'audio' | 'audio2' | 'audio3'
 export type Marker = SlotMarker | 'mask' | 'last' | 'prompt' | 'lyrics' | 'size' | 'width' | 'height' | 'count' | 'seconds' | 'frames'
@@ -45,6 +45,7 @@ export const CUSTOM_ACTIONS: ActionSpec[] = [
     note: 'Split into layers. @layers receives how many layers (2 to 4; without it the workflow keeps its own count) and @prompt a caption of the image. ' +
       '@save receives all layers as one image batch.',
   },
+  { id: 'vectorize', group: 'tools', required: ['image'], optional: [], note: 'Turn the image into an editable SVG. The result must be an SVG file, e.g. from Save SVG.' },
   {
     id: 'video', group: 'video', required: ['prompt', 'size'], optional: ['seconds', 'unet'],
     note: 'Text to video: picked as the model of a video node; it runs in text mode. LoRAs picked on the node are chained after @unet as for generate.',

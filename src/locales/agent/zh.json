@@ -49,6 +49,7 @@
   "bot.tool.relight": "打光",
   "bot.tool.panorama": "全景",
   "bot.tool.layers": "图层分离",
+  "bot.tool.vectorize": "矢量化",
   "bot.tool.scene": "预设",
   "bot.tool.video_upscale": "视频高清",
   "bot.tool.extract_audio": "音视频分离",

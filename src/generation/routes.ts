@@ -34,6 +34,7 @@ export const ROUTES: Route[] = [
   { id: 'angles', group: 'image', builtin: `${QWEN_EDIT} + camera-angle LoRA`, uses: 'angles', own: true },
   { id: 'outpaint', group: 'image', builtin: QWEN_EDIT, uses: 'outpaint', own: true, when: [{ case: 'several', needs: ['count'] }] },
   { id: 'layers', group: 'image', builtin: 'Qwen Image Layered', uses: 'layers', own: true },
+  { id: 'vectorize', group: 'image', builtin: 'Unlimited SVG', uses: 'vectorize', own: true },
   { id: 'inpaint', group: 'image', builtin: QWEN_EDIT, uses: 'edit', when: [...REF, ...MANY] },
   { id: 'element', group: 'image', builtin: QWEN_EDIT, uses: 'edit', when: REF },
   { id: 'relight', group: 'image', builtin: QWEN_EDIT, uses: 'edit', when: [{ case: 'ref', needs: ['image2'] }] },

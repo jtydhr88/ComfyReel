@@ -38,6 +38,7 @@ describe('toolbars', () => {
     expect(await layout('image', media('a.png', 1024, 768))).toMatchSnapshot('plain')
     expect(await layout('image', media('big.png', 5000, 300))).toMatchSnapshot('oversize')
     expect(await layout('image', media('p.png', 2048, 1024), { op: { type: 'panorama' } })).toMatchSnapshot('panorama')
+    expect(await layout('image', media('v.svg', 1024, 768), { op: { type: 'vectorize' } })).toMatchSnapshot('svg')
   })
 
   it('video', async () => {
