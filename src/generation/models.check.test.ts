@@ -58,6 +58,23 @@ describe('model check', () => {
     expect(vectorizeMissing()).toBeUndefined()
   })
 
+  it('asks for the requirements while the trace node is missing', async () => {
+    vi.resetModules()
+    serve(() => true)
+    const { loadInstances } = await import('../platform/comfy/instances')
+    const { loadModels, traceMissing } = await import('./models')
+    await loadInstances()
+    await loadModels()
+    expect(traceMissing()).toBeUndefined()
+    vi.mocked(fetch).mockImplementation(((inner) => async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : input, location.origin)
+      if (url.pathname.endsWith('/ComfyReelTraceSVG')) return new Response('', { status: 404 })
+      return inner!(input, init)
+    })(vi.mocked(fetch).getMockImplementation()))
+    await loadModels()
+    expect(traceMissing()).toBe('models.needsRequirements')
+  })
+
   it('lists LoRAs of a machine it cannot reach as unreachable and lists them again once it answers', async () => {
     vi.resetModules()
     let up = false

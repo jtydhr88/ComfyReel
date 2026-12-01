@@ -1,7 +1,10 @@
+import importlib
+import sys
 from xml.etree import ElementTree
 
 import torch
 
+from ComfyReel.nodes import trace_svg
 from ComfyReel.nodes.trace_svg import ReelTraceSVG
 
 PATH = "{http://www.w3.org/2000/svg}path"
@@ -34,3 +37,10 @@ def test_masked_areas_stay_transparent():
 def test_an_empty_mask_of_another_size_keeps_the_whole_picture():
     image, _ = disc()
     assert len(list(roots(ReelTraceSVG().trace(image, torch.zeros(1, 64, 64))[0])[0].iter(PATH))) == 2
+
+
+def test_the_node_is_left_out_while_vtracer_is_not_installed(monkeypatch):
+    monkeypatch.setitem(sys.modules, "vtracer", None)
+    assert importlib.reload(trace_svg).NODE_CLASS_MAPPINGS == {}
+    monkeypatch.undo()
+    assert "ComfyReelTraceSVG" in importlib.reload(trace_svg).NODE_CLASS_MAPPINGS

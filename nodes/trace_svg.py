@@ -3,7 +3,11 @@ from io import BytesIO
 
 import torch
 import torch.nn.functional as F
-import vtracer
+
+try:
+    import vtracer
+except ImportError:
+    vtracer = None
 
 from comfy_api.latest._util.image_types import SVG
 
@@ -34,5 +38,5 @@ class ReelTraceSVG:
         return (SVG([BytesIO(svg.encode("utf-8")) for svg in svgs]),)
 
 
-NODE_CLASS_MAPPINGS = {"ComfyReelTraceSVG": ReelTraceSVG}
-NODE_DISPLAY_NAME_MAPPINGS = {"ComfyReelTraceSVG": "ComfyReel Trace SVG"}
+NODE_CLASS_MAPPINGS = {"ComfyReelTraceSVG": ReelTraceSVG} if vtracer else {}
+NODE_DISPLAY_NAME_MAPPINGS = {"ComfyReelTraceSVG": "ComfyReel Trace SVG"} if vtracer else {}

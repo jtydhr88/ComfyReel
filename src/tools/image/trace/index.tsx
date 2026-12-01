@@ -1,3 +1,4 @@
+import { traceMissing } from '../../../generation/models'
 import { t } from '../../../platform/i18n'
 import { IconVectorize } from '../../ui/icons'
 import { block } from '../../ui/items'
@@ -10,7 +11,7 @@ export default {
   entries: [{
     bar: 'image', slot: 'edit', order: 9,
     item: (c) => {
-      const reason = c.running.includes('trace') ? t('parity.traceBusy') : undefined
+      const reason = c.running.includes('trace') ? t('parity.traceBusy') : traceMissing()
       return {
         icon: <IconVectorize />, label: t('tools.trace'), ...block(reason), title: reason ?? t('tools.traceTip'),
         act: () => c.derive({ type: 'trace' }, label('tools.trace'), true),
