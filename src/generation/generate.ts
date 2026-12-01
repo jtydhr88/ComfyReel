@@ -101,7 +101,8 @@ export const withoutNames = (prompt: string, names: Inputs['names']) => resolveM
 
 const bare = (inputs: Inputs): Inputs => ({ ...inputs, prompt: withoutNames(inputs.prompt, inputs.names) })
 
-const QWEN_REFS ={ image: (i: number) => `image ${i + 1}`, video: (i: number) => `video ${i + 1}`, audio: (i: number) => `audio ${i + 1}` }
+const NATURAL_REFS = { image: (i: number) => `image ${i + 1}`, video: (i: number) => `video ${i + 1}`, audio: (i: number) => `audio ${i + 1}` }
+const QWEN_REFS = { ...NATURAL_REFS, image: (i: number) => `<image${i + 1}>` }
 /** MiniMax H3 diffusion model files: video LoRAs chain after each loader of one. */
 export const isH3 = (file: string) => file.includes('minimax_h3')
 
@@ -118,7 +119,7 @@ async function imageGraph(node: NodeOf<'image'>, inputs: Inputs, loras: LoraPick
   if (action === 'edit') {
     if (!source) throw new Error(t('customWorkflows.needsImages'))
     return customModel(action, {
-      image: annotated(source), image2: second && annotated(second), prompt: resolveMentions(inputs.prompt, inputs.names, QWEN_REFS), width, height, count: settings.count,
+      image: annotated(source), image2: second && annotated(second), prompt: resolveMentions(inputs.prompt, inputs.names, NATURAL_REFS), width, height, count: settings.count,
     }, (g, markers) => {
       if (extra.length) throw tooManyRefs()
       chainLoras(g, loras, markers.unet)
@@ -150,7 +151,7 @@ const MAX_REF_CLIPS = 3
 
 async function referenceGraph(inputs: Inputs, width: number, height: number, duration: number, turbo: boolean, custom: LoraPick[] | null = null): Promise<Built> {
   if (custom) {
-    const values: CustomValues = { prompt: bare(inputs).prompt, width, height, seconds: duration }
+    const values: CustomValues = { prompt: resolveMentions(inputs.prompt, inputs.names, NATURAL_REFS), width, height, seconds: duration }
     const slots = useWorkflowConfig.getState().refSlots
     for (const [kind, srcs] of [['image', inputs.images], ['video', inputs.videos], ['audio', inputs.audios]] as const) {
       srcs.slice(0, slots?.[kind] ?? SLOT_MARKERS[kind].length).forEach((src, i) => { values[SLOT_MARKERS[kind][i]] = annotated(src) })
@@ -174,7 +175,8 @@ async function referenceGraph(inputs: Inputs, width: number, height: number, dur
     cond[`ref_images.ref_image_${slot}`] = refCollage(g, shown.slice(DIRECT_REFS))
     tags.push(`<Picture ${slot + 1}> (a collage of ${shown.length - DIRECT_REFS} more reference images)`)
   }
-  inputs.videos.slice(0, MAX_REF_CLIPS).forEach((src, i) => {
+  const clips = inputs.videos.slice(0, MAX_REF_CLIPS)
+  clips.forEach((src, i) => {
     g[`rv${i}`] = { class_type: 'LoadVideo', inputs: { file: annotated(src) } }
     g[`rc${i}`] = { class_type: 'GetVideoComponents', inputs: { video: [`rv${i}`, 0] } }
     cond[`ref_videos.ref_video_${i}`] = [`rc${i}`, 0]
@@ -184,9 +186,9 @@ async function referenceGraph(inputs: Inputs, width: number, height: number, dur
   inputs.audios.slice(0, MAX_REF_CLIPS).forEach((src, i) => {
     g[`ra${i}`] = { class_type: 'LoadAudio', inputs: { audio: annotated(src) } }
     cond[`ref_audios.ref_audio_${i}`] = [`ra${i}`, 0]
-    tags.push(`<Audio ${i + 1}>`)
+    tags.push(`<Audio ${clips.length + i + 1}>`)
   })
-  const text = resolveMentions(inputs.prompt, inputs.names, { ...H3_REFS, image: (i) => refTag(i, shown.length) })
+  const text = resolveMentions(inputs.prompt, inputs.names, { ...H3_REFS, image: (i) => refTag(i, shown.length), audio: (i) => `<Audio ${clips.length + i + 1}>` })
   const prompt = tags.length && !/<(Picture|Video|Audio) \d+>/.test(text) ? `${text}\nReferences: ${tags.join(', ')}.` : text
   Object.assign(cond, { prompt, width, height })
   g[id.seconds].inputs.value = duration

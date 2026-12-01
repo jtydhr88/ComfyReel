@@ -30,7 +30,7 @@ describe('image graphs', () => {
     expectWired(built)
     expect(built.graph.r0.inputs.image).toBe('comfyreel/dog [output]')
     expect(named(built.graph, 'prompt').inputs['images.image_2']).toEqual(['r0', 0])
-    expect(named(built.graph, 'prompt').inputs.prompt).toBe('put image 1 on image 2')
+    expect(named(built.graph, 'prompt').inputs.prompt).toBe('put <image1> on <image2>')
   })
 
   it('builds z-image turbo with a fixed seed and steps', async () => {
@@ -107,7 +107,13 @@ describe('video graphs', () => {
     expect(cond['ref_images.ref_image_0']).toEqual(['ri0', 0])
     expect(cond['ref_videos.ref_video_0']).toEqual(['rc0', 0])
     expect(cond['ref_audios.ref_audio_0']).toEqual(['ra0', 0])
-    expect(String(cond.prompt)).toContain('References: <Picture 1>, <Video 1>, <Audio 1>.')
+    expect(String(cond.prompt)).toContain('References: <Picture 1>, <Video 1>, <Audio 2>.')
+  })
+
+  it('numbers mentioned audio after the soundtracks of the reference videos', async () => {
+    const target = node('video', { model: 'minimax-h3', settings: settings('video', { mode: 'reference' }) })
+    const built = await buildGraph(canvas(target, [video('dance', 0), audio('beat', 1), image('girl', 2), text('@girl does @dance to @beat', 3)]))
+    expect(String(named(built.graph, 'prompt').inputs.prompt)).toContain('<Picture 1> does <Video 1> to <Audio 2>')
   })
 
   it('builds a talking video from an image and audio', async () => {

@@ -102,6 +102,22 @@ describe('custom workflow assignment', () => {
     await expect(buildGraph(canvas(node('image', { model: 'custom:generate', prompt: 'x' })))).rejects.toThrow('customWorkflows.gone')
   })
 
+  it('writes mentions as plain numbered references for a custom reference to video workflow', async () => {
+    const graph: PromptGraph = {
+      1: { class_type: 'PrimitiveStringMultiline', inputs: { value: '' }, _meta: { title: '@prompt' } },
+      2: { class_type: 'LoadImage', inputs: { image: '' }, _meta: { title: '@image' } },
+      3: { class_type: 'LoadImage', inputs: { image: '' }, _meta: { title: '@image2' } },
+      4: { class_type: 'ImageBatch', inputs: { image1: ['2', 0], image2: ['3', 0] } },
+      5: { class_type: 'CreateVideo', inputs: { images: ['4', 0], fps: 24 } },
+      6: { class_type: 'SaveVideo', inputs: { video: ['5', 0], filename_prefix: 'x' }, _meta: { title: '@save' } },
+    }
+    await customWorkflowCommand({ action: 'install', feature: 'refVideo', name: 'mine', workflow: graph })
+    const target = node('video', { model: 'custom:refVideo', prompt: 'put @cat next to @dog' })
+    target.data.settings = { ...target.data.settings, mode: 'reference' } as typeof target.data.settings
+    const built = await buildGraph(canvas(target, [node('image', { name: 'cat', outputs: [media('cat.png')] }, 1), node('image', { name: 'dog', outputs: [media('dog.png')] }, 2)]))
+    expect(built.graph[1].inputs.value).toBe('put image 1 next to image 2')
+  })
+
   it('deletes a workflow and unassigns it', async () => {
     await customWorkflowCommand({ action: 'install', feature: 'generate', name: 'mine', workflow: T2I() })
     await deleteCustomWorkflow('generate', 'mine.json')
