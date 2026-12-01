@@ -18,10 +18,13 @@ ComfyReel 按节点的 **标题** 找要填的节点。在 ComfyUI 里把节点�
 | `@seconds` | Int 或 Float 节点，或有 `seconds` / `duration` 的节点 | 时长（秒） |
 | `@frames` | Int 节点，或有 `length` / `frames` / `frame_count` 的节点 | 时长（帧数） |
 | `@image`、`@image2` | 加载图像 | 第一张、第二张输入图 |
+| `@image3` … `@image9` | 加载图像 | 参考生视频的第 3 到第 9 张参考图 |
 | `@last` | 加载图像 | 尾帧 |
 | `@mask` | 加载图像（作为遮罩）；应用视频修改时用加载视频 | 要修改的区域，白色 = 修改；视频修改收到的是遮罩视频 |
 | `@video` | 加载视频 | 输入视频 |
+| `@video2`、`@video3` | 加载视频 | 参考生视频的第 2、3 段参考视频 |
 | `@audio` | 加载音频 | 输入录音 |
+| `@audio2`、`@audio3` | 加载音频 | 参考生视频的第 2、3 段参考音频 |
 | `@lyrics` | 用控件保存歌词的节点 | 歌词 |
 | `@pad` | 有 `left`、`top`、`right`、`bottom` 的节点（外补画板等） | 要扩出的边，单位像素 |
 | `@layers` | Int 节点，或有 `layers` 的节点 | 分几层 |
@@ -44,7 +47,7 @@ ComfyReel 按节点的 **标题** 找要填的节点。在 ComfyUI 里把节点�
 | 图层分离 | `@image` | `@prompt`、`@layers` | 替换这个工具；`@save` 收到一批图层图片 |
 | 文生视频 | `@prompt`、`@size` | `@seconds`、`@unet` | 视频节点的模型列表，文生视频模式 |
 | 图生视频 / 首尾帧 | `@image`、`@prompt` | `@last`、`@size`、`@seconds`、`@unet` | 视频节点的模型列表，图生视频和首尾帧模式 |
-| 参考生视频 | `@prompt` | `@image`、`@image2`、`@video`、`@audio`、`@size`、`@seconds`、`@unet` | 视频节点的模型列表，各参考模式 |
+| 参考生视频 | `@prompt` | `@image` … `@image9`、`@video` … `@video3`、`@audio` … `@audio3`、`@size`、`@seconds`、`@unet` | 视频节点的模型列表，各参考模式。最多九张图、三段视频、三段音频，按连接顺序依次填入；工作流里标了几个，节点就能连几个参考。没连素材的标记，连同它的连线和只依赖它的节点会从图里去掉，所以把所有加载节点都接好 |
 | 视频高清 | `@video` | | 替换这个工具 |
 | 视频主体消除 | `@video`、`@prompt` | | 按名称消除主体时替换这个工具；`@prompt` 收到「Remove the cup.」 |
 | 去字幕 | `@video` | | 没有手动框选文字区域时替换这个工具，整段视频一次跑完 |

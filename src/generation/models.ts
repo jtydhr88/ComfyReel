@@ -99,7 +99,7 @@ const AS_MODEL: Partial<Record<CustomAction, Pick<ModelDef, 'kind' | 'like' | 'm
   edit: { kind: 'image', like: 'qwen-image-2.1', refs: { image: 2 } },
   video: { kind: 'video', like: 'minimax-h3', modes: ['text'] },
   animate: { kind: 'video', like: 'minimax-h3', modes: ['image', 'frames'] },
-  refVideo: { kind: 'video', like: 'minimax-h3', modes: REF_MODES, refs: { image: 2, video: 1, audio: 1 } },
+  refVideo: { kind: 'video', like: 'minimax-h3', modes: REF_MODES, refs: { image: 9, video: 3, audio: 3 } },
   music: { kind: 'audio', like: 'ace-step' },
   sfx: { kind: 'audio', like: 'stable-audio' },
   speech: { kind: 'audio', like: 'kokoro' },
@@ -107,13 +107,14 @@ const AS_MODEL: Partial<Record<CustomAction, Pick<ModelDef, 'kind' | 'like' | 'm
 }
 
 export function customModels(kind?: Kind): ModelDef[] {
-  const { config } = useWorkflowConfig.getState()
+  const { config, refSlots } = useWorkflowConfig.getState()
   return (Object.keys(AS_MODEL) as CustomAction[]).flatMap((action) => {
     const file = config[action]
     const spec = AS_MODEL[action]!
     if (!file || (kind && spec.kind !== kind)) return []
     const label = file.replace(/\.json$/, '')
-    return [{ id: `${CUSTOM_PREFIX}${action}`, label, desc: t('customWorkflows.customModelDesc', t(`customWorkflows.action.${action}`)), eta: 0, graphs: [], custom: action, ...spec }]
+    const refs = action === 'refVideo' && refSlots ? refSlots : spec.refs
+    return [{ id: `${CUSTOM_PREFIX}${action}`, label, desc: t('customWorkflows.customModelDesc', t(`customWorkflows.action.${action}`)), eta: 0, graphs: [], custom: action, ...spec, refs }]
   })
 }
 

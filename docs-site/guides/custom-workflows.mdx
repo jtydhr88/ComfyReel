@@ -18,10 +18,13 @@ ComfyReel finds the nodes to fill by their **title**. In ComfyUI, rename the nod
 | `@seconds` | an Int or Float node, or a node with `seconds` / `duration` | length in seconds |
 | `@frames` | an Int node, or a node with `length` / `frames` / `frame_count` | length in frames |
 | `@image`, `@image2` | Load Image | the first and second input image |
+| `@image3` … `@image9` | Load Image | reference images 3 to 9 for reference to video |
 | `@last` | Load Image | the last frame |
 | `@mask` | Load Image (as Mask); for applying a video edit, Load Video | the area to change, white = change; a mask video for a video edit |
 | `@video` | Load Video | the input video |
+| `@video2`, `@video3` | Load Video | reference videos 2 and 3 for reference to video |
 | `@audio` | Load Audio | the input recording |
+| `@audio2`, `@audio3` | Load Audio | reference audios 2 and 3 for reference to video |
 | `@lyrics` | a node holding the lyrics in a widget | the lyrics |
 | `@pad` | a node with `left`, `top`, `right`, `bottom` (Pad Image for Outpainting…) | the border to add, in pixels |
 | `@layers` | an Int node, or a node with `layers` | how many layers |
@@ -44,7 +47,7 @@ Titles are case-insensitive, other words are ignored ("Positive @prompt" works),
 | Split into layers | `@image` | `@prompt`, `@layers` | replaces the tool; `@save` gets the layers as one image batch |
 | Text to video | `@prompt`, `@size` | `@seconds`, `@unet` | video node model list, text mode |
 | Image to video / first and last frame | `@image`, `@prompt` | `@last`, `@size`, `@seconds`, `@unet` | video node model list, image and first/last frame modes |
-| Reference to video | `@prompt` | `@image`, `@image2`, `@video`, `@audio`, `@size`, `@seconds`, `@unet` | video node model list, reference modes |
+| Reference to video | `@prompt` | `@image` … `@image9`, `@video` … `@video3`, `@audio` … `@audio3`, `@size`, `@seconds`, `@unet` | video node model list, reference modes. Up to nine images, three videos and three audios, filled in the order they are connected; the workflow's markers set how many references a node can take. A marker left without a reference is removed from the graph together with its links and the nodes that only depend on it, so connect every loader |
 | Video upscale | `@video` | | replaces the tool |
 | Remove object | `@video`, `@prompt` | | replaces the tool when the object is named; `@prompt` gets "Remove the cup." |
 | Remove subtitles | `@video` | | replaces the tool, in one job on the whole clip, when no text areas are marked by hand |

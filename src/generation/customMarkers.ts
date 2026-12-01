@@ -3,13 +3,14 @@ import { t } from '../platform/i18n'
 
 export type CustomAction = 'generate' | 'edit' | 'cutout' | 'upscale' | 'erase' | 'angles' | 'outpaint' | 'layers' | 'video' | 'animate' | 'refVideo'
   | 'videoUpscale' | 'removeObject' | 'removeSubtitles' | 'applyEdit' | 'music' | 'sfx' | 'speech' | 'clone'
-export type Marker = 'image' | 'image2' | 'mask' | 'last' | 'video' | 'audio' | 'prompt' | 'lyrics' | 'size' | 'width' | 'height' | 'count' | 'seconds' | 'frames'
+type SlotMarker = 'image' | 'image2' | 'image3' | 'image4' | 'image5' | 'image6' | 'image7' | 'image8' | 'image9' | 'video' | 'video2' | 'video3' | 'audio' | 'audio2' | 'audio3'
+export type Marker = SlotMarker | 'mask' | 'last' | 'prompt' | 'lyrics' | 'size' | 'width' | 'height' | 'count' | 'seconds' | 'frames'
   | 'pad' | 'layers'
   | 'unet' | 'save'
 
 export type CustomGroup = 'image' | 'tools' | 'video' | 'videoTools' | 'audio'
 
-interface ActionSpec { id: CustomAction; group: CustomGroup; required: Marker[]; optional: Marker[]; needsImages?: boolean; needsFrames?: boolean; note: string }
+interface ActionSpec { id: CustomAction; group: CustomGroup; required: Marker[]; optional: Marker[]; needsImages?: boolean; needsFrames?: boolean; slots?: boolean; note: string }
 
 export const CUSTOM_ACTIONS: ActionSpec[] = [
   {
@@ -54,9 +55,11 @@ export const CUSTOM_ACTIONS: ActionSpec[] = [
       'and a last frame given to a workflow with no @last is an error. LoRAs picked on the node are chained after @unet as for generate.',
   },
   {
-    id: 'refVideo', group: 'video', required: ['prompt'], optional: ['image', 'image2', 'video', 'audio', 'size', 'seconds', 'unet'],
-    note: 'Reference to video (the model offers the all-round, image, video and audio reference modes). Takes up to two images, one video and one audio. ' +
-      'A marked input with no reference, or a reference with no marker, is an error, except that @image2 gets the first image when only one is given. ' +
+    id: 'refVideo', group: 'video', required: ['prompt'], optional: ['image', 'image2', 'image3', 'image4', 'image5', 'image6', 'image7', 'image8', 'image9', 'video', 'video2', 'video3', 'audio', 'audio2', 'audio3', 'size', 'seconds', 'unet'], slots: true,
+    note: 'Reference to video (the model offers the all-round, image, video and audio reference modes). Takes up to nine images (@image, @image2 ... @image9), ' +
+      'three videos (@video, @video2, @video3) and three audios (@audio, @audio2, @audio3), filled in the order they are connected; the workflow decides how many references a node can take. ' +
+      'A marker left without a reference is removed from the graph together with its links and every node that only depends on it, so connect all loaders as if every slot were filled. ' +
+      'A reference with no marker is an error. ' +
       'LoRAs picked on the node are chained after @unet as for generate.',
   },
   {
@@ -100,10 +103,15 @@ export const CUSTOM_ACTIONS: ActionSpec[] = [
 const MARKERS: { id: Marker; fill: string }[] = [
   { id: 'image', fill: 'Load Image (LoadImage or LoadImageMask): the input image' },
   { id: 'image2', fill: 'Load Image: a second image' },
+  ...[3, 4, 5, 6, 7, 8, 9].map((n) => ({ id: `image${n}` as Marker, fill: `Load Image: reference image ${n} (reference to video)` })),
   { id: 'mask', fill: 'LoadImageMask (channel is set to alpha) or LoadImage (use its MASK output): white = area to change; for applyEdit a Load Video that receives a mask video' },
   { id: 'last', fill: 'Load Image: the last frame of a video' },
   { id: 'video', fill: 'Load Video: the input video' },
+  { id: 'video2', fill: 'Load Video: reference video 2 (reference to video)' },
+  { id: 'video3', fill: 'Load Video: reference video 3 (reference to video)' },
   { id: 'audio', fill: 'Load Audio: the input recording' },
+  { id: 'audio2', fill: 'Load Audio: reference audio 2 (reference to video)' },
+  { id: 'audio3', fill: 'Load Audio: reference audio 3 (reference to video)' },
   { id: 'prompt', fill: 'a node holding the text as a widget, e.g. CLIPTextEncode (text), TextEncodeQwenImageEdit (prompt), String (Multiline) (value)' },
   { id: 'lyrics', fill: 'a node holding the lyrics as a widget (lyrics, value, text or string)' },
   { id: 'size', fill: 'a node with width and height widgets, e.g. EmptyLatentImage; its batch_size also gets the image count when there is no @count' },
@@ -119,7 +127,12 @@ const MARKERS: { id: Marker; fill: string }[] = [
 ]
 
 const LOADERS = ['LoadImage', 'LoadImageMask']
-const IMAGE_MARKERS: Marker[] = ['image', 'image2', 'mask', 'last']
+export const SLOT_MARKERS: Record<'image' | 'video' | 'audio', SlotMarker[]> = {
+  image: ['image', 'image2', 'image3', 'image4', 'image5', 'image6', 'image7', 'image8', 'image9'],
+  video: ['video', 'video2', 'video3'],
+  audio: ['audio', 'audio2', 'audio3'],
+}
+const IMAGE_MARKERS: Marker[] = [...SLOT_MARKERS.image, 'mask', 'last']
 const TEXT_KEYS = ['text', 'prompt', 'value', 'string', 'tags', 'caption', 'style', 'target_text']
 const LYRICS_KEYS = ['lyrics', 'value', 'text', 'string']
 const NUMBER_KEYS: Partial<Record<Marker, string[]>> = {
@@ -155,7 +168,7 @@ export function asApiWorkflow(data: unknown): PromptGraph {
   return data as PromptGraph
 }
 
-function findMarkers(graph: PromptGraph): Markers {
+export function findMarkers(graph: PromptGraph): Markers {
   const found: Markers = {}
   for (const [id, node] of Object.entries(graph)) {
     for (const tag of titleTags(node)) {
@@ -196,8 +209,8 @@ function fillProblem(graph: PromptGraph, id: string, marker: Marker): string | n
   const node = graph[id]
   if (marker === 'mask' && node.class_type === 'LoadVideo') return null
   if (IMAGE_MARKERS.includes(marker)) return LOADERS.includes(node.class_type) ? null : t('customWorkflows.needsLoader', `@${marker}`, label(graph, id))
-  if (marker === 'video') return node.class_type === 'LoadVideo' ? null : t('customWorkflows.needsVideoLoader', label(graph, id))
-  if (marker === 'audio') return node.class_type === 'LoadAudio' ? null : t('customWorkflows.needsAudioLoader', label(graph, id))
+  if (marker.startsWith('video')) return node.class_type === 'LoadVideo' ? null : t('customWorkflows.needsVideoLoader', `@${marker}`, label(graph, id))
+  if (marker.startsWith('audio')) return node.class_type === 'LoadAudio' ? null : t('customWorkflows.needsAudioLoader', `@${marker}`, label(graph, id))
   if (marker === 'prompt') return textKey(node) ? null : t('customWorkflows.noTextWidget', label(graph, id))
   if (marker === 'lyrics') return textKey(node, LYRICS_KEYS) ? null : t('customWorkflows.noTextWidget', label(graph, id))
   if (marker === 'size') return ['width', 'height'].every((k) => typeof node.inputs[k] === 'number') ? null : t('customWorkflows.noSizeWidgets', label(graph, id))
@@ -242,8 +255,8 @@ export function checkWorkflow(graph: PromptGraph, action: CustomAction): Check {
   return { markers, errors, warnings }
 }
 
-export interface CustomValues {
-  image?: string; image2?: string; mask?: string; last?: string; video?: string; audio?: string
+export interface CustomValues extends Partial<Record<SlotMarker, string>> {
+  mask?: string; last?: string
   prompt?: string; lyrics?: string; width?: number; height?: number; count?: number; seconds?: number; frames?: number; layers?: number
   pad?: Record<typeof PADS[number], number>
 }
@@ -254,12 +267,12 @@ export function fillWorkflow(graph: PromptGraph, markers: Markers, values: Custo
     if (value === undefined) continue
     const node = graph[id]
     if (typeof value === 'object') Object.assign(node.inputs, value)
-    else if (node.class_type === 'LoadVideo' && (marker === 'video' || marker === 'mask')) node.inputs.file = value
+    else if (node.class_type === 'LoadVideo' && (marker.startsWith('video') || marker === 'mask')) node.inputs.file = value
     else if (IMAGE_MARKERS.includes(marker)) {
       node.inputs.image = value
       if (node.class_type === 'LoadImageMask') node.inputs.channel = 'alpha'
-    } else if (marker === 'video') node.inputs.file = value
-    else if (marker === 'audio') node.inputs.audio = value
+    } else if (marker.startsWith('video')) node.inputs.file = value
+    else if (marker.startsWith('audio')) node.inputs.audio = value
     else if (marker === 'lyrics') node.inputs[textKey(node, LYRICS_KEYS)!] = value || NO_LYRICS
     else node.inputs[marker === 'prompt' ? textKey(node)! : numberKey(node, marker)!] = value
   }
@@ -271,6 +284,25 @@ export function fillWorkflow(graph: PromptGraph, markers: Markers, values: Custo
   for (const node of Object.values(graph)) {
     for (const k of ['seed', 'noise_seed']) if (typeof node.inputs[k] === 'number') node.inputs[k] = Math.floor(Math.random() * 2 ** 31)
   }
+}
+
+const linksOf = (node: PromptGraph[string]) => Object.entries(node.inputs).filter((e): e is [string, [string, number]] => Array.isArray(e[1]) && typeof e[1][0] === 'string')
+
+export function dropEmptySlots(graph: PromptGraph, markers: Markers, values: CustomValues) {
+  const gone = new Set(Object.values(SLOT_MARKERS).flat().filter((m) => markers[m] && !values[m]).map((m) => markers[m]!))
+  const root = outputOf(graph, markers)
+  for (let grew = gone.size > 0; grew;) {
+    grew = false
+    for (const [id, node] of Object.entries(graph)) {
+      const links = linksOf(node)
+      if (id !== root && !gone.has(id) && links.length && links.every(([, [from]]) => gone.has(from))) {
+        gone.add(id)
+        grew = true
+      }
+    }
+  }
+  for (const id of gone) delete graph[id]
+  for (const node of Object.values(graph)) for (const [k, [from]] of linksOf(node)) if (gone.has(from)) delete node.inputs[k]
 }
 
 export function markerRules(): string {

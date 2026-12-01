@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import { call, send, type PromptGraph } from '../platform/comfy/api'
 import { readPref, writePref } from '../platform/comfy/userStore'
 import { t } from '../platform/i18n'
-import { asApiWorkflow, asModel, checkWorkflow, CUSTOM_ACTIONS, fillWorkflow, outputOf, parseApiWorkflow, specOf, type CustomAction, type CustomValues, type Markers } from './customMarkers'
+import { asApiWorkflow, asModel, checkWorkflow, CUSTOM_ACTIONS, dropEmptySlots, fillWorkflow, findMarkers, outputOf, parseApiWorkflow, SLOT_MARKERS, specOf, type CustomAction, type CustomValues, type Markers } from './customMarkers'
 import { missingNeeds, needText, type Need } from './customNeeds'
 import { describeRoute, overridable, ROUTES, rulesText, type Own } from './routes'
 import type { Built } from './ops'
@@ -14,9 +14,10 @@ const TOOLS = 'tool-workflows'
 const url = (action: CustomAction, file = '') => `/comfyreel/custom-workflows/${action}${file && `/${encodeURIComponent(file)}`}`
 
 type Config = Partial<Record<CustomAction, string>>
+type Slots = Record<keyof typeof SLOT_MARKERS, number>
 
-/** Feature -> workflow file, and tool (route id) -> a workflow of its own from its base feature's files. */
-export const useWorkflowConfig = create<{ config: Config; tools: Record<string, string>; open: boolean }>(() => ({ config: {}, tools: {}, open: false }))
+/** Feature -> workflow file, tool (route id) -> a workflow of its own from its base feature's files, and how many references the assigned reference-to-video workflow takes. */
+export const useWorkflowConfig = create<{ config: Config; tools: Record<string, string>; open: boolean; refSlots: Slots | null }>(() => ({ config: {}, tools: {}, open: false, refSlots: null }))
 
 const baseOf = (tool: string) => ROUTES.find((r) => r.id === tool && overridable(r))?.uses
 
@@ -34,6 +35,14 @@ export async function loadWorkflowConfig() {
   const present = await Promise.all(Object.entries(config).map(async ([action, file]) => (await has(action as CustomAction, file)) && [action, file]))
   const own = await Promise.all(Object.entries(tools).map(async ([tool, file]) => { const base = baseOf(tool); return !!base && (await has(base, file)) && [tool, file] }))
   useWorkflowConfig.setState({ config: Object.fromEntries(present.filter((e) => !!e)), tools: Object.fromEntries(own.filter((e) => !!e)) })
+  await loadRefSlots()
+}
+
+async function loadRefSlots() {
+  const file = useWorkflowConfig.getState().config.refVideo
+  const graph = file ? await readCustomWorkflow('refVideo', file).catch(() => null) : null
+  const markers = graph ? findMarkers(graph) : null
+  useWorkflowConfig.setState({ refSlots: markers && { image: SLOT_MARKERS.image.filter((m) => markers[m]).length, video: SLOT_MARKERS.video.filter((m) => markers[m]).length, audio: SLOT_MARKERS.audio.filter((m) => markers[m]).length } })
 }
 
 /** The tools' own workflows that can be read, by tool. */
@@ -66,11 +75,13 @@ export async function setCustomWorkflow(action: CustomAction, file: string | nul
   else delete next[action]
   useWorkflowConfig.setState({ config: next })
   await writePref(CONFIG, next)
+  if (action === 'refVideo') await loadRefSlots()
 }
 
 export async function saveCustomWorkflow(action: CustomAction, name: string, graph: PromptGraph): Promise<string> {
   const file = name.replace(/[\\/:*?"<>|]/g, '_').replace(/(\.api)?\.json$/i, '') + '.json'
   await call(url(action, file), send('PUT', graph))
+  if (action === 'refVideo') await loadRefSlots()
   return file
 }
 
@@ -91,14 +102,15 @@ export async function customGraph(action: CustomAction, values: CustomValues, ad
   if (!graph) return null
   const { markers, errors } = checkWorkflow(graph, action)
   if (errors.length) throw new Error(`${file}: ${errors.join(' ')}`)
-  const { required, optional } = specOf(action)
-  const filled = markers.image2 && !values.image2 ? { ...values, image2: values.image } : values
-  for (const marker of MEDIA) {
+  const { required, optional, slots } = specOf(action)
+  const filled = !slots && markers.image2 && !values.image2 ? { ...values, image2: values.image } : values
+  for (const marker of [...MEDIA, ...(slots ? Object.values(SLOT_MARKERS).flat() : [])]) {
     if (values[marker] && !markers[marker]) throw new Error(t('customWorkflows.unusedInput', file, `@${marker}`))
-    if (markers[marker] && !filled[marker] && [...required, ...optional].includes(marker)) throw new Error(t('customWorkflows.needsInput', file, `@${marker}`))
+    if (!slots && markers[marker] && !filled[marker] && [...required, ...optional].includes(marker)) throw new Error(t('customWorkflows.needsInput', file, `@${marker}`))
   }
   if (values.lyrics && !markers.lyrics) throw new Error(t('customWorkflows.unusedLyrics', file))
   fillWorkflow(graph, markers, filled)
+  if (slots) dropEmptySlots(graph, markers, values)
   const result = outputOf(graph, markers)!
   adapt?.(graph, markers, result)
   return { graph, result }

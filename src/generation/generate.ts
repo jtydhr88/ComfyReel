@@ -2,7 +2,8 @@ import { attachedPrompt } from './attachment'
 import { shotListFrom } from '../tools/video/breakdown'
 import { camerasDeferred, stripCameras, withCameras } from './cameraPresets'
 import { annotated, loadNamed } from '../platform/comfy/api'
-import { customModel, tooManyRefs, type Adapt } from './customWorkflows'
+import { customModel, tooManyRefs, useWorkflowConfig, type Adapt } from './customWorkflows'
+import { SLOT_MARKERS, type CustomValues } from './customMarkers'
 import { t } from '../platform/i18n'
 import { directionPrompt } from '../direction/direction'
 import { withPaletteGrade } from '../direction/grade'
@@ -148,15 +149,13 @@ export const REF_GRAPH = 'r2v-minimax-h3.api.json'
 const MAX_REF_CLIPS = 3
 
 async function referenceGraph(inputs: Inputs, width: number, height: number, duration: number, turbo: boolean, custom: LoraPick[] | null = null): Promise<Built> {
-  const [image, image2] = inputs.images
   if (custom) {
-    return customModel('refVideo', {
-      image: image && annotated(image), image2: image2 && annotated(image2), video: inputs.videos[0] && annotated(inputs.videos[0]), audio: inputs.audios[0] && annotated(inputs.audios[0]),
-      prompt: bare(inputs).prompt, width, height, seconds: duration,
-    }, (g, markers) => {
-      if (inputs.images.length > 2 || inputs.videos.length > 1 || inputs.audios.length > 1) throw tooManyRefs()
-      chainLoras(g, custom, markers.unet)
-    })
+    const values: CustomValues = { prompt: bare(inputs).prompt, width, height, seconds: duration }
+    const slots = useWorkflowConfig.getState().refSlots
+    for (const [kind, srcs] of [['image', inputs.images], ['video', inputs.videos], ['audio', inputs.audios]] as const) {
+      srcs.slice(0, slots?.[kind] ?? SLOT_MARKERS[kind].length).forEach((src, i) => { values[SLOT_MARKERS[kind][i]] = annotated(src) })
+    }
+    return customModel('refVideo', values, (g, markers) => chainLoras(g, custom, markers.unet))
   }
   const track = soundtrackIndex(inputs.prompt, inputs.names.audio)
   const sound = inputs.audios[track]
