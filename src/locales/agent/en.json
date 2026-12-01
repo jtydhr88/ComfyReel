@@ -106,6 +106,7 @@
   "agent.tool.WebFetch.fail": "Web page reading failed",
   "bot.setting.bot-web-search": "Let Claude Code, CodeBuddy, OpenCode and Antigravity use their own web search and web page tools",
   "bot.notes": "Working notes",
+  "bot.stepSep": ", ",
   "bot.stopped": "Stopped",
   "bot.queueHeld": "Stopped: these messages wait until you send or delete them.",
   "bot.error.cli_not_found": "The {cli} command was not found on this machine.",

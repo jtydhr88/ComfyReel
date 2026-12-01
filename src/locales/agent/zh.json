@@ -106,6 +106,7 @@
   "agent.tool.WebFetch.fail": "网页读取失败",
   "bot.setting.bot-web-search": "允许 Claude Code、CodeBuddy、OpenCode 和 Antigravity 使用自带的联网搜索和网页读取工具",
   "bot.notes": "工作说明",
+  "bot.stepSep": "，",
   "bot.stopped": "已停止",
   "bot.queueHeld": "已停止：这些消息会一直等待，由你发送或删除。",
   "bot.error.cli_not_found": "这台机器上找不到 {cli} 命令。",

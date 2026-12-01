@@ -71,7 +71,7 @@ function StepGroup({ steps }: { steps: Entry[] }) {
     <div className="cr-step">
       <button onClick={() => setOpen(!open)}>
         {running ? <span className="cr-spinner cr-spinner-xs" /> : <span className="cr-step-dot" />}
-        <b className="cr-step-sum">{tools.length ? [...counts].map(([label, n]) => (n > 1 ? `${label} ×${n}` : label)).join('，') : t('bot.notes')}</b>
+        <b className="cr-step-sum">{tools.length ? [...counts].map(([label, n]) => (n > 1 ? `${label} ×${n}` : label)).join(t('bot.stepSep')) : t('bot.notes')}</b>
         <span className={`cr-plan-chevron${open ? ' is-open' : ''}`}><IconChevron /></span>
       </button>
       {open && (

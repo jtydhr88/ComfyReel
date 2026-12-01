@@ -14,7 +14,7 @@ export default {
       const reason = c.running.includes('vectorize') ? t('parity.vectorizeBusy') : vectorizeMissing()
       return {
         icon: <IconVectorize />, label: t('tools.vectorize'), ...block(reason), title: reason ?? t('tools.vectorizeTip'),
-        act: () => c.derive({ type: 'vectorize' }, label('tools.vectorize')),
+        act: () => c.derive({ type: 'vectorize' }, label('tools.vectorize'), true),
       }
     },
   }],
