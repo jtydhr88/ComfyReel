@@ -7,7 +7,7 @@ description: "Install ComfyReel, open a canvas and make your first shot."
 
 - A working [ComfyUI](https://github.com/comfyanonymous/ComfyUI) with a GPU that can run the models you pick, or other ComfyUI machines on your network ([ComfyUI instances](/guides/comfyui-instances)).
 - The models for the features you want. See [Models](/guides/models). Qwen Image 2.1 covers image generation and most image tools; MiniMax H3 covers video.
-- The `cryptography` Python package in ComfyUI's environment. It is ComfyReel's only Python requirement (`requirements.txt`) and signs the certificate for the [phone camera](/guides/director-3d#phone-virtual-camera).
+- The Python packages from `requirements.txt` in ComfyUI's environment: `cryptography` signs the certificate for the [phone camera](/guides/director-3d#phone-virtual-camera), and `vtracer` runs **Quick Trace** in the [image tools](/guides/image-tools).
 - For text, scripts and ComfyReel Agent: one of the agents listed in [ComfyReel Agent](/guides/agent#turn-it-on).
 
 ## Install

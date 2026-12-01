@@ -7,7 +7,7 @@ description: "安装 ComfyReel，打开画布，做出第一个镜头。"
 
 - 一套能正常运行的 [ComfyUI](https://github.com/comfyanonymous/ComfyUI)，显卡能跑你要用的模型；也可以用局域网里的其他 ComfyUI 机器（[ComfyUI 实例](/zh/guides/comfyui-instances)）。
 - 你要用的功能对应的模型，见[模型](/zh/guides/models)。Qwen Image 2.1 覆盖出图和大部分图片工具；视频用 MiniMax H3。
-- ComfyUI 所用 Python 环境里的 `cryptography` 包。这是 ComfyReel 唯一的 Python 依赖（`requirements.txt`），用于给[手机虚拟相机](/zh/guides/director-3d#手机虚拟相机)签发证书。
+- ComfyUI 所用 Python 环境里装好 `requirements.txt` 里的包：`cryptography` 用于给[手机虚拟相机](/zh/guides/director-3d#手机虚拟相机)签发证书，`vtracer` 用于[图片工具](/zh/guides/image-tools)里的 **快速描摹**。
 - 文本、剧本和 ComfyReel Agent 需要 [ComfyReel Agent](/zh/guides/agent#开启) 里列出的任一 Agent。
 
 ## 安装

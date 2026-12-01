@@ -77,6 +77,10 @@ def _install_stubs() -> None:
     comfy.utils = _make_module("comfy.utils", ProgressBar=lambda total: types.SimpleNamespace(update=lambda n: None))
     comfy.model_management = _make_module("comfy.model_management", throw_exception_if_processing_interrupted=lambda: None)
     comfy.cli_args = _make_module("comfy.cli_args", args=types.SimpleNamespace(listen="127.0.0.1", port=8188, tls_keyfile=None, tls_certfile=None))
+    _make_module("comfy_api")
+    _make_module("comfy_api.latest")
+    _make_module("comfy_api.latest._util")
+    _make_module("comfy_api.latest._util.image_types", SVG=lambda data: types.SimpleNamespace(data=data))
 
     from aiohttp import web
 

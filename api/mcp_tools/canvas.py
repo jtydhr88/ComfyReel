@@ -59,7 +59,7 @@ _ACTION_FIELDS = {
     "action": {"type": "string", "description": "custom action id from list_actions (custom nodes)"},
     "params": {"type": "object", "additionalProperties": True, "description": "custom action params by label or key"},
 }
-_TOOLS_ENUM = ["upscale", "cutout", "outpaint", "angles", "relight", "panorama", "layers", "vectorize", "scene",
+_TOOLS_ENUM = ["upscale", "cutout", "outpaint", "angles", "relight", "panorama", "layers", "vectorize", "trace", "scene",
                "video_upscale", "extract_audio", "mute_video", "trim_video", "separate_audio", "remove_subtitles",
                "remove_object", "replace_text", "edit_video_frame", "edit_video"]
 
@@ -209,7 +209,7 @@ SPECS: dict[str, dict] = {
         "which is returned and already running (wait_nodes on it). "
         "tools: upscale {factor 2|4}, cutout, outpaint {ratio}, angles {horizontal 0-359, vertical -30..60, zoom 1-8}, "
         "relight {direction left|right|top|front|back|bottom, tone warm|cool|neutral|sunset|neon|moon}, panorama, "
-        "layers {count 2-4}, vectorize (an editable SVG; runs for minutes), scene {scene: multi_camera_grid_9, story_beat_grid_4, character_turnaround_3view, "
+        "layers {count 2-4}, vectorize (redraws the picture as an editable SVG with named groups; runs for minutes), trace (traces the color areas into SVG paths in a moment), scene {scene: multi_camera_grid_9, story_beat_grid_4, character_turnaround_3view, "
         "character_face_turnaround_3view, character_setting_sheet, scene_setting_sheet, product_setting_sheet, "
         "continuous_storyboard_grid_25, cinematic_lighting_correction, frame_prediction_plus_3s, "
         "frame_prediction_minus_5s, portrait_texture_adjustment, expression_adjustment}, "

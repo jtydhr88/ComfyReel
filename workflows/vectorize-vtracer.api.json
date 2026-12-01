@@ -1,0 +1,40 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "@image"
+    }
+  },
+  "2": {
+    "class_type": "ComfyReelTraceSVG",
+    "inputs": {
+      "images": [
+        "1",
+        0
+      ],
+      "mask": [
+        "1",
+        1
+      ]
+    },
+    "_meta": {
+      "title": "@svg"
+    }
+  },
+  "3": {
+    "class_type": "SaveSVGNode",
+    "inputs": {
+      "svg": [
+        "2",
+        0
+      ],
+      "filename_prefix": "comfyreel/trace"
+    },
+    "_meta": {
+      "title": "@save"
+    }
+  }
+}

@@ -9,7 +9,7 @@ import { label } from '../../../canvas/derive'
 export default {
   op,
   entries: [{
-    bar: 'image', slot: 'edit', order: 9,
+    bar: 'image', slot: 'edit', order: 10,
     item: (c) => {
       const reason = c.running.includes('vectorize') ? t('parity.vectorizeBusy') : vectorizeMissing()
       return {
