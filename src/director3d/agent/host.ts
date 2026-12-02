@@ -91,7 +91,7 @@ function hostFor(target: string, created: (id: string) => void): DirectorHost {
         Playback.of(engine).seek(0)
         for (const { view, camera } of views(cam, plan.views === 'current' ? 1 : Number(plan.views))) {
           if (camera !== cam) engine.applyComposition({ ...c, cameras: [...c.cameras, camera] })
-          const blob = await engine.renderImage(camera.id, width, height)
+          const blob = await engine.shots.image(camera.id, width, height)
           const url = await uploadFile(blob, `${cam.label}.jpg`).catch(() => null)
           if (!url) {
             warn(t('d3t.captureFailed', view))

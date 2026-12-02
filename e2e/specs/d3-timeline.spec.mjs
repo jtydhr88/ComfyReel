@@ -1,11 +1,10 @@
 import { stroke } from '../lib/draw.mjs'
 import { T } from '../lib/env.mjs'
-import { director, expect, field, listItem, menuItem, openNav, saved, setAxis, setBox, summary, test, treeRow, withLibrary } from '../lib/d3.mjs'
+import { director, expect, field, listItem, menuItem, openNav, saved, setAxis, setBox, summary, test, treeRow } from '../lib/d3.mjs'
 
 const dock = (page) => page.locator('.d3t-dock')
 
-async function withCharacter(reel, page, library = true) {
-  if (library) await withLibrary(page)
+async function withCharacter(reel, page) {
   const { id } = await director(reel)
   await openNav(page, 'character')
   await listItem(page, T('d3.body.mannequin')).click()
@@ -212,12 +211,4 @@ test('duplicating a clip that reaches the end of the timeline keeps the source c
   await page.locator('.d3m-clip button', { hasText: T('d3m.clip.duplicate') }).click()
   await expect(page.locator('.d3t-clip')).toHaveCount(1)
   expect(await page.locator('.d3t-clip').evaluate((el) => el.getBoundingClientRect().width)).toBeCloseTo(width, 0)
-})
-
-test('without the animation library the timeline opens cleanly and export still works', async ({ reel, page }) => {
-  await withCharacter(reel, page, false)
-  await openTimeline(page)
-  await setBox(timeBox(page, 1), 1)
-  await page.locator('.d3t-export', { hasText: T('d3t.export') }).click()
-  await expect(page.locator('.d3-toast')).toHaveText(T('d3t.exportDone'), { timeout: 10000 })
 })

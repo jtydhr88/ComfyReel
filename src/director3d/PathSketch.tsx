@@ -51,7 +51,7 @@ export function PathSketch({ engine, drawing, composition, commit }: { engine: D
     }
     const down = (e: PointerEvent) => {
       if (e.button !== 0) return
-      const g = engine.groundPoint(e.clientX, e.clientY)
+      const g = engine.pointer.groundPoint(e.clientX, e.clientY)
       if (!g) return
       // the stroke owns this drag: no other canvas handler (selection, camera orbit) may take it
       e.stopImmediatePropagation()
@@ -62,7 +62,7 @@ export function PathSketch({ engine, drawing, composition, commit }: { engine: D
       else anchors.push({ anchor: g })
       redraw()
       const move = (ev: PointerEvent) => {
-        const p = engine.groundPoint(ev.clientX, ev.clientY)
+        const p = engine.pointer.groundPoint(ev.clientX, ev.clientY)
         if (!p) return
         if (pencil) {
           const last = stroke[stroke.length - 1]

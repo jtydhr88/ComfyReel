@@ -10,6 +10,8 @@ export type Picked =
   | { kind: 'point'; pathId: string; index: number }
   | { kind: 'key'; trackId: string; prop: TrackProperty | null; time: number }
 
+export interface CurveSegment { trackId: string; prop: TrackProperty; span: [number, number] }
+
 interface TimelineState {
   time: number
   playing: boolean
@@ -26,6 +28,9 @@ interface TimelineState {
   drawing: { targetId: string; tool: 'pencil' | 'pen' } | null
   /** The path, path point or keyframe that Delete acts on before the selected objects; a key without prop is every property keyed at that time. */
   picked: Picked | null
+  curve: CurveSegment | null
+  drawMenu: { owner: string; targetId: string; x: number; y: number } | null
+  guide: number | null
   exporting: number | null
   exportDuration: number | null
   exportAspect: number | null
@@ -50,6 +55,9 @@ export const useTimeline = create<TimelineState>((set) => ({
   expanded: [],
   drawing: null,
   picked: null,
+  curve: null,
+  drawMenu: null,
+  guide: null,
   exporting: null,
   exportDuration: null,
   exportAspect: null,

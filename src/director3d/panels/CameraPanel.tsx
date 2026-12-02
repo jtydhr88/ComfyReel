@@ -32,7 +32,7 @@ function Preview({ camera }: { camera: Camera }) {
       const w = el.clientWidth * 2
       const h = Math.round(w / PREVIEW_ASPECT)
       if (el.width !== w || el.height !== h) Object.assign(el, { width: w, height: h })
-      g.drawImage(engine.renderCamera(camera.id, w, h), 0, 0, w, h)
+      g.drawImage(engine.shots.render(camera.id, w, h), 0, 0, w, h)
     }, PREVIEW_MS)
     return () => clearInterval(timer)
   }, [engine, camera.id])
@@ -63,7 +63,7 @@ function Attrs({ camera: base }: { camera: Camera }) {
       {camera.followTargetId ? (
         <Vec3Field label={t('d3.followOffset')} value={camera.followOffset ?? vec()} onChange={(followOffset, transient) => set({ followOffset }, transient)} />
       ) : (
-        <Vec3Field label={t('d3.position')} value={camera.position} onChange={(position, transient) => set({ position }, transient)} extra={<KeyButton id={camera.id} prop="position" />} />
+        <Vec3Field label={t('d3.position')} value={camera.position} onChange={(position, transient) => set({ position }, transient)} keyButton={<KeyButton id={camera.id} prop="position" />} />
       )}
       <Field label={t('d3.followTarget')}><Select value={camera.followTargetId ?? ''} options={follows} onChange={(id) => followWith(camera.id, id)} /></Field>
       {camera.followTargetId && (
@@ -80,7 +80,7 @@ function Attrs({ camera: base }: { camera: Camera }) {
         value={camera.lookAtTarget === NO_TARGET && !camera.cameraQuaternion ? camera.cameraRotation : rotationOf(cameraPose(c, camera).quaternion)}
         step={1}
         onChange={(cameraRotation, transient) => set({ cameraRotation, cameraQuaternion: undefined, lookAtTarget: NO_TARGET }, transient)}
-        extra={<KeyButton id={camera.id} prop="lookAt" />}
+        keyButton={<KeyButton id={camera.id} prop="lookAt" />}
       />
       <Field label={t('d3.lookAtTarget')}>
         <Select
@@ -90,8 +90,8 @@ function Attrs({ camera: base }: { camera: Camera }) {
         />
       </Field>
       {camera.lookAtTarget === '' && <Vec3Field label={t('d3.lookAtPoint')} value={camera.lookAt} onChange={(lookAt, transient) => set({ lookAt }, transient)} />}
-      <Field label={<>{t('d3.fov')}<span className="d3-help" title={t('d3.fovHint')}>?</span></>} extra={<KeyButton id={camera.id} prop="fov" />}>
-        <SliderRow value={camera.fov} min={15} max={90} step={1} wide onChange={(fov, transient) => set({ fov }, transient)} />
+      <Field label={<>{t('d3.fov')}<span className="d3-help" title={t('d3.fovHint')}>?</span></>}>
+        <SliderRow value={camera.fov} min={15} max={90} step={1} wide onChange={(fov, transient) => set({ fov }, transient)} keyButton={<KeyButton id={camera.id} prop="fov" />} />
       </Field>
       <Field label={t('d3.focalLength', Math.round(fovToFocal(camera.fov)))}>
         <div className="d3-lens-chips">

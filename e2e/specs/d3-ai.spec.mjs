@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { glb } from '../../tools/fake-comfy/glb.mjs'
 import { T } from '../lib/env.mjs'
 import { nodeOf, nodesOf, waitJob } from '../lib/fake.mjs'
-import { composition, director, expect, focusEditor, inputFile, listItem, menuItem, openNav, rules, saved, summary, test, treeRow, withLibrary } from '../lib/d3.mjs'
+import { composition, director, expect, focusEditor, inputFile, listItem, menuItem, openNav, rules, saved, summary, test, treeRow } from '../lib/d3.mjs'
 
 const png = (reel, name = reel.tag) => ({ name: `${name}.png`, mimeType: 'image/png', buffer: readFileSync(inputFile('image.png')) })
 const dialog = (page) => page.getByRole('dialog', { name: T('d3i.title') })
@@ -80,7 +80,6 @@ test('characters only: RT-DETR finds the people, then SAM 3D Body makes the mesh
 })
 
 test('AI camera move writes keyframes from the agent reply, and a bad reply reports failure', async ({ reel, page }) => {
-  await withLibrary(page)
   const { id } = await director(reel)
   await openNav(page, 'scene')
   await treeRow(page, T('d3.cameraLabel', 1)).click()
@@ -163,7 +162,6 @@ test('upload a model as a character and a Gaussian splat as the space', async ({
 })
 
 test('motion capture from a video file sends the mocap workflow and adds a performer', async ({ reel, page }) => {
-  await withLibrary(page)
   const { id } = await director(reel)
   await openNav(page, 'character')
   await listItem(page, T('d3m.mocap.title')).click()

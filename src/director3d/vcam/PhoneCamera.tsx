@@ -110,7 +110,7 @@ export function PhoneCamera({ cameraId, disabled }: { cameraId: string; disabled
       since += dt
       if (!rtc || !pen || since < 1 / STREAM_FPS) return
       since = 0
-      pen.drawImage(engine!.renderCamera(l.rig.pose(), stream.width, stream.height), 0, 0)
+      pen.drawImage(engine!.shots.render(l.rig.pose(), stream.width, stream.height), 0, 0)
     }
     const message = (m: VcamMessage) => {
       const rig = l.rig

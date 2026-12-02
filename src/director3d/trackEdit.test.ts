@@ -74,13 +74,13 @@ describe('ensureTrack', () => {
 })
 
 describe('speed curves', () => {
-  it('drops the whole-track curve for a segment curve and ignores it once any segment exists', () => {
+  it('drops a whole-track curve for a segment curve and ignores it once any segment exists', () => {
     const c = scene()
     const { box } = ids(c)
     const easeIn = { preset: 'easeIn' as const, x1: 0.42, y1: 0, x2: 1, y2: 1 }
     let k = c
     for (const time of [0, 2]) k = setKey(k, box, [], time, 'Camera', { position: { x: time, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 } })
-    const whole = setSpeedCurve(k, trackFor(k.animation, box)!, 'position', null, easeIn)
+    const whole = patchTrack(k, trackFor(k.animation, box)!, { speedCurve: easeIn })
     const at1 = (x: Composition) => sampleComposition(x, 1).props[0].position.x
     expect(at1(whole)).toBeLessThan(0.9)
     const seg = setSpeedCurve(whole, trackFor(whole.animation, box)!, 'rotation', [0, 2], easeIn)
@@ -88,7 +88,6 @@ describe('speed curves', () => {
     expect(at1(seg)).toBeCloseTo(1)
     const both = patchTrack(seg, trackFor(seg.animation, box)!, { speedCurve: easeIn })
     expect(at1(both)).toBeCloseTo(1)
-    expect(keyed(setSpeedCurve(both, trackFor(both.animation, box)!, 'position', null, easeIn), box).speedCurveSegments).toBeUndefined()
   })
 })
 

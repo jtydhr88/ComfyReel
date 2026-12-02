@@ -1,5 +1,6 @@
 import { applyTransform, shown } from './edit'
 import type { TransformChange } from './engine'
+import { blendAngles, gaitAngles, gaitSway } from './gait'
 import { groundMoves } from './ground'
 import type { Composition, Vec3 } from './model'
 import { expandGroups } from './selection'
@@ -10,6 +11,7 @@ type Dir = 'forward' | 'backward' | 'left' | 'right'
 const KEYS: Record<string, Dir> = { arrowup: 'forward', arrowdown: 'backward', arrowleft: 'left', arrowright: 'right' }
 const CODES: Record<string, Dir> = { Numpad8: 'forward', Numpad2: 'backward', Numpad4: 'left', Numpad6: 'right' }
 const MAX_STEP = 0.05
+const BLEND_MS = 180
 const r3 = (n: number) => Math.round(n * 1000) / 1000
 
 export const walkDir = (e: { key: string; code: string; ctrlKey: boolean; metaKey: boolean }): Dir | null =>
@@ -44,6 +46,7 @@ const held = new Set<Dir>()
 let pace = 3.8
 let last: TransformChange[] = []
 let hook: ((dt: number) => void) | null = null
+let started = 0
 
 function frame(dt: number) {
   const { engine, selected } = useDirector.getState()
@@ -53,15 +56,20 @@ function frame(dt: number) {
   const c = shown()
   const from = (id: string) => c.characters.find((e) => e.id === id)?.position
   last = groundMoves(c, walkStep(c, expandGroups(c, selected), dir, pace, dt), (x, z, y) => engine.groundAt(x, z, y), from)
-  if (last.length) applyTransform(last, true)
+  if (!last.length) return
+  applyTransform(last, true)
+  const now = performance.now()
+  const gait = gaitAngles(now / 1000)
+  const k = Math.min(1, (now - started) / BLEND_MS)
+  for (const e of shown().characters) if (last.some((m) => m.id === e.id)) engine.setPose(e.id, blendAngles(e.jointAngles, gait, k), gaitSway(now / 1000))
 }
 
-/** Arrow keys walk the selected people while held; Shift runs, Alt creeps. The whole walk is one undo step. */
 export function walkDown(dir: Dir, e: { shiftKey: boolean; altKey: boolean }) {
   held.add(dir)
   pace = e.shiftKey ? 6.4 : e.altKey ? 1.3 : 3.8
   const engine = useDirector.getState().engine
   if (!engine || hook) return
+  started = performance.now()
   hook = frame
   engine.frameHooks.add(hook)
 }
@@ -70,8 +78,10 @@ export function walkUp(dir: Dir | null) {
   if (dir) held.delete(dir)
   else held.clear()
   if (held.size || !hook) return
-  useDirector.getState().engine?.frameHooks.delete(hook)
+  const engine = useDirector.getState().engine
+  engine?.frameHooks.delete(hook)
   hook = null
   if (last.length) applyTransform(last, false)
+  for (const e of shown().characters) if (last.some((m) => m.id === e.id)) engine?.setPose(e.id, e.jointAngles)
   last = []
 }

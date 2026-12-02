@@ -40,9 +40,12 @@ export function pickPathOf(targetId: string) {
   if (id) pickPath(id)
 }
 
-/** Esc steps out of editing a path first, keeping it picked, then lets go of it. */
 export function escapePicked(): boolean {
-  const { picked, set } = useTimeline.getState()
+  const { picked, curve, set } = useTimeline.getState()
+  if (curve) {
+    set({ curve: null })
+    return true
+  }
   if (!picked) return false
   set({ picked: picked.kind !== 'key' && editing(picked, picked.pathId) ? { kind: 'path', pathId: picked.pathId, editing: false } : null })
   return true

@@ -5,7 +5,7 @@ import { compile } from './agent/compile'
 import { validate } from './agent/validate'
 import type { DirectorEngine, ViewMode } from './engine'
 import { newComposition } from './model'
-import { lookThroughTimeline, shownView } from './playback'
+import { lookThroughTimeline, shownView, watchPreview } from './playback'
 import { useDirector } from './store'
 import { useTimeline } from './timelineState'
 import { ensureTrack } from './trackEdit'
@@ -31,15 +31,18 @@ function fakeEngine() {
 }
 
 describe('lookThroughTimeline', () => {
-  it('switches camera view from another camera to the main camera and back, as the original plays through it', () => {
+  it('plays camera view through the main camera, keeps the picked camera on the switch, and goes back to it after', () => {
     const c = base()
     const side = c.cameras[1].id
     useDirector.getState().open('node', ensureTrack(c, c.cameras[0].id, 'Camera')![0])
     useDirector.setState({ view: 'camera', activeCamera: side })
+    useTimeline.getState().set({ playing: true })
     const restore = lookThroughTimeline()
-    expect(useDirector.getState()).toMatchObject({ view: 'camera', activeCamera: c.cameras[0].id })
-    restore()
     expect(useDirector.getState()).toMatchObject({ view: 'camera', activeCamera: side })
+    expect(shownView()).toEqual({ kind: 'camera', id: c.cameras[0].id })
+    useTimeline.getState().set({ playing: false })
+    restore()
+    expect(shownView()).toEqual({ kind: 'camera', id: side })
   })
 
   it('borrows the camera picture in director view, keeps the switch, and puts the director view back on pause', () => {
@@ -60,5 +63,33 @@ describe('lookThroughTimeline', () => {
     expect([engine.editorCamera.position.toArray(), engine.controls.target.toArray(), engine.editorCamera.fov]).toEqual([[1, 2, 3], [0, 1, 0], 50])
     expect(shownView()).toEqual({ kind: 'director' })
     useDirector.setState({ engine: null })
+  })
+})
+
+describe('watchPreview', () => {
+  it('looks through the main camera in camera view once the playhead moves, until a camera or view is picked', () => {
+    const c = base()
+    const [main, side] = c.cameras.map((e) => e.id)
+    useDirector.getState().open('node', c)
+    useTimeline.getState().set({ time: 0, playing: false, exporting: null })
+    const stop = watchPreview()
+    useTimeline.getState().set({ time: 1 })
+    expect(shownView()).toEqual({ kind: 'director' })
+    useDirector.setState({ view: 'camera', activeCamera: side })
+    useTimeline.getState().set({ time: 2 })
+    expect(shownView()).toEqual({ kind: 'camera', id: main })
+    expect(useDirector.getState().activeCamera).toBe(side)
+    useDirector.setState({ activeCamera: main })
+    useDirector.setState({ activeCamera: side })
+    expect(shownView()).toEqual({ kind: 'camera', id: side })
+    useTimeline.getState().set({ time: 3 })
+    useDirector.setState({ view: 'director' })
+    useDirector.setState({ view: 'camera' })
+    expect(shownView()).toEqual({ kind: 'camera', id: side })
+    useTimeline.getState().set({ exporting: 0 })
+    useTimeline.getState().set({ time: 4 })
+    expect(shownView()).toEqual({ kind: 'camera', id: side })
+    useTimeline.getState().set({ exporting: null })
+    stop()
   })
 })

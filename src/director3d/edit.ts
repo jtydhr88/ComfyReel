@@ -46,7 +46,7 @@ export function patchSelected<T extends object>(kind: EntityRef['kind'], patch: 
 
 /** The floor point in the middle of the view, where the lights we add hang over. */
 export function spotAt(): Vec3 {
-  const at = useDirector.getState().engine?.centerPoint() ?? vec()
+  const at = useDirector.getState().engine?.pointer.centerPoint() ?? vec()
   return { x: at.x, y: 0, z: at.z }
 }
 

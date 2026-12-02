@@ -1,13 +1,12 @@
 import * as THREE from 'three'
 
 import {
-  cloneAngles,
   type Camera, type CameraKey, type CameraTrack, type Character, type CharacterTrack, type Composition, type JointAngles, type MotionClip, type MotionPath,
   type PropTrack, type SpeedCurve, type SceneTimeline, type TrackBase, type TrackProperty, type TransformKey, type Vec3,
 } from './model'
 import { followPlace } from './cameraPose'
+import { blendAngles, gaitAngles, motionAngles } from './gait'
 import { samplePath } from './paths'
-import { waveAngles } from './presets'
 
 export const SPEED_PRESETS: Record<Exclude<SpeedCurve['preset'], 'custom'>, [number, number, number, number]> = {
   linear: [0, 0, 1, 1],
@@ -22,8 +21,7 @@ const WALK_SPEED = 0.05
 
 export type SampledCharacter = Character & {
   motion?: {
-    clip: MotionClip['motion']
-    source?: string
+    source: string
     time: number
     sourceIn?: number
     sourceOut?: number
@@ -183,13 +181,7 @@ function samplePose(track: CharacterTrack, t: number, fallback: JointAngles): Jo
   if (keys.length === 1 || t <= keys[0].time) return keys[0].jointAngles
   if (t >= keys[keys.length - 1].time) return keys[keys.length - 1].jointAngles
   const { a, b, alpha } = spanOf(keys, t, 'pose', track)
-  const out = cloneAngles(a.jointAngles)
-  for (const joint of Object.keys(out) as (keyof JointAngles)[]) {
-    const target = out[joint] as Record<string, number>
-    const to = b.jointAngles[joint] as Record<string, number>
-    for (const k of Object.keys(target)) target[k] = lerp(target[k], to[k] ?? 0, alpha)
-  }
-  return out
+  return blendAngles(a.jointAngles, b.jointAngles, alpha)
 }
 
 export function trackPath(track: TrackBase, paths: MotionPath[]): MotionPath | undefined {
@@ -284,20 +276,11 @@ export function sampleComposition(c: Composition, time: number): Composition {
     const path = grouped.has(memberKey('character', ch.id)) ? undefined : trackPath(track, tl.motionPaths)
     const pose = sampleTransform(track, t, ch, path)
     const clip = track.motionClips.filter((m) => t >= m.start && t <= m.end).sort((a, b) => (b.layer ?? 0) - (a.layer ?? 0))[0]
-    const walking = !clip && track.autoWalk && speedAt(track, t, ch, path, tl.duration) > WALK_SPEED
-    const motion = clip
-      ? {
-          clip: clip.motion,
-          source: clip.source,
-          time: (remap(t, clip.start, clip.end, track.speedCurve) - clip.start) * (clip.speed ?? 1) + (clip.offset ?? 0),
-          sourceIn: clip.sourceIn,
-          sourceOut: clip.sourceOut,
-          reverse: clip.reverse,
-          loop: clip.loop,
-          completion: clip.completion,
-        }
-      : walking ? { clip: 'walk' as const, time: t } : undefined
-    return { ...ch, ...pose, jointAngles: motion?.clip === 'wave' ? waveAngles(motion.time) : motion ? ch.jointAngles : samplePose(track, t, ch.jointAngles), motion }
+    if (!clip) return { ...ch, ...pose, jointAngles: track.autoWalk && speedAt(track, t, ch, path, tl.duration) > WALK_SPEED ? gaitAngles(t) : samplePose(track, t, ch.jointAngles) }
+    const time = (remap(t, clip.start, clip.end, track.speedCurve) - clip.start) * (clip.speed ?? 1) + (clip.offset ?? 0)
+    if (clip.motion !== 'mocap') return { ...ch, ...pose, jointAngles: motionAngles(clip.motion, time) }
+    const { source = '', sourceIn, sourceOut, reverse, loop, completion } = clip
+    return { ...ch, ...pose, motion: { source, time, sourceIn, sourceOut, reverse, loop, completion } }
   })
   const props = c.props.map((p) => {
     const track = tl.propTracks.find((tr) => tr.targetId === p.id)
@@ -323,7 +306,8 @@ export function sampleComposition(c: Composition, time: number): Composition {
       const yaw = path?.orientToPath ? moved.rotation.y : undefined
       const turn = <T extends { rotation: Vec3 }>(e: T) => (yaw === undefined ? e.rotation : { ...e.rotation, y: yaw })
       const ci = characters.findIndex((e) => e.id === m.id)
-      if (ci >= 0) characters[ci] = { ...characters[ci], position, rotation: turn(characters[ci]), motion: characters[ci].motion ?? (moving ? { clip: 'walk', time: t } : undefined) }
+      const own = tl.characterTracks.some((tr) => tr.targetId === m.id)
+      if (ci >= 0) characters[ci] = { ...characters[ci], position, rotation: turn(characters[ci]), ...(moving && !own ? { jointAngles: gaitAngles(t) } : {}) }
       const pi = props.findIndex((e) => e.id === m.id)
       if (pi >= 0) props[pi] = { ...props[pi], position, rotation: turn(props[pi]) }
       const ei = emptyObjects.findIndex((e) => e.id === m.id)

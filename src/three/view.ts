@@ -1,9 +1,5 @@
 import type * as THREE from 'three'
 
-import type { Rect } from './letterbox'
-
-export const devicePixels = (r: Rect, ratio: number): Rect => ({ x: Math.round(r.x * ratio), y: Math.round(r.y * ratio), width: Math.round(r.width * ratio), height: Math.round(r.height * ratio) })
-
 export function fitRenderer(renderer: THREE.WebGLRenderer, width: number, height: number) {
   const c = renderer.domElement
   if (c.width !== width || c.height !== height) renderer.setSize(width, height, false)

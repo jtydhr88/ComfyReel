@@ -79,7 +79,7 @@ export function coverShot(engine: DirectorEngine, nodeId: string, composition: C
   if (covered.has(engine) || !coverDue(nodeId, composition)) return null
   covered.add(engine)
   const { width, height } = shotSize(composition.aspectRatio)
-  return engine.whenLoaded().catch(() => undefined).then(() => engine.renderImage(from, width, height))
+  return engine.whenLoaded().catch(() => undefined).then(() => engine.shots.image(from, width, height))
 }
 
 export async function saveCover(nodeId: string, composition: Composition, shot: Blob) {

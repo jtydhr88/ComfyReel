@@ -42,7 +42,7 @@ export async function recordAnimation(
   fps: number,
   onProgress?: (k: number) => void,
   length = c.animation.duration,
-  pass: (cameraId: string, width: number, height: number) => HTMLCanvasElement = (id, w, h) => engine.renderCamera(id, w, h, 'film'),
+  pass: (cameraId: string, width: number, height: number) => HTMLCanvasElement = (id, w, h) => engine.shots.render(id, w, h, 'film'),
 ): Promise<Recording> {
   const playback = Playback.of(engine)
   engine.applyComposition(c)
@@ -58,7 +58,7 @@ export async function recordAnimation(
       ...size, fps, duration,
       render: async (t) => {
         playback.seek(t)
-        await engine.prepareShot(cameraId, size.width, size.height)
+        await engine.shots.prepare(cameraId, size.width, size.height)
         return pass(cameraId, size.width, size.height)
       },
       onFrame: (i, n, canvas) => {

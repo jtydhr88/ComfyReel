@@ -44,7 +44,7 @@ export async function aiCameraMove(prompt: string, cameraName: string) {
   const { engine, commit } = useDirector.getState()
   const before = scene()
   const revision = sceneRevision(before)
-  const shot = await engine!.renderImage('__editor__', 1024, 576)
+  const shot = await engine!.shots.image('__editor__', 1024, 576)
   const url = await uploadFile(shot, `director-ai-camera-${Date.now()}.jpg`)
   const text = `${prompt}\n\n场景数据：\n${JSON.stringify(sceneData(before))}`
   const { keys, interpolation } = parseKeys(await ask(`${RULES}\n\n运镜描述：${text}`, JSON_ONLY_SYSTEM, [url]), before.animation.duration)

@@ -68,7 +68,7 @@ export function PathDrawer({ engine, composition, commit }: { engine: DirectorEn
     const ray = new THREE.Raycaster()
     ray.layers.set(HELPER_LAYER)
     let before2: (Picked | null)[] = [null, null]
-    const aim = (e: MouseEvent) => ray.setFromCamera(engine.ndc(e.clientX, e.clientY), engine.editorCamera)
+    const aim = (e: MouseEvent) => ray.setFromCamera(engine.pointer.ndc(e.clientX, e.clientY), engine.editorCamera)
     const pick = (e: MouseEvent) => {
       aim(e)
       ray.params.Line = { threshold: Math.max(0.08, engine.editorCamera.position.distanceTo(engine.controls.target) * 0.012) }

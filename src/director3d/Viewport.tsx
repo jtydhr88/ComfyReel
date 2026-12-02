@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import * as THREE from 'three'
 
 import { t } from '../platform/i18n'
@@ -7,7 +7,7 @@ import { applyTransform } from './edit'
 import { DirectorEngine, type TransformMode } from './engine'
 import { showView } from './editorView'
 import { IconMove, IconScale, IconSelect } from './icons'
-import { shownView } from './playback'
+import { shownView, useLookThrough, watchPreview } from './playback'
 import { assets } from './rig'
 import type { Composition } from './model'
 import { AgentComposer } from './AgentComposer'
@@ -64,7 +64,6 @@ const MODES: { id: TransformMode; icon: () => ReactNode; key: string }[] = [
   { id: 'scale', icon: () => <IconScale />, key: 'F' },
 ]
 
-/** The tool button shows the tool in use, as the original's does. */
 const TOOL_ICONS: Record<TransformMode, ReactNode> = { translate: <IconSelect />, rotate: <IconRotate size={20} />, scale: <IconScale size={20} /> }
 
 function Toolbar() {
@@ -97,7 +96,7 @@ export function Viewport() {
   const { view, toast, toastAction, rendering, composition } = useDirector()
   const [missing, setMissing] = useState(false)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const e = new DirectorEngine(host.current!, {
       pick: (id, additive) => {
         const { selected, select, composition: c } = useDirector.getState()
@@ -128,9 +127,13 @@ export function Viewport() {
       if (changed) sync(s)
     })
     const stopReel = useReel.subscribe((s, prev) => { if (s.edges !== prev.edges || s.nodes !== prev.nodes) sync() })
+    const stopLook = useLookThrough.subscribe(() => e.setView(shownView()))
+    const stopPreview = watchPreview()
     return () => {
       stop()
       stopReel()
+      stopLook()
+      stopPreview()
       e.dispose()
     }
   }, [])

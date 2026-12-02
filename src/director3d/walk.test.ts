@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { DirectorEngine } from './engine'
+import { gaitAngles, gaitSway } from './gait'
 import { newComposition, vec } from './model'
 import { addCharacter, groupEntities } from './ops'
 import { scene, useDirector } from './store'
@@ -28,7 +29,7 @@ describe('walking with the arrow keys', () => {
     const [two, b] = addCharacter(one, 'mannequin', { x: 2, y: 0, z: 0 })
     const [c, group] = groupEntities(two, [{ kind: 'character', id: a }, { kind: 'character', id: b }])!
     const frameHooks = new Set<(dt: number) => void>()
-    const engine = { frameHooks, gizmo: { dragging: false }, viewCamera: () => ({ position: { x: 0, y: 5, z: 10 }, lookAt: vec(), fov: 50 }), groundAt: () => null }
+    const engine = { frameHooks, gizmo: { dragging: false }, viewCamera: () => ({ position: { x: 0, y: 5, z: 10 }, lookAt: vec(), fov: 50 }), groundAt: () => null, setPose: () => {} }
     useDirector.getState().open('n', c)
     useDirector.setState({ engine: engine as unknown as DirectorEngine, selected: [group] })
     walkDown('forward', { shiftKey: false, altKey: false })
@@ -39,6 +40,31 @@ describe('walking with the arrow keys', () => {
     for (const e of scene().characters) expect(e.position.z).toBeCloseTo(-step, 2)
     expect(useDirector.getState().past).toHaveLength(1)
     expect(useDirector.getState().dragging).toBe(false)
+    useDirector.setState({ engine: null })
+  })
+
+  it('eases the walker into the gait over 180 ms with the body bobbing, and stands it back in its pose on release', () => {
+    const [c, a] = addCharacter(newComposition('Main'), 'mannequin', { x: 0, y: 0, z: 0 })
+    const frameHooks = new Set<(dt: number) => void>()
+    const setPose = vi.fn<DirectorEngine['setPose']>()
+    const engine = { frameHooks, gizmo: { dragging: false }, viewCamera: () => ({ position: { x: 0, y: 5, z: 10 }, lookAt: vec(), fov: 50 }), groundAt: () => null, setPose }
+    useDirector.getState().open('n', c)
+    useDirector.setState({ engine: engine as unknown as DirectorEngine, selected: [a] })
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
+    walkDown('forward', { shiftKey: false, altKey: false })
+    const own = c.characters[0].jointAngles
+    clock.mockReturnValue(1090)
+    for (const hook of frameHooks) hook(0.016)
+    const [id, half, sway] = setPose.mock.lastCall!
+    expect(id).toBe(a)
+    expect(half.r_leg.raise).toBeCloseTo((own.r_leg.raise + gaitAngles(1.09).r_leg.raise) / 2)
+    expect(sway).toEqual(gaitSway(1.09))
+    clock.mockReturnValue(1300)
+    for (const hook of frameHooks) hook(0.016)
+    expect(setPose.mock.lastCall![1]).toEqual(gaitAngles(1.3))
+    walkUp(null)
+    expect(setPose.mock.lastCall).toEqual([a, own])
+    clock.mockRestore()
     useDirector.setState({ engine: null })
   })
 

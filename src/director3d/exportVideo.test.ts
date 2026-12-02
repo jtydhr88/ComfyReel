@@ -11,7 +11,7 @@ vi.mock('../three/record', () => ({ frameCount: () => 1, recordCanvas: () => Pro
 vi.mock('../platform/comfy/api', () => ({ uploadFile: () => Promise.reject(new Error('offline')) }))
 vi.mock('./playback', () => ({ Playback: { of: () => ({ motions: { load: async () => {} }, seek: () => {} }) } }))
 
-const engine = { applyComposition: () => {}, whenLoaded: async () => {}, prepareShot: async () => {} } as unknown as DirectorEngine
+const engine = { applyComposition: () => {}, whenLoaded: async () => {}, shots: { prepare: async () => {} } } as unknown as DirectorEngine
 const size = { width: 1280, height: 720 }
 
 describe('export errors', () => {

@@ -5,6 +5,8 @@ import { expect, it } from 'vitest'
 import { newComposition, vec } from '../model'
 import { addCharacter } from '../ops'
 import { scene, useDirector } from '../store'
+import { useTimeline } from '../timelineState'
+import { setKey, trackFor } from '../trackEdit'
 import { Properties } from './Properties'
 
 async function shown(patch = {}) {
@@ -63,5 +65,22 @@ it('shows the hex code in capitals after a fixed #, and titles the last picked o
 it('leaves the colour field out for an uploaded model', async () => {
   const { host, root } = await shown({ modelUrl: '/view?filename=hero.glb' })
   expect(host.querySelector('input[type=color]')).toBeNull()
+  act(() => root.unmount())
+})
+
+it('swaps to the curve panel while a key segment of the selected object is open, and back once another object is selected', async () => {
+  const { host, root } = await shown()
+  const id = scene().characters[0].id
+  let c = scene()
+  for (const time of [0, 2]) c = setKey(c, id, ['position'], time, 'Camera', { position: { x: time, y: 0, z: 0 } })
+  await act(async () => useDirector.getState().commit(c))
+  const trackId = trackFor(scene().animation, id)!.track.id
+  await act(async () => useTimeline.getState().set({ open: true, curve: { trackId, prop: 'position', span: [0, 2] } }))
+  expect(host.querySelector('.d3-right-head')!.textContent).toBe('d3t.curveTitle')
+  expect(host.querySelector('.d3t-curve-values input')).not.toBeNull()
+  await act(async () => useDirector.getState().select([]))
+  expect(useTimeline.getState().curve).toBeNull()
+  expect(host.querySelector('.d3-right-head')!.textContent).toBe('d3.titleScene')
+  useTimeline.getState().set({ open: false })
   act(() => root.unmount())
 })

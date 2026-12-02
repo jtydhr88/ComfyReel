@@ -1,5 +1,5 @@
 import { T } from '../lib/env.mjs'
-import { composition, director, expect, openEditor, openNav, summary, test, withLibrary } from '../lib/d3.mjs'
+import { composition, director, expect, openEditor, openNav, summary, test } from '../lib/d3.mjs'
 
 const STAGE = (image) => [
   { op: 'add_character', ref: 'alice', body: 'female', at: { x: -0.5, z: 0.4 }, facing: 'right', pose: 'think', color: '#ff0000' },
@@ -79,7 +79,6 @@ test('director_apply revisions, validation errors and edits on an existing scene
 })
 
 test('director_apply capture and record put images and a video on the canvas', async ({ reel, page }) => {
-  await withLibrary(page)
   await reel.start()
   const res = await reel.mcp('director_apply', {
     commands: [
@@ -104,7 +103,6 @@ test('director_apply capture and record put images and a video on the canvas', a
 })
 
 test('director_apply works on the open editor and capture uses its engine', async ({ reel, page }) => {
-  await withLibrary(page)
   const { id } = await director(reel)
   const res = await reel.mcp('director_apply', { target_node: id, commands: [{ op: 'add_character', ref: 'x', at: { x: 0, z: 0.3 } }, { op: 'capture', ref: 'director-main-camera' }] })
   expect(res.outputs[0].nodes).toHaveLength(1)

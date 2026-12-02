@@ -9,8 +9,9 @@ const round = (n: number, digits: number) => String(Math.round(n * 10 ** digits)
 
 export const dragValue = (start: number, dx: number, step: number, shift: boolean, alt: boolean) => Number((start + dx * step * (shift ? 10 : alt ? 0.1 : 1)).toFixed(2))
 
-export function NumberBox({ value, onChange, step = 0.1, digits = 2, fixed, prefix, suffix, onDrag }: {
-  value: number; onChange: (v: number) => void; step?: number; digits?: number; fixed?: boolean; prefix?: string; suffix?: string; onDrag?: (v: number, transient: boolean) => void
+export function NumberBox({ value, onChange, step = 0.1, digits = 2, fixed, prefix, suffix, onDrag, keyButton }: {
+  value: number; onChange: (v: number) => void; step?: number; digits?: number; fixed?: boolean; prefix?: string; suffix?: string
+  onDrag?: (v: number, transient: boolean) => void; keyButton?: ReactNode
 }) {
   const display = fixed ? value.toFixed(digits) : round(value, digits)
   const [text, setText] = useState<string | null>(null)
@@ -63,28 +64,30 @@ export function NumberBox({ value, onChange, step = 0.1, digits = 2, fixed, pref
           if (e.key === 'Escape') { cancelled.current = true; e.currentTarget.blur() }
         }}
       />
+      {keyButton}
     </label>
   )
 }
 
-export function Vec3Field({ label, value, onChange, step = 0.1, digits = 2, extra }: {
-  label: string; value: Vec3; onChange: (v: Vec3, transient: boolean) => void; step?: number; digits?: number; extra?: ReactNode
+export function Vec3Field({ label, value, onChange, step = 0.1, digits = 2, keyButton }: {
+  label: string; value: Vec3; onChange: (v: Vec3, transient: boolean) => void; step?: number; digits?: number; keyButton?: ReactNode
 }) {
   return (
     <div className="d3-field">
-      <div className="d3-label">{label}{extra}</div>
+      <div className="d3-label">{label}</div>
       <div className="d3-vec">
         {(['x', 'y', 'z'] as const).map((k) => (
           <NumberBox key={k} prefix={k.toUpperCase()} value={value[k]} step={step} digits={digits}
-            onChange={(n) => onChange({ ...value, [k]: n }, false)} onDrag={(n, transient) => onChange({ ...value, [k]: n }, transient)} />
+            onChange={(n) => onChange({ ...value, [k]: n }, false)} onDrag={(n, transient) => onChange({ ...value, [k]: n }, transient)} keyButton={keyButton} />
         ))}
       </div>
     </div>
   )
 }
 
-export function SliderRow({ label, value, min, max, step = 1, digits = 0, suffix, onChange, wide }: {
-  label?: string; value: number; min: number; max: number; step?: number; digits?: number; suffix?: string; wide?: boolean; onChange: (v: number, transient: boolean) => void
+export function SliderRow({ label, value, min, max, step = 1, digits = 0, suffix, onChange, wide, keyButton }: {
+  label?: string; value: number; min: number; max: number; step?: number; digits?: number; suffix?: string; wide?: boolean
+  onChange: (v: number, transient: boolean) => void; keyButton?: ReactNode
 }) {
   const pct = ((value - min) / (max - min)) * 100
   return (
@@ -93,7 +96,7 @@ export function SliderRow({ label, value, min, max, step = 1, digits = 0, suffix
       <input type="range" min={min} max={max} step={step} value={value} style={{ '--pct': `${pct}%` } as React.CSSProperties}
         onChange={(e) => onChange(Number(e.target.value), true)} onPointerUp={(e) => onChange(Number((e.target as HTMLInputElement).value), false)}
         onKeyUp={(e) => onChange(Number((e.target as HTMLInputElement).value), false)} />
-      <NumberBox value={value} digits={digits} suffix={suffix} onChange={(n) => onChange(Math.min(max, Math.max(min, n)), false)} />
+      <NumberBox value={value} digits={digits} suffix={suffix} onChange={(n) => onChange(Math.min(max, Math.max(min, n)), false)} keyButton={keyButton} />
     </div>
   )
 }

@@ -71,7 +71,7 @@ export async function motionReference(engine: DirectorEngine, nodeId: string, c:
   await engine.whenLoaded()
   playback.seek(0)
   const { width, height } = shotSize(aspect)
-  const first = await uploadShot(await engine.renderImage(cameraId, width, height, 'none'),`${director.data.name}-${t('d3g.firstFrame')}`)
+  const first = await uploadShot(await engine.shots.image(cameraId, width, height, 'none'),`${director.data.name}-${t('d3g.firstFrame')}`)
   const depth = new DepthPass(engine)
   try {
     const rec = await recordAnimation(engine, c, shortSide(aspect, CONTROL_SIDE), fps, onProgress, seconds, (id, w, h) => depth.render(id, w, h))

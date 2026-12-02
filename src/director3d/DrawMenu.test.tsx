@@ -78,7 +78,7 @@ describe('PathSketch', () => {
       root: new THREE.Group(),
       gizmo: { controls: { enabled: true } },
       controls: { enabled: true },
-      groundPoint: () => null,
+      pointer: { groundPoint: () => null },
     } as unknown as DirectorEngine
     const root = createRoot(document.createElement('div'))
     await act(async () => root.render(<PathSketch engine={engine} drawing={{ targetId: c.characters[0].id, tool: 'pen' }} composition={c} commit={() => {}} />))
@@ -95,7 +95,7 @@ describe('PathSketch', () => {
     const spots = [{ x: 2, y: 0, z: 2 }, { x: 4, y: 0, z: 0 }]
     const canvas = Object.assign(document.createElement('canvas'), { setPointerCapture: () => {} })
     const engine = {
-      canvas, invalidate: () => {}, root: new THREE.Group(), gizmo: { controls: { enabled: true } }, controls: { enabled: true }, groundPoint: () => spots.shift(),
+      canvas, invalidate: () => {}, root: new THREE.Group(), gizmo: { controls: { enabled: true } }, controls: { enabled: true }, pointer: { groundPoint: () => spots.shift() },
     } as unknown as DirectorEngine
     const root = createRoot(document.createElement('div'))
     await act(async () => root.render(<PathSketch engine={engine} drawing={{ targetId: hero, tool: 'pen' }} composition={c} commit={useDirector.getState().commit} />))

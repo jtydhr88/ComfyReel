@@ -8,10 +8,10 @@ import { AiCameraMove } from './AiCameraMove'
 import { applyCameraMove, CAMERA_MOVES, type CameraMove } from './cameraMoves'
 import { DrawMenu } from './DrawMenu'
 import { trailKeys } from './keyTrail'
-import { mainCamera, MAX_DURATION, type CameraTrack, type CharacterTrack, type LibraryMotion } from './model'
+import { mainCamera, MAX_DURATION, type CharacterTrack, type LibraryMotion } from './model'
 import { Field, SliderRow, Toggle } from './panels/fields'
 import { PathPanel, TrailPoint } from './PathPanel'
-import { pickPath } from './picked'
+import { pickPath, pickPathOf } from './picked'
 import { scene, useDirector } from './store'
 import { sameTime } from './timeline'
 import { IconMove } from './timelineIcons'
@@ -23,7 +23,6 @@ const MOTIONS: LibraryMotion[] = ['walk', 'run', 'wave']
 
 export const useMotionTab = () => useDirector((s) => s.selected.length === 1)
 
-/** Opening the motion tab picks the object's path for editing; leaving it lets go of whatever was picked. */
 export function openTab(id: string, tab: string) {
   const pathId = tab === 'motion' ? trackFor(scene().animation, id)?.track.motionPathId : undefined
   if (pathId) pickPath(pathId)
@@ -53,13 +52,12 @@ export function MotionTab({ targetId }: { targetId: string }) {
   const preset = (move: CameraMove, append: boolean) => {
     setOpen(false)
     if (c.cameras.find((e) => e.id === shot)?.followTargetId) return notify(t('d3m.move.followBlocked'))
-    const made = applyCameraMove(c, move, append, time, mainName)
+    const made = applyCameraMove(c, move, append, time, mainName, t('d3t.autoPath.camera'))
     if (!made) return notify(t('d3t.noRoom'))
     const [next, start] = made
     commit(next)
-    const track = trackFor(next.animation, shot)!.track as CameraTrack
-    const key = (append ? track.keyframes.find((k) => k.time > start) : undefined) ?? track.keyframes[0]
-    useTimeline.getState().set({ open: true, playing: false, time: start, picked: { kind: 'key', trackId: track.id, prop: null, time: key.time } })
+    useTimeline.getState().set({ open: true, playing: false, time: start })
+    pickPathOf(shot)
   }
 
   return (

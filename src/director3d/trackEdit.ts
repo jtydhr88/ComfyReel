@@ -183,8 +183,7 @@ export function patchTrack(c: Composition, ref: TrackRef, patch: Partial<TrackBa
   return replaceTrack(c, ref.kind, { ...ref.track, ...patch })
 }
 
-export function setSpeedCurve(c: Composition, ref: TrackRef, prop: TrackProperty, span: [number, number] | null, curve: SpeedCurve): Composition {
-  if (!span) return patchTrack(c, ref, { speedCurve: curve, speedCurveSegments: undefined })
+export function setSpeedCurve(c: Composition, ref: TrackRef, prop: TrackProperty, span: [number, number], curve: SpeedCurve): Composition {
   const rest = (ref.track.speedCurveSegments ?? []).filter((s) => !(s.propertyKey === prop && sameTime(s.start, span[0]) && sameTime(s.end, span[1])))
   return patchTrack(c, ref, { speedCurve: undefined, speedCurveSegments: [...rest, { propertyKey: prop, start: span[0], end: span[1], curve }] })
 }

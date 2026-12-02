@@ -16,8 +16,8 @@ beforeEach(() => {
   upload.mockReset()
   renderImage.mockClear()
   useDirector.getState().open('n1', newComposition('Main'))
-  const renderer = { domElement: { clientWidth: 1000, clientHeight: 724 } }
-  useDirector.setState({ uploading: false, engine: { renderImage, viewCamera: () => view, editorCamera: { fov: 40 }, renderer } as unknown as DirectorEngine })
+  const canvas = { clientWidth: 1000, clientHeight: 724 }
+  useDirector.setState({ uploading: false, engine: { shots: { image: renderImage }, viewCamera: () => view, editorCamera: { fov: 40 }, canvas } as unknown as DirectorEngine })
 })
 
 it('a shot of the director view makes its camera only once the upload lands, then looks through it', async () => {

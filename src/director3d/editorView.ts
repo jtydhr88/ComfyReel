@@ -38,3 +38,29 @@ export function showView(engine: DirectorEngine, view: EditorView, glide = false
   if (!glide) return step(0)
   engine.frameHooks.add(step)
 }
+
+export function lookThrough(engine: DirectorEngine, id: string) {
+  const entry = engine.sync.cameras.get(id)
+  const cam = engine.composition?.cameras.find((e) => e.id === id)
+  if (!entry || !cam) return
+  entry.group.updateMatrixWorld(true)
+  const position = entry.group.getWorldPosition(new THREE.Vector3())
+  const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(entry.group.getWorldQuaternion(new THREE.Quaternion()))
+  const aim = engine.root.localToWorld(new THREE.Vector3(cam.lookAt.x, cam.lookAt.y, cam.lookAt.z))
+  engine.editorCamera.position.copy(position)
+  engine.controls.target.copy(position).addScaledVector(forward, Math.max(position.distanceTo(aim), 1))
+  engine.editorCamera.fov = cam.fov
+  engine.editorCamera.updateProjectionMatrix()
+  engine.controls.update()
+}
+
+export interface DrivenPose { position: Vec3; quaternion: [number, number, number, number]; fov: number }
+
+export function holdPose(engine: DirectorEngine, pose: DrivenPose) {
+  const cam = engine.editorCamera
+  cam.position.copy(engine.root.localToWorld(new THREE.Vector3(pose.position.x, pose.position.y, pose.position.z)))
+  cam.quaternion.copy(engine.root.getWorldQuaternion(new THREE.Quaternion())).multiply(new THREE.Quaternion(...pose.quaternion))
+  cam.fov = pose.fov
+  cam.updateProjectionMatrix()
+  engine.controls.target.copy(cam.position).add(new THREE.Vector3(0, 0, -10).applyQuaternion(cam.quaternion))
+}

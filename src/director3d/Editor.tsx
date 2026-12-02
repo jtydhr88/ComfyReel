@@ -71,7 +71,7 @@ export function onKey(e: KeyboardEvent) {
   if (mod && key === 'g') { handled(); return e.shiftKey ? ungroupSelection() : groupSelection() }
   if (mod && e.shiftKey && key === 'd') { handled(); return ungroupSelection() }
   if (mod && key === 'c') return copySelection()
-  if (mod && key === 'v') { handled(); return paste(pointer.inside ? engine.groundPoint(pointer.x, pointer.y) : null) }
+  if (mod && key === 'v') { handled(); return paste(pointer.inside ? engine.pointer.groundPoint(pointer.x, pointer.y) : null) }
   if (mod || e.altKey) return
   if (e.code === 'Space') { handled(); return e.repeat ? undefined : togglePlay() }
   if (key === 'delete' || key === 'backspace') { handled(); return deletePicked() || deleteSelection() }

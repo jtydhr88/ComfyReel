@@ -43,7 +43,7 @@ describe('the node cover', () => {
   it('is taken once a session, at the shot size of the scene aspect', async () => {
     useReel.setState({ nodes: [at('director3d', 'd', 0, 0)] as never, edges: [] })
     const renderImage = vi.fn<(from: unknown, width: number, height: number) => Promise<Blob>>(() => Promise.resolve(new Blob(['x'])))
-    const engine = () => ({ whenLoaded: () => Promise.resolve(), renderImage }) as unknown as DirectorEngine
+    const engine = () => ({ whenLoaded: () => Promise.resolve(), shots: { image: renderImage } }) as unknown as DirectorEngine
     const session = engine()
     const c = { ...starterComposition('Main'), aspectRatio: 9 / 16 }
     await coverShot(session, 'd', c, 'cam')

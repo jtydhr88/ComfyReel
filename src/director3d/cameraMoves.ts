@@ -1,5 +1,6 @@
 import { MAX_DURATION, mainCamera, type CameraKey, type CameraTrack, type Composition, type Interpolation, type Vec3 } from './model'
-import { sampleComposition, upsertKey } from './timeline'
+import { joinPaths, keyPath } from './cameraPath'
+import { sampleComposition, trackPath, upsertKey } from './timeline'
 import { ensureTrack, replaceTrack, withTimeline } from './trackEdit'
 
 const MOVE_LENGTH = 2
@@ -55,8 +56,7 @@ export function cameraMove(move: CameraMove, pose: CameraPose, start: number, du
   return { keyframes, interpolation: CURVED.includes(move) ? 'catmullRom' : 'linear', end: r3(start + h) }
 }
 
-/** As the original, a preset rewrites the main camera's track, whichever camera is selected. */
-export function applyCameraMove(c: Composition, move: CameraMove, append: boolean, time: number, cameraName: string): [Composition, number] | null {
+export function applyCameraMove(c: Composition, move: CameraMove, append: boolean, time: number, cameraName: string, pathName: string): [Composition, number] | null {
   const cameraId = mainCamera(c)!.id
   const made = ensureTrack(c, cameraId, cameraName)
   if (!made) return null
@@ -70,10 +70,14 @@ export function applyCameraMove(c: Composition, move: CameraMove, append: boolea
   const cam = sampleComposition(base, start).cameras.find((e) => e.id === cameraId)!
   const result = cameraMove(move, { position: cam.position, lookAt: cam.lookAt, fov: cam.fov }, start, end - start)
   const keyframes = append && last ? result.keyframes.slice(1).reduce(upsertKey, tr.keyframes) : result.keyframes
+  const bound = trackPath(tr, tl.motionPaths)
+  const before = append ? (bound && bound.points.length >= 2 ? bound : keyPath(tr.keyframes, true, pathName)) : undefined
+  const added = keyPath(result.keyframes, CURVED.includes(move), pathName, before && before === bound ? bound.offset : undefined)!
+  const path = before ? joinPaths(before, added) : added
   const segments = tr.speedCurveSegments?.filter((s) => !['position', 'lookAt', 'fov'].includes(s.propertyKey))
-  const timed = withTimeline(base, { duration: Math.max(tl.duration, end), motionPaths: tl.motionPaths.filter((p) => p.id !== tr.motionPathId) })
+  const timed = withTimeline(base, { duration: Math.max(tl.duration, end), motionPaths: [...tl.motionPaths.filter((p) => p.id !== tr.motionPathId), path] })
   return [replaceTrack(timed, 'camera', {
-    ...tr, keyframes, interpolation: result.interpolation, motionPathId: undefined, motionPath: undefined, speedCurveSegments: segments?.length ? segments : undefined,
+    ...tr, keyframes, interpolation: result.interpolation, motionPathId: path.id, motionPath: undefined, speedCurveSegments: segments?.length ? segments : undefined,
     motionPathStart: undefined, motionPathEnd: undefined, motionPathOffset: undefined,
   }), start]
 }

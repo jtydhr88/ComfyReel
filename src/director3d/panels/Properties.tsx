@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { t } from '../../platform/i18n'
+import { SegmentCurvePanel } from '../CurveEditor'
 import { patchEntity, patchSelected } from '../edit'
 import { entityOf, type BodyType, type Character, type EmptyObject, type EntityRef, type Prop, type TrackProperty, type Vec3 } from '../model'
 import { isLight } from '../lighting'
@@ -8,6 +9,7 @@ import { MotionTab, openTab, useMotionTab } from '../MotionTab'
 import { yawLocked } from '../pathView'
 import { BODIES, bodyPreset } from '../presets'
 import { selectedRefs, useDirector } from '../store'
+import { useTimeline } from '../timelineState'
 import { CameraPanel } from './CameraPanel'
 import { EnvPanel } from './EnvPanel'
 import { Field, Select, SliderRow, Tabs, TextField, Toggle, Vec3Field } from './fields'
@@ -26,10 +28,10 @@ function Transform<T extends Character | Prop>({ entity: base, kind }: { entity:
   const locked = useDirector((s) => !multi && !!s.composition && yawLocked(s.composition, base.id))
   return (
     <>
-      <Vec3Field label={t('d3.position')} value={entity.position} onChange={set('position')} extra={key('position')} />
-      <Vec3Field label={t('d3.rotation')} value={entity.rotation} onChange={set('rotation')} step={1} extra={key('rotation')} />
+      <Vec3Field label={t('d3.position')} value={entity.position} onChange={set('position')} keyButton={key('position')} />
+      <Vec3Field label={t('d3.rotation')} value={entity.rotation} onChange={set('rotation')} step={1} keyButton={key('rotation')} />
       {locked && <div className="d3m-hint">{t('d3t.yawLocked')}</div>}
-      <Vec3Field label={t('d3.scale')} value={entity.scale} onChange={set('scale')} step={0.05} extra={key('scale')} />
+      <Vec3Field label={t('d3.scale')} value={entity.scale} onChange={set('scale')} step={0.05} keyButton={key('scale')} />
       <Field label={t('d3.uniformScale')}>
         <SliderRow value={entity.uniformScale} min={0.1} max={10} step={0.05} digits={2} wide
           onChange={(v, transient) => patchSelected<T>(kind, () => ({ uniformScale: v }) as Partial<T>, transient)} />
@@ -146,7 +148,9 @@ const TITLES = { character: 'd3.titleCharacter', prop: 'd3.titleProp', camera: '
 export function Properties() {
   const composition = useDirector((s) => s.composition)
   useDirector((s) => s.selected)
+  const curve = useTimeline((s) => s.open && !!s.curve)
   if (!composition) return null
+  if (curve) return <SegmentCurvePanel />
   const refs = selectedRefs()
   const first = refs[refs.length - 1]
   const entity = first && entityOf(composition, first)

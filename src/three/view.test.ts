@@ -1,13 +1,7 @@
-import * as THREE from 'three'
+import type * as THREE from 'three'
 import { expect, it, vi } from 'vitest'
 
-import { CanvasCopy, devicePixels, fitRenderer } from './view'
-
-it('sizes a rectangle in device pixels the way three rounds a viewport', () => {
-  const r = { x: 101.5, y: 0, width: 333.25, height: 187.5 }
-  const three = new THREE.Vector4(r.x, r.y, r.width, r.height).multiplyScalar(1.25).round()
-  expect(devicePixels(r, 1.25)).toEqual({ x: three.x, y: three.y, width: three.z, height: three.w })
-})
+import { CanvasCopy, fitRenderer } from './view'
 
 it('resizes the GL canvas only when the size changes', () => {
   const domElement = document.createElement('canvas')

@@ -55,7 +55,7 @@ export class DepthPass {
     scene.background = BLACK
     scene.overrideMaterial = this.material
     try {
-      return this.engine.renderCamera(cameraId, width, height, 'none')
+      return this.engine.shots.render(cameraId, width, height, 'none')
     } finally {
       scene.overrideMaterial = null
       scene.background = background

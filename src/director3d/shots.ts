@@ -20,7 +20,7 @@ export async function captureShot(cameraId: string | null): Promise<void> {
   if (!cam) return
   const label = `shot-${String(cam.screenshots.length + 1).padStart(2, '0')}`
   const { width, height } = shotSize(c.aspectRatio)
-  const canvas = engine.renderer.domElement
+  const canvas = engine.canvas
   const seen = shown().cameras.find((e) => e.id === id) ?? cam
   const pose = cameraPose(shown(), seen)
   const from: ScenePose = {
@@ -31,7 +31,7 @@ export async function captureShot(cameraId: string | null): Promise<void> {
   useDirector.setState({ uploading: true })
   let imageUrl: string
   try {
-    const blob = await engine.renderImage(from, width, height)
+    const blob = await engine.shots.image(from, width, height)
     notify(t('d3.uploading'))
     imageUrl = await uploadShot(blob, `${nodeById(nodeId)?.data.name ?? ''}-${cam.label}-${label}`)
   } catch (e) {

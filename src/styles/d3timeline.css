@@ -288,22 +288,30 @@
 .d3t-key.is-summary { color: #d4d4d4; margin: -6px 0 0 -6px; }
 .d3t-key:hover, .d3t-key.is-picked { color: var(--accent); }
 
+.d3t-seg { position: absolute; top: 0; bottom: 0; }
+
 .d3t-seg-curve {
   position: absolute;
   top: 50%;
+  left: 50%;
+  z-index: 1;
   display: none;
   align-items: center;
   justify-content: center;
   width: 20px;
   height: 20px;
   margin: -10px 0 0 -10px;
-  border-radius: var(--radius-xs);
-  background: var(--gray-3a);
-  color: var(--muted);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: var(--radius-sm);
+  background: #4a4a4a;
+  color: rgba(255, 255, 255, 0.65);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
 
-.d3t-lane:hover .d3t-seg-curve { display: inline-flex; }
-.d3t-seg-curve:hover { color: var(--fg); }
+.d3t-seg:hover .d3t-seg-curve, .d3t-seg.is-open .d3t-seg-curve { display: inline-flex; }
+.d3t-seg-curve:hover { background: #5a5a5a; color: var(--fg); }
+.d3t-seg-curve.is-on { border-color: #07b8dd; background: #23393d; color: #5ddcff; }
+.d3t-seg-curve.is-on:hover { background: #28464b; }
 
 .d3t-prop .d3t-label { padding-left: 40px; }
 
@@ -392,25 +400,30 @@
 .d3t-menu button:hover { background: var(--chip-hover); color: var(--fg); }
 .d3t-menu button.is-danger { color: var(--danger); }
 
-.d3t-curve {
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+.d3t-curve { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px; }
+.d3t-curve-graph { display: block; border-radius: var(--radius-sm); background: #333; touch-action: none; }
+.d3t-curve-rule { stroke: rgba(168, 168, 168, 0.32); stroke-width: 2; }
+.d3t-curve-arm { stroke: #5ddcff; stroke-width: 2; }
+.d3t-curve-line { fill: none; stroke: #5ddcff; stroke-width: 2; }
+.d3t-curve-hit { stroke: transparent; stroke-width: 12; cursor: crosshair; }
+.d3t-curve-handle { cursor: crosshair; }
+.d3t-curve-handle circle { fill: transparent; }
+.d3t-curve-handle rect { fill: #5ddcff; }
+.d3t-curve-values {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-lg);
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background: var(--surface);
-  box-shadow: var(--menu-shadow);
+  align-items: center;
+  gap: var(--space-sm);
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--subtle);
 }
 
-.d3t-curve-head { display: flex; align-items: center; justify-content: space-between; color: var(--fg); }
-.d3t-curve-presets { display: flex; flex-wrap: wrap; gap: var(--space-sm); max-width: 212px; }
+.d3t-curve-values:focus-within { border-color: rgba(93, 220, 255, 0.7); }
+.d3t-curve-values input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--fg); font-size: 12px; font-variant-numeric: tabular-nums; }
 
-.d3t-curve-presets button,
 .d3t-chips button {
   height: 26px;
   padding: 0 8px;
@@ -420,24 +433,7 @@
   font-size: 12px;
 }
 
-.d3t-curve-presets button.is-on,
 .d3t-chips button.is-on { background: var(--fg); color: var(--bg); }
-
-.d3t-curve-box { fill: var(--gray-1c); stroke: var(--border); }
-.d3t-curve-arm { stroke: var(--gray-6b); stroke-dasharray: 3 3; }
-.d3t-curve-line { fill: none; stroke: var(--accent); stroke-width: 2; }
-.d3t-curve-hit { stroke: transparent; stroke-width: 12; cursor: grab; }
-.d3t-curve-handle { fill: var(--fg); cursor: grab; }
-.d3t-curve-values {
-  height: 26px;
-  padding: 0 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--fg);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
 
 .d3t-draw-hint {
   position: fixed;

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { expect, it } from 'vitest'
 
-import { disposeObject, share } from './dispose'
+import { disposeObject, releaseShared, share } from './dispose'
 
 function watch(...resources: THREE.EventDispatcher<{ dispose: object }>[]) {
   const freed = new Set<unknown>()
@@ -66,4 +66,14 @@ it('keeps the geometry every sprite shares', () => {
   expect(freed.has(sprite.geometry)).toBe(false)
   expect(freed.has(sprite.material)).toBe(true)
   expect(freed.has(sprite.material.map)).toBe(true)
+})
+
+it('frees every shared template and the sprites\' geometry when the renderer goes', () => {
+  const template = skinned()
+  share(template.root)
+  const sprite = new THREE.Sprite()
+  const material = template.mesh.material as THREE.MeshStandardMaterial
+  const freed = watch(template.mesh.geometry, material, material.map!, sprite.geometry)
+  releaseShared()
+  expect(freed.size).toBe(4)
 })

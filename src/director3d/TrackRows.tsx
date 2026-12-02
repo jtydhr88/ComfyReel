@@ -4,14 +4,14 @@ import { t } from '../platform/i18n'
 import { IconChevron, IconChevronRight } from '../ui/icons'
 import { PointMenu } from '../ui/Popover'
 import { ClipMenu } from './ClipMenu'
-import { CurveEditor } from './CurveEditor'
+import { CurveGlyph, segmentCurve } from './CurveEditor'
 import type { CharacterTrack, Composition, TrackProperty } from './model'
 import { DrawMenu } from './DrawMenu'
 import { sameTime } from './timeline'
-import { IconCurve, IconDiamond, IconNext, IconPrev } from './timelineIcons'
+import { IconDiamond, IconNext, IconPrev } from './timelineIcons'
 import { PROPS, rowsOf, valueOf, type Row } from './timelineRows'
 import { useTimeline } from './timelineState'
-import { deleteKey, deleteProperty, keyTimes, setKey, setSpeedCurve, trackFor } from './trackEdit'
+import { deleteKey, deleteProperty, keyTimes, setKey, trackFor } from './trackEdit'
 import { TrackClip } from './TrackClip'
 import { TrackKey } from './TrackKey'
 import { TrackRange } from './TrackRange'
@@ -46,10 +46,7 @@ function Mask({ onClose, children }: { onClose: () => void; children: ReactNode 
 }
 
 export function TrackRows({ composition: c, pps, selected, commit, select, seek }: Props) {
-  const { time, expanded, set } = useTimeline()
-  const [curve, setCurve] = useState<{ row: Row; prop: TrackProperty; span: [number, number] } | null>(null)
-  const latest = useRef(c)
-  latest.current = c
+  const { time, expanded, curve, set } = useTimeline()
   const [menu, setMenu] = useState<{ row: Row; prop: TrackProperty; x: number; y: number } | null>(null)
   const [clipMenu, setClipMenu] = useState<{ trackId: string; clipId: string; x: number; y: number } | null>(null)
   const menuClip = clipMenu && c.animation.characterTracks.find((tr) => tr.id === clipMenu.trackId)?.motionClips.find((m) => m.id === clipMenu.clipId)
@@ -78,6 +75,13 @@ export function TrackRows({ composition: c, pps, selected, commit, select, seek 
   }
 
   const keyProps = { composition: c, pps, commit, select, seek }
+
+  const openCurve = (row: Row, prop: TrackProperty, span: [number, number]) => {
+    const trackId = row.ref!.track.id
+    const same = curve?.trackId === trackId && curve.prop === prop && sameTime(curve.span[0], span[0]) && sameTime(curve.span[1], span[1])
+    select([row.targetId])
+    set({ curve: same ? null : { trackId, prop, span } })
+  }
 
   const jump = (row: Row, prop: TrackProperty, dir: 1 | -1) => {
     const times = row.ref ? keyTimes(row.ref, prop) : []
@@ -140,12 +144,19 @@ export function TrackRows({ composition: c, pps, selected, commit, select, seek 
                     <span className="d3t-value">{held ?? valueOf(row.ref, prop, time)}</span>
                   </div>
                   <div className="d3t-lane" style={{ width }} onPointerDown={() => select([row.targetId])}>
-                    {times.slice(1).map((b, i) => (b - times[i]) * pps >= SEGMENT_MIN_PX && (
-                      <button key={`curve-${b}`} className="d3t-seg-curve" style={{ left: ((times[i] + b) / 2) * pps }} title={t('d3t.editCurve')} aria-label={t('d3t.editCurve')}
-                        onPointerDown={(e) => e.stopPropagation()} onClick={() => setCurve({ row, prop, span: [times[i], b] })}>
-                        <IconCurve />
-                      </button>
-                    ))}
+                    {times.slice(1).map((b, i) => {
+                      const a = times[i]
+                      if ((b - a) * pps < SEGMENT_MIN_PX) return null
+                      const on = curve?.trackId === row.ref!.track.id && curve.prop === prop && sameTime(curve.span[0], a) && sameTime(curve.span[1], b)
+                      return (
+                        <div key={`seg-${b}`} className={`d3t-seg${on ? ' is-open' : ''}`} style={{ left: a * pps, width: (b - a) * pps }}>
+                          <button className={`d3t-seg-curve${on || isSel ? ' is-on' : ''}`} title={t('d3t.editCurve')} aria-label={t('d3t.editCurve')}
+                            onPointerDown={(e) => e.stopPropagation()} onClick={() => openCurve(row, prop, [a, b])}>
+                            <CurveGlyph curve={segmentCurve(row.ref!, prop, [a, b])} />
+                          </button>
+                        </div>
+                      )
+                    })}
                     {times.map((k) => <TrackKey key={k} track={row.ref!} prop={prop} time={k} {...keyProps} />)}
                   </div>
                 </div>
@@ -163,18 +174,6 @@ export function TrackRows({ composition: c, pps, selected, commit, select, seek 
       )}
       {clipMenu && menuClip && (
         <ClipMenu composition={c} trackId={clipMenu.trackId} clip={menuClip} time={time} x={clipMenu.x} y={clipMenu.y} commit={commit} onClose={() => setClipMenu(null)} />
-      )}
-      {curve?.row.ref && (
-        <Mask onClose={() => setCurve(null)}>
-          <CurveEditor
-            curve={curve.row.ref.track.speedCurveSegments?.find((s) => s.propertyKey === curve.prop && sameTime(s.start, curve.span[0]) && sameTime(s.end, curve.span[1]))?.curve}
-            onChange={(sc, transient) => {
-              const ref = rowsOf(latest.current).find((r) => r.key === curve.row.key)?.ref
-              if (ref) commit(setSpeedCurve(latest.current, ref, curve.prop, curve.span, sc), transient)
-            }}
-            onClose={() => setCurve(null)}
-          />
-        </Mask>
       )}
     </>
   )

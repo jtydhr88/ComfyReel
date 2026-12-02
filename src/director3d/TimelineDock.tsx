@@ -16,6 +16,8 @@ import { useDirector } from './store'
 import { exportMotionReference } from './commands'
 import { IconDiamond, IconLoop, IconPause, IconPlay } from './timelineIcons'
 import { clampScale, scaleRange, useWheel } from './timelineInput'
+import { endGuide } from './guideSteps'
+import { TimelineGuide } from './TimelineGuide'
 import { dockHeight, useTimeline } from './timelineState'
 import { newTrack, removeTrack, trackFor, trackKind } from './trackEdit'
 import { LABEL_W, TrackRows } from './TrackRows'
@@ -51,7 +53,10 @@ function Dock({ nodeId, engine, composition: c, selected }: Props) {
 
   const seek = (v: number) => set({ time: r2(Math.min(duration, Math.max(0, v))) })
 
-  useEffect(() => set({ collapsed: false }), [])
+  useEffect(() => {
+    set({ collapsed: false })
+    return () => set({ curve: null, drawMenu: null, guide: null })
+  }, [])
 
   useEffect(() => {
     const el = body.current!
@@ -117,6 +122,7 @@ function Dock({ nodeId, engine, composition: c, selected }: Props) {
     if (typeof VideoEncoder === 'undefined') return notify(t('d3t.browserUnsupported'))
     if (!(await canRecord(size.width, size.height, fps).catch(() => false))) return notify(t('d3t.mp4Unsupported'))
     set({ playing: false, exporting: 0 })
+    notify(t('d3t.exportStarted'))
     try {
       const rec = await recordAnimation(engine, c, size, fps, (k) => set({ exporting: k }), exportDuration ?? duration)
       await videoToCanvas(nodeId, rec)
@@ -143,7 +149,6 @@ function Dock({ nodeId, engine, composition: c, selected }: Props) {
 
   const shown = (v: number) => (ms ? Math.round(v * 1000) : v)
   const parse = (v: number) => (ms ? v / 1000 : v)
-  // the original's time box holds the time playback started from until it pauses
   if (!playing) still.current = time
   const ticks = Array.from({ length: Math.floor(duration * 10) + 1 }, (_, i) => i / 10)
 
@@ -156,6 +161,7 @@ function Dock({ nodeId, engine, composition: c, selected }: Props) {
             <button
               className="d3t-icon-btn"
               onClick={togglePlay}
+              data-guide="play"
               aria-label={t(playing ? 'd3t.pause' : 'd3t.play')}
             >
               {playing ? <IconPause /> : <IconPlay />}
@@ -177,7 +183,7 @@ function Dock({ nodeId, engine, composition: c, selected }: Props) {
               </button>
             </span>
             {kind !== 'camera' && (
-              <button className="d3t-add" onClick={trackButton} disabled={!kind} title={t(own ? 'd3t.removeTrackTip' : 'd3t.newTrackTip')}>
+              <button className="d3t-add" data-guide="add-track" onClick={trackButton} disabled={!kind} title={t(own ? 'd3t.removeTrackTip' : 'd3t.newTrackTip')}>
                 {own ? t('d3t.removeTrack') : <><IconPlus size={12} />{t('d3t.newTrack')}</>}
               </button>
             )}
@@ -207,7 +213,8 @@ function Dock({ nodeId, engine, composition: c, selected }: Props) {
             <button className="d3t-export is-ghost" onClick={() => void exportMotion()} disabled={exporting !== null || rendering !== null} title={t('d3g.motionHint')}>
               {rendering === null ? t('d3g.motion') : t('d3g.rendering', Math.round(rendering * 100))}
             </button>
-            <button className="d3t-export" onClick={() => void exportVideo()} disabled={exporting !== null}>
+            <button className="d3t-export" data-guide="export" disabled={exporting !== null}
+              onClick={() => { if (useTimeline.getState().guide !== null) endGuide(); void exportVideo() }}>
               {exporting === null ? t('d3t.export') : t('d3t.exporting', Math.round(exporting * 100))}
             </button>
             <button
@@ -227,6 +234,7 @@ function Dock({ nodeId, engine, composition: c, selected }: Props) {
         </div>
       </div>
       <PathDrawer engine={engine} composition={c} commit={commit} />
+      <TimelineGuide />
     </div>
   )
 }

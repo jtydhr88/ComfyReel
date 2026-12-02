@@ -30,12 +30,19 @@ async function render() {
 }
 
 describe('TrackRows', () => {
-  it('offers a curve button on each key segment wide enough and opens that segment', async () => {
-    const { host, root } = await render()
-    const buttons = host.querySelectorAll('.d3t-seg-curve')
+  it('offers a curve button on each key segment wide enough, which selects the object and opens or closes that segment in the right panel', async () => {
+    const { host, root, id, draw } = await render()
+    useTimeline.getState().set({ curve: null })
+    const buttons = host.querySelectorAll('.d3t-seg .d3t-seg-curve')
     expect(buttons).toHaveLength(1)
     await act(async () => (buttons[0] as HTMLButtonElement).click())
-    expect(host.querySelector('.d3t-curve')).not.toBeNull()
+    const trackId = trackFor(useDirector.getState().composition!.animation, id)!.track.id
+    expect(useDirector.getState().selected).toEqual([id])
+    expect(useTimeline.getState().curve).toEqual({ trackId, prop: 'position', span: [0, 2] })
+    await act(async () => draw())
+    expect(host.querySelector('.d3t-seg.is-open')).not.toBeNull()
+    await act(async () => (host.querySelector('.d3t-seg-curve') as HTMLButtonElement).click())
+    expect(useTimeline.getState().curve).toBeNull()
     act(() => root.unmount())
   })
 
@@ -80,7 +87,7 @@ describe('TrackRows', () => {
     act(() => root.unmount())
   })
 
-  it('closes the curve editor on Esc without letting the key reach the editor', async () => {
+  it('closes the property menu on Esc without letting the key reach the editor', async () => {
     const { host, root } = await render()
     let reached = false
     await act(async () => root.render(
@@ -88,10 +95,11 @@ describe('TrackRows', () => {
         <TrackRows composition={useDirector.getState().composition!} pps={100} selected={[]} commit={useDirector.getState().commit} select={() => {}} seek={() => {}} />
       </div>,
     ))
-    await act(async () => (host.querySelector('.d3t-seg-curve') as HTMLButtonElement).click())
+    const label = host.querySelector('.d3t-prop .d3t-label')!
+    await act(async () => label.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 10, clientY: 10 })))
     const mask = host.querySelector('.d3t-menu-mask')!
     await act(async () => { mask.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
-    expect([host.querySelector('.d3t-curve'), reached]).toEqual([null, false])
+    expect([host.querySelector('.d3t-menu'), reached]).toEqual([null, false])
     act(() => root.unmount())
   })
 })

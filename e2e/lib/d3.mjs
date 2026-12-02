@@ -1,7 +1,6 @@
 import { join } from 'node:path'
 
 import { OUT, T } from './env.mjs'
-import { glb } from '../../tools/fake-comfy/glb.mjs'
 import { llmRules } from './fake.mjs'
 import { expect, test } from './fixtures.mjs'
 import { comfy } from './reel.mjs'
@@ -89,28 +88,6 @@ export async function setBox(input, value) {
   await input.click()
   await input.fill(String(value))
   await input.press('Enter')
-}
-
-function libraryGlb() {
-  const buf = glb({ skinned: true, animated: true })
-  const len = buf.readUInt32LE(12)
-  const json = JSON.parse(buf.subarray(20, 20 + len).toString())
-  json.animations = ['Walk_Loop', 'Jog_Fwd_Loop', 'Greeting'].map((name) => ({ ...json.animations[0], name }))
-  const text = Buffer.from(JSON.stringify(json))
-  const padded = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, 0x20)])
-  const rest = buf.subarray(20 + len)
-  const head = Buffer.alloc(20)
-  head.writeUInt32LE(0x46546c67, 0)
-  head.writeUInt32LE(2, 4)
-  head.writeUInt32LE(20 + padded.length + rest.length, 8)
-  head.writeUInt32LE(padded.length, 12)
-  head.writeUInt32LE(0x4e4f534a, 16)
-  return Buffer.concat([head, padded, rest])
-}
-
-export async function withLibrary(page) {
-  const body = libraryGlb()
-  await page.route(/\/comfyreel\/scene3d\/animations\/.*\.glb$/, (route) => route.fulfill({ status: 200, body, headers: { 'content-type': 'model/gltf-binary' } }))
 }
 
 export async function rules() {
