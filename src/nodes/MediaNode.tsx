@@ -10,7 +10,6 @@ import { rememberSize, sizeOf } from '../canvas/mediaSize'
 import { previewUrl } from '../canvas/thumbs'
 import { useZoomStep } from '../canvas/ui/useZoomStep'
 import { audioToVideo, framesToVideo, imageToImage, upscaleImage } from '../generation/quickActions'
-import { rate, ratingOf } from '../canvas/rating'
 import { currentOutput, isEdit, nodeById, useReel, type NodeOf, type ReelNode } from '../canvas/store'
 import { pickFiles, type Picked } from '../ui/files'
 import { IconAudio, IconLayers, IconMic, IconSound, IconSpark, IconUpload, IconVideo, IconWand, KIND_ICONS } from '../ui/icons'
@@ -137,13 +136,6 @@ export function MediaNode(props: NodeProps<NodeOf<'image' | 'video' | 'audio'>>)
       <Failure node={node} covered={!!src} />
       {node.type === 'video' && node.data.long && <LongProcessButton node={node} />}
       <Stale node={node} />
-      {src && !node.data.job && (
-        <div className={`cr-rating nodrag${ratingOf(node) ? ' is-rated' : ''}${node.type === 'video' ? ' is-top' : ''}`}>
-          {[1, 2, 3, 4, 5].map((v) => (
-            <button key={v} className={v <= ratingOf(node) ? 'is-on' : ''} onClick={() => rate(node, v)}>★</button>
-          ))}
-        </div>
-      )}
     </NodeShell>
   )
 }
