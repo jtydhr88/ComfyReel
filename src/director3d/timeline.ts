@@ -5,7 +5,9 @@ import {
   type Camera, type CameraKey, type CameraTrack, type Character, type CharacterTrack, type Composition, type JointAngles, type MotionClip, type MotionPath,
   type PropTrack, type SpeedCurve, type SceneTimeline, type TrackBase, type TrackProperty, type TransformKey, type Vec3,
 } from './model'
+import { followPlace } from './cameraPose'
 import { samplePath } from './paths'
+import { waveAngles } from './presets'
 
 export const SPEED_PRESETS: Record<Exclude<SpeedCurve['preset'], 'custom'>, [number, number, number, number]> = {
   linear: [0, 0, 1, 1],
@@ -74,14 +76,15 @@ interface Keyed { time: number }
 function spanOf<K extends Keyed>(keys: K[], t: number, prop: TrackProperty, track: TrackBase) {
   const first = keys[0]
   const last = keys[keys.length - 1]
+  const segmented = !!track.speedCurveSegments?.length
   const segments = track.speedCurveSegments?.filter((s) => s.propertyKey === prop)
-  const time = segments?.length ? t : remap(t, first.time, last.time, track.speedCurve)
+  const time = segmented ? t : remap(t, first.time, last.time, track.speedCurve)
   let i = keys.findIndex((k, j) => j < keys.length - 1 && time >= k.time && time <= keys[j + 1].time)
   if (i < 0) i = keys.length - 2
   const [a, b] = [keys[i], keys[i + 1]]
   const local = (time - a.time) / Math.max(b.time - a.time, 1e-6)
   const curve = segments?.find((s) => Math.abs(s.start - a.time) <= 1e-3 && Math.abs(s.end - b.time) <= 1e-3)?.curve
-  return { i, a, b, alpha: segments?.length ? ease(curve, local) : clamp01(local) }
+  return { i, a, b, alpha: segmented ? ease(curve, local) : clamp01(local) }
 }
 
 const curves = new WeakMap<object, THREE.CatmullRomCurve3>()
@@ -199,7 +202,7 @@ function onPath(path: MotionPath | undefined, keys: Keyed[], t: number, track: T
   if (!path?.enabled || path.end <= path.start || t < path.start) return null
   const segments = track.speedCurveSegments?.filter((s) => s.propertyKey === 'position')
   const positions = keysWith(keys, 'position')
-  let time = remap(t, path.start, path.end, track.speedCurve)
+  let time = remap(t, path.start, path.end, track.speedCurveSegments?.length ? undefined : track.speedCurve)
   if (segments?.length && positions.length >= 2 && t > positions[0].time && t < positions[positions.length - 1].time) {
     const { a, b, alpha } = spanOf(positions, t, 'position', track)
     time = a.time + alpha * (b.time - a.time)
@@ -234,7 +237,7 @@ const memberKey = (kind: string, id: string) => `${kind}:${id}`
 function cameraPose(c: Composition, cam: Camera, track: CameraTrack | undefined, t: number, positions: Map<string, Vec3>, rotations: Map<string, Vec3>, path: MotionPath | undefined): Camera {
   const target = cam.lookAtTarget && cam.lookAtTarget !== '__none__' ? targetAt(c, cam.lookAtTarget, positions) : null
   let next: Camera = cam
-  if (track?.keyframes.length) {
+  if (track && (track.keyframes.length || path)) {
     const keys = track.keyframes
     const hit = onPath(path, keys, t, track)
     const offset = path?.offset ?? { x: 0, y: 0, z: 0 }
@@ -248,13 +251,8 @@ function cameraPose(c: Composition, cam: Camera, track: CameraTrack | undefined,
   } else if (target) next = { ...cam, lookAt: target }
   const followed = cam.followTargetId ? positions.get(cam.followTargetId) ?? targetAt(c, cam.followTargetId, positions, 0) : null
   if (!followed) return next
-  const firstPerson = cam.followViewMode === 'firstPerson'
-  const rest = targetAt(c, cam.followTargetId!, new Map(), 0)!
-  const offset = cam.followOffset ?? (firstPerson ? { x: 0, y: 1.2, z: 0 } : { x: next.position.x - rest.x, y: next.position.y - rest.y, z: next.position.z - rest.z })
-  const position = add(followed, offset)
-  if (!firstPerson) return { ...next, position, lookAt: target ?? add(next.lookAt, { x: position.x - next.position.x, y: position.y - next.position.y, z: position.z - next.position.z }) }
-  const yaw = ((rotations.get(cam.followTargetId!)?.y ?? 0) * Math.PI) / 180
-  return { ...next, position, lookAtTarget: '', lookAt: { x: position.x + Math.sin(yaw), y: position.y, z: position.z + Math.cos(yaw) } }
+  const { position, lookAt } = followPlace(next, followed, rotations.get(cam.followTargetId!)?.y)
+  return lookAt ? { ...next, position, lookAtTarget: '', cameraQuaternion: undefined, lookAt } : { ...next, position }
 }
 
 function targetAt(c: Composition, id: string, positions: Map<string, Vec3>, lift = 1.2): Vec3 | null {
@@ -271,10 +269,6 @@ function targetAt(c: Composition, id: string, positions: Map<string, Vec3>, lift
   if (!points.length) return null
   const sum = points.reduce(add)
   return { x: sum.x / points.length, y: sum.y / points.length, z: sum.z / points.length }
-}
-
-export function activeCameraTrack(tl: SceneTimeline): CameraTrack | undefined {
-  return tl.cameraTracks.find((tr) => tr.id === tl.activeCameraTrackId)
 }
 
 export function sampleComposition(c: Composition, time: number): Composition {
@@ -303,7 +297,7 @@ export function sampleComposition(c: Composition, time: number): Composition {
           completion: clip.completion,
         }
       : walking ? { clip: 'walk' as const, time: t } : undefined
-    return { ...ch, ...pose, jointAngles: motion ? ch.jointAngles : samplePose(track, t, ch.jointAngles), motion }
+    return { ...ch, ...pose, jointAngles: motion?.clip === 'wave' ? waveAngles(motion.time) : motion ? ch.jointAngles : samplePose(track, t, ch.jointAngles), motion }
   })
   const props = c.props.map((p) => {
     const track = tl.propTracks.find((tr) => tr.targetId === p.id)
@@ -339,9 +333,8 @@ export function sampleComposition(c: Composition, time: number): Composition {
   }
   for (const ch of characters) rotations.set(ch.id, ch.rotation)
   for (const e of emptyObjects) positions.set(e.id, e.position)
-  const active = activeCameraTrack(tl)
   const cameras = c.cameras.map((cam) => {
-    const track = active?.targetId === cam.id ? active : undefined
+    const track = tl.cameraTracks.find((tr) => tr.targetId === cam.id)
     return cameraPose(c, cam, track, t, positions, rotations, track ? trackPath(track, tl.motionPaths) : undefined)
   })
   return { ...c, characters, props, emptyObjects, cameras }
@@ -360,7 +353,7 @@ export function newCameraTrack(targetId: string, name: string, id: string): Came
 }
 
 export function newCharacterTrack(targetId: string, id: string): CharacterTrack {
-  return { id, targetId, transformKeyframes: [], poseKeyframes: [], motionClips: [], autoWalk: false, interpolation: 'linear' }
+  return { id, targetId, transformKeyframes: [], poseKeyframes: [], motionClips: [], autoWalk: true, interpolation: 'linear' }
 }
 
 export function newPropTrack(targetId: string, id: string): PropTrack {

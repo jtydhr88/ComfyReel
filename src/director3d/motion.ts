@@ -1,11 +1,12 @@
 import * as THREE from 'three'
 
 import { loadGltf } from './loaders'
-import type { Composition, LibraryMotion, MotionClip } from './model'
+import type { Composition, MotionClip } from './model'
+import { WAVE_PERIOD } from './presets'
 import type { SampledCharacter } from './timeline'
 
 const LIBRARIES = ['/comfyreel/scene3d/animations/human-base-animations.glb', '/comfyreel/scene3d/animations/human-addon-animations.glb']
-const MOTION_CLIPS: Record<LibraryMotion, string> = { walk: 'Walk_Loop', run: 'Jog_Fwd_Loop', wave: 'Greeting' }
+const MOTION_CLIPS: Partial<Record<MotionClip['motion'], string>> = { walk: 'Walk_Loop', run: 'Jog_Fwd_Loop' }
 
 let library: Promise<Map<string, THREE.AnimationClip>> | null = null
 const takes = new Map<string, Promise<THREE.AnimationClip | null>>()
@@ -32,7 +33,8 @@ function loadTake(url: string): Promise<THREE.AnimationClip | null> {
 
 export async function motionLength(clip: MotionClip): Promise<number> {
   if (clip.motion === 'mocap') return (await loadTake(clip.source!))?.duration ?? 1
-  return (await loadLibrary().catch(() => new Map<string, THREE.AnimationClip>())).get(MOTION_CLIPS[clip.motion])?.duration ?? 1
+  if (clip.motion === 'wave') return WAVE_PERIOD
+  return (await loadLibrary().catch(() => new Map<string, THREE.AnimationClip>())).get(MOTION_CLIPS[clip.motion]!)?.duration ?? 1
 }
 
 interface Runtime { mixer: THREE.AnimationMixer; action: THREE.AnimationAction | null }
@@ -51,7 +53,7 @@ export class MotionDriver {
   }
 
   private clipOf(motion: NonNullable<SampledCharacter['motion']>): THREE.AnimationClip | undefined {
-    if (motion.clip !== 'mocap') return this.clips.get(MOTION_CLIPS[motion.clip])
+    if (motion.clip !== 'mocap') return this.clips.get(MOTION_CLIPS[motion.clip] ?? '')
     const url = motion.source!
     if (!this.clips.has(url)) void loadTake(url).then((clip) => { if (clip) this.clips.set(url, clip) })
     return this.clips.get(url)

@@ -8,6 +8,7 @@
   color: var(--fg-2);
   font-size: 13px;
   user-select: none;
+  outline: none;
 }
 
 .d3t-resize {
@@ -91,7 +92,6 @@
 .d3t-time button { width: 30px; height: 100%; color: var(--muted); }
 .d3t-time button:hover { color: var(--fg); }
 
-.d3t-auto,
 .d3t-add {
   display: inline-flex;
   align-items: center;
@@ -103,9 +103,7 @@
   white-space: nowrap;
 }
 
-.d3t-auto:hover,
 .d3t-add:hover:not(:disabled) { background: var(--chip-hover); color: var(--fg); }
-.d3t-auto.is-on { background: rgba(247, 101, 96, 0.16); color: var(--danger); }
 .d3t-add:disabled { opacity: 0.45; }
 
 .d3t-ruler {
@@ -218,11 +216,13 @@
   height: 26px;
   padding: 0 6px;
   border-radius: var(--radius-sm);
-  color: var(--accent);
+  color: var(--fg-2);
   white-space: nowrap;
 }
 
-.d3t-draw:hover { background: rgba(93, 220, 255, 0.1); }
+.d3t-draw:hover { background: rgba(255, 255, 255, 0.1); }
+.d3t-draw.is-bound { color: #5ddcff; }
+.d3t-draw.is-bound:hover { background: #23393d; }
 
 .d3t-lane {
   position: relative;
@@ -240,8 +240,19 @@
   background: var(--gray-3a);
 }
 
-.d3t-track.is-selected .d3t-bar,
-.d3t-track.is-active.is-selected .d3t-bar { background: #0aa3c9; }
+.d3t-bar-edge {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  width: 5px;
+  border-radius: 3px;
+  background: var(--gray-6b);
+  cursor: ew-resize;
+}
+
+.d3t-bar-edge:hover { background: var(--fg); }
+
+.d3t-track.is-selected .d3t-bar { background: #0aa3c9; }
 
 .d3t-clip {
   position: absolute;
@@ -255,7 +266,14 @@
   font-size: 11px;
   line-height: 20px;
   white-space: nowrap;
+  cursor: grab;
 }
+
+.d3t-clip-edge { position: absolute; top: 0; bottom: 0; width: 6px; cursor: ew-resize; }
+.d3t-clip-edge.is-start { left: 0; }
+.d3t-clip-edge.is-end { right: 0; }
+.d3t-clip.is-locked { cursor: pointer; }
+.d3t-clip.is-locked .d3t-clip-edge { display: none; }
 
 .d3t-key {
   position: absolute;
@@ -268,7 +286,24 @@
 }
 
 .d3t-key.is-summary { color: #d4d4d4; margin: -6px 0 0 -6px; }
-.d3t-key:hover { color: var(--accent); }
+.d3t-key:hover, .d3t-key.is-picked { color: var(--accent); }
+
+.d3t-seg-curve {
+  position: absolute;
+  top: 50%;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border-radius: var(--radius-xs);
+  background: var(--gray-3a);
+  color: var(--muted);
+}
+
+.d3t-lane:hover .d3t-seg-curve { display: inline-flex; }
+.d3t-seg-curve:hover { color: var(--fg); }
 
 .d3t-prop .d3t-label { padding-left: 40px; }
 
@@ -312,6 +347,17 @@
   margin-left: 11px;
   background: var(--fg);
   pointer-events: none;
+}
+
+.d3t-playhead-grip {
+  position: absolute;
+  bottom: 0;
+  width: 10px;
+  height: 14px;
+  margin-left: -5px;
+  border-radius: 2px 2px 5px 5px;
+  background: var(--fg);
+  cursor: ew-resize;
 }
 
 .d3t-empty { padding: 16px 12px; color: var(--subtle); }
@@ -380,8 +426,18 @@
 .d3t-curve-box { fill: var(--gray-1c); stroke: var(--border); }
 .d3t-curve-arm { stroke: var(--gray-6b); stroke-dasharray: 3 3; }
 .d3t-curve-line { fill: none; stroke: var(--accent); stroke-width: 2; }
+.d3t-curve-hit { stroke: transparent; stroke-width: 12; cursor: grab; }
 .d3t-curve-handle { fill: var(--fg); cursor: grab; }
-.d3t-curve-values { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.d3t-curve-values {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
 
 .d3t-draw-hint {
   position: fixed;
@@ -416,6 +472,8 @@
 .d3t-chips { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 
 .d3t-row-btns { display: flex; gap: var(--space-md); }
+
+.d3t-path { display: flex; flex-direction: column; gap: var(--space-2xl); scroll-margin: var(--space-2xl); }
 
 .d3t-row-btns button {
   height: 30px;

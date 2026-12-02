@@ -3,10 +3,14 @@ import { createPortal } from 'react-dom'
 
 import { t } from '../platform/i18n'
 import { IconCircle } from '../ui/icons'
+import { trailKeys } from './keyTrail'
 import type { Composition } from './model'
+import { attachPath } from './pathBind'
+import { pickPathOf } from './picked'
+import { useDirector } from './store'
 import { IconLine, IconPath, IconPen, IconPencil, IconRect } from './timelineIcons'
 import { useTimeline, type DrawTool } from './timelineState'
-import { attachPath } from './trackEdit'
+import { keyable, trackFor } from './trackEdit'
 
 const TOOLS: [DrawTool, () => React.ReactNode][] = [
   ['ring', () => <IconCircle size={16} />],
@@ -18,14 +22,29 @@ const TOOLS: [DrawTool, () => React.ReactNode][] = [
 
 export function DrawMenu({ targetId, composition, commit }: { targetId: string; composition: Composition; commit: (next: Composition) => void }) {
   const [at, setAt] = useState<{ x: number; y: number } | null>(null)
+  const following = !!composition.cameras.find((e) => e.id === targetId)?.followTargetId
+  const ref = trackFor(composition.animation, targetId)
+  const bound = !!ref && (!!ref.track.motionPathId || trailKeys(ref).length > 0)
   const pick = (tool: DrawTool) => {
     setAt(null)
-    if (tool === 'pencil' || tool === 'pen') useTimeline.getState().set({ drawing: { targetId, tool } })
-    else commit(attachPath(composition, targetId, tool, undefined, t('d3t.mainCamera'), t(`d3t.draw.${tool}`)))
+    if (!keyable(composition, targetId)) return
+    const { time, set } = useTimeline.getState()
+    if (tool === 'pencil' || tool === 'pen') set({ drawing: { targetId, tool }, playing: false, picked: null, open: true })
+    else {
+      commit(attachPath(composition, targetId, tool, undefined, t('d3t.mainCamera'), t('d3t.pathNumbered', t(`d3t.draw.${tool}`), 1), time))
+      set({ open: true })
+      pickPathOf(targetId)
+    }
+  }
+  const open = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation()
+    if (following) return useDirector.getState().notify(t('d3t.pathFollowBlocked'))
+    const r = e.currentTarget.getBoundingClientRect()
+    setAt({ x: r.left - 60, y: r.top })
   }
   return (
     <>
-      <button className="d3t-draw" onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setAt({ x: r.left - 60, y: r.top }) }}>
+      <button className={`d3t-draw${bound ? ' is-bound' : ''}`} title={following ? t('d3t.pathFollowBlocked') : undefined} onClick={open}>
         <IconPath /> {t('d3t.drawPath')}
       </button>
       {/* on the page itself: inside the timeline dock the menu was cut off at the dock's top edge */}

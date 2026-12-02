@@ -9,7 +9,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 COMFY = next(p for p in REPO.parents if (p / "comfy").is_dir() and (p / "requirements.txt").is_file())
-SKIP = {"tests", "node_modules", "dist", "research", ".worktrees", ".git", "__pycache__"}
+SKIP = {"tests", "scripts", "node_modules", "dist", "research", ".worktrees", ".git", "__pycache__"}
 DISTRIBUTIONS = packages_distributions()
 
 

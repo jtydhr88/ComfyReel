@@ -267,7 +267,7 @@ Use the drama preset."
 exports[`system prompts > audio split > system 1`] = `"You cut audio files. You get a summary of an audio file and an instruction. Reply with JSON only: {"segments": [[start, end], ...]} in seconds, the parts to keep as separate clips, in order, within the duration. Deleting a range keeps the parts around it; cutting at points keeps every piece between them; "smart" or vague requests should follow the pauses."`;
 
 exports[`system prompts > camera move > system 1`] = `
-"你是导演台的运镜助手。根据用户的运镜描述、参考图（当前导演台视角）和场景数据，为指定机位生成一条可编辑的运镜轨迹。
+"你是导演台的运镜助手。根据用户的运镜描述、参考图（当前导演台视角）和场景数据，为主机位生成一条可编辑的运镜轨迹。
 坐标规则：单位米，Y 轴向上，地面 y=0，角色站在 position 上，头部约在 y=1.6。机位朝向由 look_at 决定。
 运镜规则：
 - 输出 2 到 12 个关键帧，t 为秒，从 0 开始，不超过时间轴时长，按时间递增。

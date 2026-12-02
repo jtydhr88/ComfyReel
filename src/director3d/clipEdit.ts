@@ -24,6 +24,21 @@ export function splitClip(c: Composition, trackId: string, id: string, at: numbe
   }))
 }
 
+export function dragClip(c: Composition, trackId: string, id: string, mode: 'move' | 'start' | 'end', delta: number): Composition {
+  const clips = c.animation.characterTracks.find((tr) => tr.id === trackId)!.motionClips
+  const m = clips.find((x) => x.id === id)!
+  const layer = clips.filter((x) => x.id !== id && (x.layer ?? 0) === (m.layer ?? 0))
+  const lo = Math.max(0, ...layer.filter((x) => x.end <= m.start + 1e-3).map((x) => x.end))
+  const hi = Math.min(c.animation.duration, ...layer.filter((x) => x.start >= m.end - 1e-3).map((x) => x.start))
+  if (mode === 'end') return patchClip(c, trackId, id, { end: r2(Math.max(m.start + 0.1, Math.min(hi, m.end + delta))) })
+  if (mode === 'start') {
+    const start = r2(Math.min(m.end - 0.1, Math.max(lo, m.start + delta)))
+    return patchClip(c, trackId, id, { start, offset: r2(Math.max(0, (m.offset ?? 0) + (start - m.start) * (m.speed ?? 1))) })
+  }
+  const start = r2(Math.min(hi - (m.end - m.start), Math.max(lo, m.start + delta)))
+  return patchClip(c, trackId, id, { start, end: r2(start + m.end - m.start) })
+}
+
 export function duplicateClip(c: Composition, trackId: string, id: string): Composition {
   return withClips(c, trackId, (clips) => {
     const m = clips.find((x) => x.id === id)!

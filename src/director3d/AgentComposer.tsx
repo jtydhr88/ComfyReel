@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { currentChat, sendMessage, useBot, type Ref } from '../agent/bot'
 import { t } from '../platform/i18n'
 import { fill } from '../platform/prompt'
 import { IconArrowUp, IconClose, IconPlus } from '../ui/icons'
 import { pickFiles } from '../ui/files'
+import { attempt } from '../ui/Toast'
+import { coverShot, saveCover } from './canvas'
 import { isSceneEmpty } from './model'
 import stage from './prompts/stage.md?raw'
 import { useDirector } from './store'
@@ -18,6 +20,15 @@ export function AgentComposer() {
   const [text, setText] = useState('')
   const [refs, setRefs] = useState<Ref[]>([])
   const [sending, setSending] = useState(false)
+  const working = useRef(false)
+  useEffect(() => {
+    const ended = working.current && !busy
+    working.current = busy
+    const { engine, composition: c, nodeId: id, activeCamera } = useDirector.getState()
+    if (!ended || !engine || !c?.cameras.length || !id) return
+    const shot = coverShot(engine, id, c, (c.cameras.find((e) => e.id === activeCamera) ?? c.cameras[0]).id)
+    if (shot) attempt(shot.then((blob) => saveCover(id, c, blob)))
+  }, [busy])
 
   const attach = async () => {
     const picked = await pickFiles('image/*', false)

@@ -28,6 +28,7 @@ const LIMB_OF: Partial<Record<Joint, keyof typeof LIMB_CHILD>> = { l_elbow: 'l_a
 const FEET = ['foot_l', 'foot_r', 'ball_l', 'ball_r', 'ball_leaf_l', 'ball_leaf_r']
 const CONTACTS: Record<string, number> = { calf_l: 0.06, calf_r: 0.06, hand_l: 0.04, hand_r: 0.04, pelvis: 0.1, head: 0.12 }
 const HEAD_REST = 8
+const JOINT_SHADE = 0.6
 const HIPS = ['thigh_l', 'thigh_r']
 const HIP_DEPTH = 0.1
 const ARM_CLEARANCE = 4
@@ -74,6 +75,7 @@ export class Rig {
   private align = new Map<Joint, THREE.Quaternion>()
   private contacts: { bone: THREE.Bone; clearance: number }[] = []
   private materials: THREE.MeshStandardMaterial[] = []
+  private jointMaterials = new Set<THREE.MeshStandardMaterial>()
   private rest = new Map<string, { bone: THREE.Bone; q: THREE.Quaternion; p: THREE.Vector3 }>()
   private base = 0
   /** How far below the hip joints the seat of a sitting body is, in the rig's own units (a 1.75 m body). */
@@ -89,7 +91,6 @@ export class Rig {
       }
       const mesh = o as THREE.Mesh
       if (!mesh.isMesh) return
-      mesh.castShadow = true
       mesh.frustumCulled = false
       if (!tint) return
       if (/eye/i.test(mesh.name)) {
@@ -98,6 +99,7 @@ export class Rig {
       }
       const material = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.05 })
       this.materials.push(material)
+      if (/joint/i.test(mesh.name)) this.jointMaterials.add(material)
       mesh.material = material
     })
     this.object.add(this.model)
@@ -194,7 +196,7 @@ export class Rig {
   }
 
   setColor(color: string) {
-    for (const m of this.materials) m.color.set(color)
+    for (const m of this.materials) m.color.set(color).multiplyScalar(this.jointMaterials.has(m) ? JOINT_SHADE : 1)
   }
 
   private rotation(joint: Joint, a: JointAngles): THREE.Quaternion {

@@ -15,3 +15,21 @@ export function createRenderer(options: THREE.WebGLRendererParameters = {}): THR
     throw e
   }
 }
+let shared: { renderer: THREE.WebGLRenderer; users: number } | null = null
+
+export function acquireRenderer(): THREE.WebGLRenderer {
+  if (!shared) {
+    const renderer = createRenderer({ preserveDrawingBuffer: true })
+    renderer.shadowMap.enabled = true
+    shared = { renderer, users: 0 }
+  }
+  shared.users++
+  return shared.renderer
+}
+
+export function releaseRenderer(renderer: THREE.WebGLRenderer) {
+  if (shared?.renderer !== renderer || --shared.users) return
+  shared = null
+  renderer.forceContextLoss()
+  renderer.dispose()
+}

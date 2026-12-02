@@ -2,7 +2,7 @@ import { t } from '../../platform/i18n'
 import { useReel } from '../../canvas/store'
 import type { Environment, SpaceSettings } from '../model'
 import { panoramaTo3d, usePano3d } from '../pano3d'
-import { Field, SliderRow, Toggle } from './fields'
+import { Field, SliderRow } from './fields'
 import { SplatSection } from './SplatSection'
 import '../../styles/d3import.css'
 
@@ -42,7 +42,6 @@ export function SpaceSection({ nodeId, environment, panorama, onChange }: {
           <Field label={t('d3i.space.rotate')}>
             <SliderRow value={space.rotation.y} min={0} max={360} suffix="°" wide onChange={(y, transient) => edit({ rotation: { ...space.rotation, y } }, transient)} />
           </Field>
-          <div className="d3-row-toggle">{t('d3i.space.groundSnap')}<Toggle on={space.groundSnap} onChange={(groundSnap) => edit({ groundSnap })} /></div>
         </>
       )}
     </div>

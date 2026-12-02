@@ -9,15 +9,24 @@ export interface RecordOptions {
   onFrame?: (index: number, total: number, canvas: HTMLCanvasElement) => void
 }
 
-const CODECS = ['avc1.640033', 'avc1.64002a', 'avc1.640028', 'avc1.4d0028', 'avc1.42e01f']
+/** H.264 levels as [most macroblocks a frame, most bits a second, level_idc]. */
+const LEVELS = [
+  [99, 64e3, 10], [396, 192e3, 11], [396, 384e3, 12], [396, 768e3, 13], [396, 2e6, 20], [792, 4e6, 21], [1620, 4e6, 22], [1620, 1e7, 30],
+  [3600, 1.4e7, 31], [5120, 2e7, 32], [8192, 2e7, 40], [8192, 5e7, 41], [8704, 5e7, 42], [22080, 1.35e8, 50], [36864, 2.4e8, 51], [36864, 2.4e8, 52],
+]
+
+/** The original's encoder settings: high quality is twice 3 Mbit/s at 1080p, scaled by pixel count to the power 0.95, the lowest High-profile level that holds it. */
+export function encoderConfig(width: number, height: number, fps: number): VideoEncoderConfig {
+  const bitrate = Math.ceil((3e6 * ((width * height) / (1920 * 1080)) ** 0.95 * 2) / 1000) * 1000
+  const blocks = Math.ceil(width / 16) * Math.ceil(height / 16)
+  const level = (LEVELS.find(([most, rate]) => blocks <= most && bitrate <= rate) ?? LEVELS.at(-1)!)[2]
+  return { codec: `avc1.6400${level.toString(16).padStart(2, '0')}`, width, height, framerate: fps, bitrate, avc: { format: 'avc' } }
+}
 
 async function pickConfig(width: number, height: number, fps: number): Promise<VideoEncoderConfig | null> {
-  for (const codec of CODECS) {
-    const config: VideoEncoderConfig = { codec, width, height, framerate: fps, bitrate: Math.round(width * height * fps * 0.15), avc: { format: 'avc' } }
-    const { supported } = await VideoEncoder.isConfigSupported(config).catch(() => ({ supported: false }))
-    if (supported) return config
-  }
-  return null
+  const config = encoderConfig(width, height, fps)
+  const { supported } = await VideoEncoder.isConfigSupported(config).catch(() => ({ supported: false }))
+  return supported ? config : null
 }
 
 export async function canRecord(width = 1280, height = 720, fps = 30): Promise<boolean> {

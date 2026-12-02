@@ -1,9 +1,43 @@
-import type { DirectorEngine } from './engine'
-import type { Composition } from './model'
+import type { DirectorEngine, ViewMode } from './engine'
+import { mainCamera, type Composition } from './model'
 import { MotionDriver } from './motion'
+import { useDirector } from './store'
 import { sampleComposition, type SampledCharacter } from './timeline'
+import { useTimeline } from './timelineState'
 
 const playbacks = new WeakMap<DirectorEngine, Playback>()
+
+const timelineCamera = (c: Composition | null) => c && mainCamera(c)?.id
+
+/** While playing the viewport looks through the main camera, the one the timeline animates; the view switch stays where it was. */
+export function shownView(s = useDirector.getState()): ViewMode {
+  if (s.view === 'camera' && s.activeCamera) return { kind: 'camera', id: s.activeCamera }
+  const id = useTimeline.getState().playing && timelineCamera(s.composition)
+  return id ? { kind: 'camera', id } : { kind: 'director' }
+}
+
+export function lookThroughTimeline(): () => void {
+  const { composition: c, view, activeCamera, engine } = useDirector.getState()
+  const id = timelineCamera(c)
+  if (!id) return () => {}
+  if (view === 'camera') {
+    useDirector.setState({ activeCamera: id })
+    return () => useDirector.setState({ activeCamera })
+  }
+  if (!engine) return () => {}
+  const [position, target, fov] = [engine.editorCamera.position.clone(), engine.controls.target.clone(), engine.editorCamera.fov]
+  engine.setView({ kind: 'camera', id })
+  return () => {
+    if (useDirector.getState().view === 'camera') return
+    engine.setView({ kind: 'director' })
+    engine.editorCamera.position.copy(position)
+    engine.controls.target.copy(target)
+    engine.editorCamera.fov = fov
+    engine.editorCamera.updateProjectionMatrix()
+    engine.controls.update()
+    engine.invalidate()
+  }
+}
 
 export class Playback {
   readonly motions = new MotionDriver()
