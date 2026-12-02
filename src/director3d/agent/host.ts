@@ -5,7 +5,7 @@ import { freeSpot } from '../../canvas/placement'
 import { currentOutput, kindNode, nodeById, useReel } from '../../canvas/store'
 import { DirectorEngine, shotSize } from '../engine'
 import { ASPECT_RATIOS, addChild, recordAnimation, shortSide, videoToCanvas } from '../exportVideo'
-import { newCamera, newComposition, normalizeComposition, type Camera, type Composition, type Vec3 } from '../model'
+import { newCamera, newComposition, newId, normalizeComposition, type Camera, type Composition, type Vec3 } from '../model'
 import { Playback } from '../playback'
 import { useDirector } from '../store'
 import { sampleComposition } from '../timeline'
@@ -106,7 +106,7 @@ function hostFor(target: string, created: (id: string) => void): DirectorHost {
               ? {
                   ...e,
                   screenshots: [...shots, {
-                    id: `shot-${crypto.randomUUID().slice(0, 8)}`,
+                    id: `shot-${newId()}`,
                     label,
                     imageUrl: url,
                     createdAt: Date.now(),
