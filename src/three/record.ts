@@ -1,3 +1,5 @@
+import { api, call, send } from '../platform/comfy/api'
+import { canvasBlob } from '../platform/media'
 import { muxMp4, type Bytes, type Sample } from './mp4'
 
 export interface RecordOptions {
@@ -23,21 +25,34 @@ export function encoderConfig(width: number, height: number, fps: number): Video
   return { codec: `avc1.6400${level.toString(16).padStart(2, '0')}`, width, height, framerate: fps, bitrate, avc: { format: 'avc' } }
 }
 
-async function pickConfig(width: number, height: number, fps: number): Promise<VideoEncoderConfig | null> {
+async function localConfig(width: number, height: number, fps: number): Promise<VideoEncoderConfig | null> {
+  if (typeof VideoEncoder === 'undefined') return null
   const config = encoderConfig(width, height, fps)
   const { supported } = await VideoEncoder.isConfigSupported(config).catch(() => ({ supported: false }))
   return supported ? config : null
 }
 
-export async function canRecord(width = 1280, height = 720, fps = 30): Promise<boolean> {
-  return typeof VideoEncoder !== 'undefined' && !!(await pickConfig(width, height, fps))
-}
-
 export const frameCount = (duration: number, fps: number) => Math.max(1, Math.ceil(duration * fps))
 
-export async function recordCanvas({ width, height, fps, duration, render, onFrame }: RecordOptions): Promise<Blob> {
-  const config = await pickConfig(width, height, fps)
-  if (!config) throw new Error('mp4_unsupported')
+async function eachFrame({ width, height, fps, duration, render, onFrame }: RecordOptions, take: (canvas: HTMLCanvasElement, index: number) => void | Promise<void>): Promise<number> {
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')!
+  const total = frameCount(duration, fps)
+  for (let i = 0; i < total; i++) {
+    const source = await render(i / fps)
+    ctx.fillStyle = '#060608'
+    ctx.fillRect(0, 0, width, height)
+    ctx.drawImage(source, 0, 0, width, height)
+    await take(canvas, i)
+    onFrame?.(i, total, canvas)
+  }
+  return total
+}
+
+async function encodeHere(options: RecordOptions, config: VideoEncoderConfig): Promise<Blob> {
+  const { width, height, fps } = options
   const samples: Sample[] = []
   let avcc: Bytes | null = null
   let failure = null as DOMException | null
@@ -52,25 +67,16 @@ export async function recordCanvas({ width, height, fps, duration, render, onFra
     error: (e) => { failure = e },
   })
   encoder.configure(config)
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext('2d')!
-  const total = frameCount(duration, fps)
   const step = 1e6 / fps
+  let total = 0
   try {
-    for (let i = 0; i < total; i++) {
+    total = await eachFrame(options, async (canvas, i) => {
       if (failure) throw failure
-      const source = await render(i / fps)
-      ctx.fillStyle = '#060608'
-      ctx.fillRect(0, 0, width, height)
-      ctx.drawImage(source, 0, 0, width, height)
       const frame = new VideoFrame(canvas, { timestamp: Math.round(i * step), duration: Math.round(step) })
       encoder.encode(frame, { keyFrame: i % (fps * 2) === 0 })
       frame.close()
-      onFrame?.(i, total, canvas)
       while (encoder.encodeQueueSize > 4) await new Promise((r) => encoder.addEventListener('dequeue', r, { once: true }))
-    }
+    })
     await encoder.flush()
   } finally {
     if (encoder.state !== 'closed') encoder.close()
@@ -78,4 +84,26 @@ export async function recordCanvas({ width, height, fps, duration, render, onFra
   if (failure) throw failure
   if (!avcc || samples.length !== total) throw new Error('mp4_encode_failed')
   return muxMp4(samples, avcc, width, height, fps)
+}
+
+async function encodeOnServer(options: RecordOptions): Promise<Blob> {
+  const { width, height, fps } = options
+  const { id } = (await call<{ id: string }>('/comfyreel/encode', send('POST', { width, height, fps, bitrate: encoderConfig(width, height, fps).bitrate })))!
+  try {
+    await eachFrame(options, async (canvas) => {
+      const res = await api(`/comfyreel/encode/${id}/frame`, { method: 'POST', body: await canvasBlob(canvas, 'image/jpeg', 0.95) })
+      if (!res.ok) throw new Error('mp4_encode_failed')
+    })
+    const res = await api(`/comfyreel/encode/${id}/finish`, { method: 'POST' })
+    if (!res.ok) throw new Error('mp4_encode_failed')
+    return new Blob([await res.arrayBuffer()], { type: 'video/mp4' })
+  } catch (e) {
+    void api(`/comfyreel/encode/${id}`, { method: 'DELETE' }).catch(() => {})
+    throw e
+  }
+}
+
+export async function recordCanvas(options: RecordOptions): Promise<Blob> {
+  const config = await localConfig(options.width, options.height, options.fps)
+  return config ? encodeHere(options, config) : encodeOnServer(options)
 }

@@ -3,10 +3,9 @@ import { createPortal } from 'react-dom'
 
 import { t } from '../../platform/i18n'
 import { useReel } from '../../canvas/store'
-import { canRecord } from '../../three/record'
 import { IconClose } from '../../ui/icons'
 import { commit } from '../edit'
-import { addPerformer, captureMotion, MOCAP_FPS, MOCAP_MAX_SECONDS, sampleVideo, type Take } from '../mocap'
+import { addPerformer, captureMotion, MOCAP_MAX_SECONDS, sampleVideo, type Take } from '../mocap'
 import { scene, useDirector } from '../store'
 import { useTimeline } from '../timelineState'
 import { SliderRow } from './fields'
@@ -68,7 +67,6 @@ export function MocapDialog({ onClose }: { onClose: () => void }) {
     const el = video.current!
     const time = useTimeline.getState().time
     if (time > scene().animation.duration - 0.1) return fail(t('d3m.mocap.noRoom'))
-    if (!(await canRecord(640, 360, MOCAP_FPS))) return fail(t('d3m.mocap.unsupported'))
     if (!el.videoWidth) return fail(t('d3m.mocap.invalidVideo'))
     const live = source === 'camera'
     stopped.current = false

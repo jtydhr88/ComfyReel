@@ -21,7 +21,6 @@ import { TimelineGuide } from './TimelineGuide'
 import { dockHeight, useTimeline } from './timelineState'
 import { newTrack, removeTrack, trackFor, trackKind } from './trackEdit'
 import { LABEL_W, TrackRows } from './TrackRows'
-import { canRecord } from '../three/record'
 
 interface Props {
   nodeId: string
@@ -119,8 +118,6 @@ function Dock({ nodeId, engine, composition: c, selected }: Props) {
   const exportVideo = async () => {
     const { exportAspect, exportDuration } = useTimeline.getState()
     const size = exportSize(exportAspect ?? c.aspectRatio)
-    if (typeof VideoEncoder === 'undefined') return notify(t('d3t.browserUnsupported'))
-    if (!(await canRecord(size.width, size.height, fps).catch(() => false))) return notify(t('d3t.mp4Unsupported'))
     set({ playing: false, exporting: 0 })
     notify(t('d3t.exportStarted'))
     try {
@@ -136,7 +133,6 @@ function Dock({ nodeId, engine, composition: c, selected }: Props) {
   }
 
   const exportMotion = async () => {
-    if (!(await canRecord(640, 480, fps).catch(() => false))) return notify(t('d3t.mp4Unsupported'))
     set({ playing: false })
     try {
       await exportMotionReference(fps)

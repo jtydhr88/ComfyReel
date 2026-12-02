@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { muxMp4 } from './mp4'
-import { encoderConfig } from './record'
+import { encoderConfig, recordCanvas } from './record'
 
 describe('encoderConfig', () => {
   it('asks for the original bitrate, which does not grow with the frame rate', () => {
@@ -23,5 +23,30 @@ describe('muxMp4', () => {
     const at = text.indexOf('colr')
     expect(at).toBe(text.indexOf('avcC') + 4 + 4 + 4)
     expect(Array.from(bytes.slice(at - 4, at + 15))).toEqual([0, 0, 0, 19, ...Array.from('colrnclx', (c) => c.charCodeAt(0)), 0, 1, 0, 13, 0, 1, 0])
+  })
+})
+
+describe('recordCanvas', () => {
+  it('sends the frames to the server to encode where the browser has no video encoder', async () => {
+    const calls: [string, string, unknown][] = []
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      calls.push([init.method!, url, init.body instanceof Blob ? init.body.type : init.body])
+      if (url.endsWith('/comfyreel/encode')) return new Response(JSON.stringify({ id: 'j1' }))
+      return url.endsWith('/finish') ? new Response(new Uint8Array([1, 2, 3])) : new Response('{}')
+    })
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(new Proxy({}, { get: () => () => {}, set: () => true }) as never)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done, type) => done(new Blob(['f'], { type })))
+    const seen: number[] = []
+    const blob = await recordCanvas({ width: 64, height: 48, fps: 2, duration: 1, render: (time) => { seen.push(time); return document.createElement('canvas') } })
+    expect(seen).toEqual([0, 0.5])
+    expect(calls).toEqual([
+      ['POST', '/api/comfyreel/encode', JSON.stringify({ width: 64, height: 48, fps: 2, bitrate: encoderConfig(64, 48, 2).bitrate })],
+      ['POST', '/api/comfyreel/encode/j1/frame', 'image/jpeg'],
+      ['POST', '/api/comfyreel/encode/j1/frame', 'image/jpeg'],
+      ['POST', '/api/comfyreel/encode/j1/finish', undefined],
+    ])
+    expect([blob.type, blob.size]).toEqual(['video/mp4', 3])
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
   })
 })

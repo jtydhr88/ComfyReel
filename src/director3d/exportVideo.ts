@@ -65,8 +65,8 @@ export async function recordAnimation(
         onProgress?.((i + 1) / n)
         if (review.has(i)) reviewFrames.push(canvasBlob(canvas, 'image/jpeg', 0.82))
       },
-    }).catch((e: Error) => {
-      throw new ExportError(t(e.message === 'mp4_unsupported' ? 'd3t.mp4Unsupported' : 'd3t.recordFailed'))
+    }).catch(() => {
+      throw new ExportError(t('d3t.recordFailed'))
     })
     return { blob, duration, ...size, reviewFrames: await Promise.all(reviewFrames) }
   } finally {
