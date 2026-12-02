@@ -1,5 +1,5 @@
 import { cloneAngles, DEFAULT_JOINT_ANGLES, type JointAngles, type LibraryMotion } from './model'
-import { WAVE_PERIOD, waveAngles } from './presets'
+import { waveAngles } from './presets'
 
 const RATE = 10.5
 const RUN = 1.55
@@ -28,8 +28,6 @@ export function gaitAngles(time: number): JointAngles {
 export function motionAngles(motion: LibraryMotion, time: number): JointAngles {
   return motion === 'wave' ? waveAngles(time) : gaitAngles(motion === 'run' ? time * RUN : time)
 }
-
-export const motionPeriod = (motion: LibraryMotion) => (motion === 'wave' ? WAVE_PERIOD : motion === 'run' ? GAIT_PERIOD / RUN : GAIT_PERIOD)
 
 export interface Sway { lift: number; pitch: number; roll: number }
 

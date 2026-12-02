@@ -2,9 +2,8 @@ import { create } from 'zustand'
 
 import type { DirectorEngine, ViewMode } from './engine'
 import { mainCamera, type Composition } from './model'
-import { MotionDriver } from './motion'
 import { useDirector } from './store'
-import { sampleComposition, type SampledCharacter } from './timeline'
+import { sampleComposition } from './timeline'
 import { useTimeline } from './timelineState'
 
 const playbacks = new WeakMap<DirectorEngine, Playback>()
@@ -57,12 +56,8 @@ export function lookThroughTimeline(): () => void {
 }
 
 export class Playback {
-  readonly motions = new MotionDriver()
-  private last: Composition | null = null
-  private moving = new Set<string>()
-
   private constructor(readonly engine: DirectorEngine) {
-    engine.sampler = (c, t) => (this.last = sampleComposition(c, t))
+    engine.sampler = sampleComposition
   }
 
   static of(engine: DirectorEngine): Playback {
@@ -73,12 +68,5 @@ export class Playback {
 
   seek(time: number) {
     this.engine.sampleAt(time)
-    if (!this.last) return
-    const characters = this.last.characters as SampledCharacter[]
-    const animated = this.motions.apply((id) => this.engine.objectOf(id), characters)
-    for (const ch of characters) {
-      if (animated.has(ch.id)) this.moving.add(ch.id)
-      else if (this.moving.delete(ch.id)) this.engine.setPose(ch.id, ch.jointAngles)
-    }
   }
 }

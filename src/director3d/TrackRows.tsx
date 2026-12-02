@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { t } from '../platform/i18n'
 import { IconChevron, IconChevronRight } from '../ui/icons'
 import { PointMenu } from '../ui/Popover'
-import { ClipMenu } from './ClipMenu'
 import { CurveGlyph, segmentCurve } from './CurveEditor'
 import type { CharacterTrack, Composition, TrackProperty } from './model'
 import { DrawMenu } from './DrawMenu'
@@ -12,12 +11,10 @@ import { IconDiamond, IconNext, IconPrev } from './timelineIcons'
 import { PROPS, rowsOf, valueOf, type Row } from './timelineRows'
 import { useTimeline } from './timelineState'
 import { deleteKey, deleteProperty, keyTimes, setKey, trackFor } from './trackEdit'
-import { TrackClip } from './TrackClip'
 import { TrackKey } from './TrackKey'
 import { TrackRange } from './TrackRange'
 
 export const LABEL_W = 400
-const CLIP_LAYER_H = 16
 const SEGMENT_MIN_PX = 36
 
 interface Props {
@@ -48,8 +45,6 @@ function Mask({ onClose, children }: { onClose: () => void; children: ReactNode 
 export function TrackRows({ composition: c, pps, selected, commit, select, seek }: Props) {
   const { time, expanded, curve, set } = useTimeline()
   const [menu, setMenu] = useState<{ row: Row; prop: TrackProperty; x: number; y: number } | null>(null)
-  const [clipMenu, setClipMenu] = useState<{ trackId: string; clipId: string; x: number; y: number } | null>(null)
-  const menuClip = clipMenu && c.animation.characterTracks.find((tr) => tr.id === clipMenu.trackId)?.motionClips.find((m) => m.id === clipMenu.clipId)
   const mainName = t('d3t.mainCamera')
   const width = c.animation.duration * pps
   const toggle = (key: string) => set({ expanded: expanded.includes(key) ? expanded.filter((k) => k !== key) : [...expanded, key] })
@@ -96,13 +91,9 @@ export function TrackRows({ composition: c, pps, selected, commit, select, seek 
         const isSel = selected.includes(row.targetId)
         const all = row.ref ? [...new Set(PROPS[row.ref.kind].filter((p) => !row.held[p]).flatMap((p) => keyTimes(row.ref!, p)))].sort((a, b) => a - b) : []
         const clips = row.ref?.kind === 'character' ? (row.ref.track as CharacterTrack).motionClips : []
-        const layers = Math.max(1, ...clips.map((m) => (m.layer ?? 0) + 1))
         return (
           <div key={row.key} className="d3t-group">
-            <div
-              className={`d3t-row d3t-track${isSel ? ' is-selected' : ''}`}
-              style={layers > 1 ? { height: 18 + layers * CLIP_LAYER_H } : undefined}
-            >
+            <div className={`d3t-row d3t-track${isSel ? ' is-selected' : ''}`}>
               <div className="d3t-label" style={{ width: LABEL_W }} onClick={() => select([row.targetId])}>
                 {row.props.length
                   ? <button className="d3t-chev" onClick={(e) => { e.stopPropagation(); toggle(row.key) }}>{open ? <IconChevron size={10} /> : <IconChevronRight size={10} />}</button>
@@ -112,15 +103,7 @@ export function TrackRows({ composition: c, pps, selected, commit, select, seek 
               </div>
               <div className="d3t-lane" style={{ width }} onPointerDown={() => select([row.targetId])}>
                 {row.ref && <TrackRange composition={c} track={row.ref} pps={pps} commit={commit} />}
-                {clips.map((m) => (
-                  <TrackClip key={m.id} composition={c} trackId={row.ref!.track.id} clip={m} pps={pps} commit={commit}
-                    style={{
-                      left: m.start * pps,
-                      width: Math.max(4, (m.end - m.start) * pps),
-                      ...(layers > 1 ? { top: 9 + (layers - 1 - (m.layer ?? 0)) * CLIP_LAYER_H, bottom: 'auto', height: CLIP_LAYER_H - 2 } : null),
-                    }}
-                    openMenu={(x, y) => setClipMenu({ trackId: row.ref!.track.id, clipId: m.id, x, y })} />
-                ))}
+                {clips.map((m) => (m.end - m.start) * pps > 0.5 && <div key={m.id} className="d3t-span" style={{ left: m.start * pps, width: Math.max(1, (m.end - m.start) * pps) }} />)}
                 {!open && all.map((k) => <TrackKey key={k} track={row.ref!} prop={null} time={k} {...keyProps} />)}
               </div>
             </div>
@@ -171,9 +154,6 @@ export function TrackRows({ composition: c, pps, selected, commit, select, seek 
             <button className="is-danger" onClick={() => { commit(deleteProperty(c, menu.row.ref!, menu.prop)); set({ picked: null }); setMenu(null) }}>{t('d3t.deleteProperty')}</button>
           </PointMenu>
         </Mask>
-      )}
-      {clipMenu && menuClip && (
-        <ClipMenu composition={c} trackId={clipMenu.trackId} clip={menuClip} time={time} x={clipMenu.x} y={clipMenu.y} commit={commit} onClose={() => setClipMenu(null)} />
       )}
     </>
   )

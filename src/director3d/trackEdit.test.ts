@@ -5,7 +5,7 @@ import { validate } from './agent/validate'
 import { MAIN_CAMERA_ID, MAIN_CAMERA_TRACK_ID, newComposition, type CameraTrack, type CharacterTrack, type Composition, type PropTrack } from './model'
 import { sampleComposition } from './timeline'
 import {
-  addMotionClip, deleteKey, deleteProperty, ensureTrack, groupCenter, keyable, moveKey, newTrack, patchTrack, removeTrack, setKey, setSpeedCurve, trackFor, trackKind, tracksOf,
+  deleteKey, deleteProperty, ensureTrack, groupCenter, keyable, moveKey, newTrack, patchTrack, removeTrack, setKey, setSpeedCurve, trackFor, trackKind, tracksOf,
 } from './trackEdit'
 import { attachPath, detachPath } from './pathBind'
 
@@ -198,18 +198,6 @@ describe('tracks', () => {
     const walked = setKey(setKey(c, hero, ['position'], 3, 'Camera', { position: { x: 3, y: 0, z: 1 } }), hero, ['position'], 1, 'Camera', { position: { x: 1, y: 0, z: 1 } })
     const left = removeTrack(walked, trackFor(walked.animation, hero)!)
     expect(left.characters[0].position).toEqual({ x: 1, y: 0, z: 1 })
-  })
-
-  it('places motion clips up to the next clip and replaces the ones they cover', () => {
-    const c = scene()
-    const { hero, box } = ids(c)
-    const clips = (x: Composition) => character(x, hero).motionClips.map((m) => [m.motion, m.start, m.end])
-    const one = addMotionClip(c, hero, 'walk', 4, 'Camera')
-    expect(clips(one)).toEqual([['walk', 4, c.animation.duration]])
-    const two = addMotionClip(one, hero, 'run', 1, 'Camera')
-    expect(clips(two)).toEqual([['run', 1, 4], ['walk', 4, c.animation.duration]])
-    expect(clips(addMotionClip(two, hero, 'wave', 1, 'Camera'))).toEqual([['wave', 1, 4], ['walk', 4, c.animation.duration]])
-    expect(addMotionClip(c, box, 'walk', 0, 'Camera')).toBe(c)
   })
 })
 

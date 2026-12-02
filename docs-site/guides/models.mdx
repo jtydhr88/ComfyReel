@@ -25,7 +25,7 @@ Every action on the canvas runs one of the API workflows in `workflows/` (or a s
 | Voice-over, voice cloning, voice design | Kokoro, IndexTTS 2 or CosyVoice 3, VoxCPM2 | Voiceover, Voice clone |
 | Vocal / background separation, denoise, voice effects, audio speed, timeline export | nodes that ship with ComfyReel (+ Hybrid Demucs and MossFormer2 weights) | — |
 | Text, scripts, prompt help, ComfyReel Agent | an agent on this machine (Claude Code, Codex, Qwen Code, DeepSeek Harness, Hermes, CodeBuddy, OpenCode, Antigravity or a local LLM) | — |
-| 3D Director body and motion capture, panorama to 3D | SAM 3D Body, MoGe-2 | — |
+| 3D Director body from an image, panorama to 3D | SAM 3D Body, MoGe-2 | — |
 
 The sections below list every file.
 
@@ -106,7 +106,7 @@ A node pack you already have keeps working with ComfyReel as it is. When you ins
 
 | Feature | Files | Folder |
 |---|---|---|
-| Body from an image, motion capture from video or webcam | `sam_3d_body_dinov3_bf16.safetensors` (`detection`), `rt_detr_v4-x-hgnet_fp32.safetensors` (`diffusion_models`) | |
+| Body from an image | `sam_3d_body_dinov3_bf16.safetensors` (`detection`), `rt_detr_v4-x-hgnet_fp32.safetensors` (`diffusion_models`) | |
 | Panorama to 3D mesh | `moge_2_vitl_normal_fp16.safetensors` | `geometry_estimation` |
 
 ## Text, scripts and voice input

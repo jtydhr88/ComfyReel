@@ -1,6 +1,6 @@
 import {
   MAIN_CAMERA_TRACK_ID, mainCamera, newId,
-  type CameraTrack, type CharacterTrack, type Composition, type EntityKind, type MotionClip, type PropTrack,
+  type CameraTrack, type CharacterTrack, type Composition, type EntityKind, type PropTrack,
   type SpeedCurve, type SceneTimeline, type TrackBase, type TrackProperty, type Vec3,
 } from './model'
 import { positionTimes, retime } from './pathKeys'
@@ -186,16 +186,6 @@ export function patchTrack(c: Composition, ref: TrackRef, patch: Partial<TrackBa
 export function setSpeedCurve(c: Composition, ref: TrackRef, prop: TrackProperty, span: [number, number], curve: SpeedCurve): Composition {
   const rest = (ref.track.speedCurveSegments ?? []).filter((s) => !(s.propertyKey === prop && sameTime(s.start, span[0]) && sameTime(s.end, span[1])))
   return patchTrack(c, ref, { speedCurve: undefined, speedCurveSegments: [...rest, { propertyKey: prop, start: span[0], end: span[1], curve }] })
-}
-
-export function addMotionClip(c: Composition, targetId: string, motion: MotionClip['motion'], start: number, cameraName: string): Composition {
-  const made = ensureTrack(c, targetId, cameraName)
-  if (!made || made[1].kind !== 'character') return c
-  const [base, ref] = made
-  const tr = ref.track as CharacterTrack
-  const end = Math.min(c.animation.duration, ...tr.motionClips.filter((m) => !m.layer && m.start > start).map((m) => m.start))
-  const clips = [...tr.motionClips.filter((m) => m.layer || m.end <= start || m.start >= end), { id: newId(), motion, start, end }].sort((a, b) => a.start - b.start)
-  return replaceTrack(base, 'character', { ...tr, motionClips: clips })
 }
 
 export function keyTimes(ref: TrackRef, prop: TrackProperty): number[] {

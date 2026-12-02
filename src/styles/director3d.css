@@ -313,28 +313,12 @@
 .d3m-ai textarea { resize: vertical; padding: var(--space-md); border: 1px solid var(--white-08); border-radius: var(--radius-md); background: var(--gray-16); color: var(--fg); font: 13px/1.5 inherit; }
 .d3m-ai .d3-primary { display: flex; align-items: center; justify-content: center; gap: var(--space-sm); height: 32px; }
 
-.d3m-clip { min-width: 220px; }
-.d3m-clip-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xl); padding: 4px 10px; color: var(--fg); font-size: 13px; }
-.d3m-clip-row input { width: 72px; }
-.d3t-clip.is-reversed { background-image: repeating-linear-gradient(-45deg, transparent 0 6px, var(--white-08) 6px 12px); }
-
 .d3m-bones .d3t-chips { flex-wrap: wrap; }
 .d3m-bone-list { display: flex; flex-direction: column; max-height: 200px; margin: 8px 0; overflow-y: auto; border-radius: var(--radius-md); background: var(--gray-16); }
 .d3m-bone-list button { height: 28px; flex-shrink: 0; padding: 0 10px; color: var(--subtle); font-size: 12px; text-align: left; }
 .d3m-bone-list button:hover { color: var(--fg); background: var(--gray-22); }
 .d3m-bone-list button.is-on { color: var(--fg); background: var(--gray-2a); }
 .d3m-bone-list button.is-edited::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
-
-.d3m-mocap { width: min(560px, calc(100vw - 64px)); }
-.d3m-mocap-body { display: flex; flex-direction: column; gap: var(--space-lg); padding: var(--space-2xl); }
-.d3m-mocap-stage { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius-lg); background: var(--gray-11); }
-.d3m-mocap-stage video { width: 100%; height: 100%; object-fit: contain; }
-.d3m-mocap-stage span { position: absolute; color: var(--subtle); font-size: 13px; }
-.d3m-mocap-pick { align-self: flex-start; height: 30px; padding: 0 12px; border-radius: var(--radius-md); background: var(--gray-2a); color: var(--fg); font-size: 13px; }
-.d3m-mocap-status { display: flex; align-items: center; gap: var(--space-md); color: var(--fg); font-size: 13px; }
-.d3m-mocap-status.is-error { color: var(--danger); }
-.d3m-mocap-actions { display: flex; justify-content: flex-end; }
-.d3m-mocap-actions .d3-primary { height: 32px; padding: 0 16px; }
 
 .d3m-tabs { display: flex; gap: var(--space-md); margin-bottom: 12px; }
 .d3m-tabs button { height: 28px; padding: 0 12px; border-radius: var(--radius-md); color: var(--subtle); font-size: 13px; }
@@ -345,13 +329,6 @@
 .d3m-templates button:hover { background: var(--gray-26); }
 .d3m-templates b { color: var(--fg); font-size: 13px; font-weight: 500; }
 .d3m-templates span { color: var(--subtle); font-size: 12px; }
-
-.d3m-clip-body { display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0; border: 0; }
-.d3m-clip-body:disabled { opacity: 0.45; }
-.d3m-clip-row select { max-width: 120px; }
-.d3t-clip { line-height: 14px; display: flex; align-items: center; }
-.d3t-clip.is-loop::after { content: '↻'; margin-left: 4px; opacity: 0.6; }
-.d3t-clip.is-locked { background-color: rgba(160, 160, 160, 0.6); }
 
 .d3c { display: flex; flex-direction: column; gap: var(--space-lg); padding: 0 16px 16px; min-height: 0; flex: 1; }
 .d3c-chips { display: flex; flex-wrap: wrap; gap: var(--space-sm); }

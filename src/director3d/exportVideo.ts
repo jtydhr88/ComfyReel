@@ -46,7 +46,6 @@ export async function recordAnimation(
 ): Promise<Recording> {
   const playback = Playback.of(engine)
   engine.applyComposition(c)
-  await playback.motions.load(c)
   await engine.whenLoaded()
   const duration = Math.min(length, c.animation.duration, MAX_DURATION)
   const cameraId = mainCamera(c)!.id

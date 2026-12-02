@@ -30,9 +30,9 @@ Add a **Director** node and click **Open director**. The left rail switches betw
 
 ## Characters and poses
 
-- **Add character** lists **Upload** (your own character model: GLB, glTF, OBJ, FBX, STL or DAE), the body types **Male**, **Female**, **Muscular**, **Slim**, **Teen**, **Child**, **Broad** and **Chibi**, **Crowd (3x3)**, **Motion capture**, and the **Shapes**, **Props** and **Lights** libraries.
+- **Add character** lists **Upload** (your own character model: GLB, glTF, OBJ, FBX, STL or DAE), the body types **Male**, **Female**, **Muscular**, **Slim**, **Teen**, **Child**, **Broad** and **Chibi**, **Crowd (3x3)**, and the **Shapes**, **Props** and **Lights** libraries.
 - Rigged figures come with joint controls, pose presets and a full bone list with per-bone rotation and translation.
-- Body from an image, and motion capture from a video or the webcam (SAM 3D Body). Takes play as clips on the timeline.
+- Body from an image (SAM 3D Body).
 - Crowds for background extras.
 
 ## Cameras and shots
@@ -53,7 +53,7 @@ Select a camera to see its **Properties** (preview, position, follow target, rot
   <img src="/images/director-timeline.webp" alt="The animation timeline with tracks for a character and a camera" />
 </Frame>
 
-**Animation timeline** opens keyframe tracks per character and for the main camera, the one camera that animates: auto key, drawn motion paths, speed curves, action clips (split, reverse, play rate, source in and out), clip layers, loops and locks. **Export video to canvas** records the main camera as a video node with the duration and frame rate from export settings. The arrow at the right end minimizes the timeline to its control bar.
+**Animation timeline** opens keyframe tracks per character and for the main camera, the one camera that animates: auto key, drawn motion paths and speed curves. Characters walk while they move along their track. When ComfyReel Agent animates a figure with a walk, the walk shows as a purple bar on the character's track. **Export video to canvas** records the main camera as a video node with the duration and frame rate from export settings. The arrow at the right end minimizes the timeline to its control bar.
 
 **Motion reference** turns the whole move into a video you can generate from:
 

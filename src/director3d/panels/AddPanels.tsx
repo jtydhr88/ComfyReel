@@ -14,7 +14,6 @@ import { IconEmpty, IconImage, IconLight, IconPersonSmall, IconProp } from '../i
 import { BODIES, CAMERA_PRESETS, GEOMETRY_ASSETS, LIBRARY_ASSETS, MODEL_FORMATS } from '../presets'
 import { useDirector } from '../store'
 import { NumberBox } from './fields'
-import { MocapDialog } from './MocapDialog'
 
 const ACCEPT = MODEL_FORMATS.map((f) => `.${f}`).join(',')
 const SPLAT_ACCEPT = SPLAT_FORMATS.map((f) => `.${f}`).join(',')
@@ -139,16 +138,6 @@ function Fold({ id, open, onToggle, icon, label, children }: { id: string; open:
   )
 }
 
-function Mocap() {
-  const [open, setOpen] = useState(false)
-  return (
-    <>
-      <button className="d3-list-item" onClick={() => setOpen(true)}><IconPersonSmall size={16} /><span>{t('d3m.mocap.title')}</span></button>
-      {open && <MocapDialog onClose={() => setOpen(false)} />}
-    </>
-  )
-}
-
 export function AddCharacterPanel() {
   const [open, setOpen] = useState<string | null>(null)
   const fold = { open, onToggle: (id: string) => setOpen(open === id ? null : id) }
@@ -158,7 +147,6 @@ export function AddCharacterPanel() {
       <button className="d3-list-item" onClick={() => void uploadModel(true)}><IconUpload size={16} /><span>{t('d3.localUpload')}</span></button>
       {BODIES.map((b) => <button key={b.id} className="d3-list-item" onClick={() => addCharacterHere(b.id)}><IconPersonSmall size={16} /><span>{t(`d3.body.${b.id}`)}</span></button>)}
       <Crowd />
-      <Mocap />
       <Fold id="geometry" {...fold} icon={<IconCube size={16} />} label={t('d3.geometry')}>
         {item('upload', <IconUpload size={14} />, t('d3.uploadFile'), () => void uploadModel(false))}
         {GEOMETRY_ASSETS.map((id) => item(id, <IconCube size={14} />, t(`d3.prop.${id}`), () => addPropHere(id)))}

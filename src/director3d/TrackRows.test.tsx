@@ -8,7 +8,7 @@ import { validate } from './agent/validate'
 import { newComposition, type CharacterTrack } from './model'
 import { useDirector } from './store'
 import { useTimeline } from './timelineState'
-import { setKey, trackFor } from './trackEdit'
+import { replaceTrack, setKey, trackFor } from './trackEdit'
 import { TrackRows } from './TrackRows'
 
 async function render() {
@@ -100,6 +100,18 @@ describe('TrackRows', () => {
     const mask = host.querySelector('.d3t-menu-mask')!
     await act(async () => { mask.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
     expect([host.querySelector('.d3t-menu'), reached]).toEqual([null, false])
+    act(() => root.unmount())
+  })
+
+  it('draws each motion clip as a bar across its span on the character row, with nothing to grab', async () => {
+    const { host, root, id, draw } = await render()
+    const c = useDirector.getState().composition!
+    const tr = trackFor(c.animation, id)!.track as CharacterTrack
+    useDirector.getState().commit(replaceTrack(c, 'character', { ...tr, motionClips: [{ id: 'w', motion: 'walk', start: 0.5, end: 1.75 }, { id: 'z', motion: 'wave', start: 2, end: 2.002 }] }))
+    await act(async () => draw())
+    const spans = [...host.querySelectorAll<HTMLElement>('.d3t-track .d3t-span')]
+    expect(spans.map((s) => [s.style.left, s.style.width])).toEqual([['50px', '125px']])
+    expect(host.querySelectorAll('.d3t-prop .d3t-span')).toHaveLength(0)
     act(() => root.unmount())
   })
 })

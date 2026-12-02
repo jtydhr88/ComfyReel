@@ -4,7 +4,7 @@ import { GAIT_PERIOD, gaitAngles, motionAngles } from './gait'
 import { DEFAULT_JOINT_ANGLES, newComposition, type CharacterTrack, type Composition, type JointAngles, type Vec3 } from './model'
 import { addCharacter, groupEntities } from './ops'
 import { sampleComposition } from './timeline'
-import { addMotionClip } from './trackEdit'
+import { clipped } from '../__tests__/clips'
 
 const flat = (a: JointAngles) => Object.values(a).flatMap((j) => Object.values(j as Record<string, number>))
 const gap = (a: JointAngles, b: JointAngles) => Math.max(...flat(a).map((v, i) => Math.abs(v - flat(b)[i])))
@@ -79,7 +79,7 @@ describe('walk and run clips', () => {
   it('play the gait from an upright first frame at the clip start, the run 1.55 times as fast and as far as the walk swings', () => {
     const base = walker([])
     const id = base.characters[0].id
-    const c = addMotionClip(addMotionClip(base, id, 'run', 3, 'Camera'), id, 'walk', 1, 'Camera')
+    const c = clipped(clipped(base, id, 'run', 3), id, 'walk', 1)
     expect(at(c, 0.5)).toEqual(base.characters[0].jointAngles)
     expect(gap(at(c, 1), gaitAngles(0))).toBe(0)
     expect(at(c, 1 + GAIT_PERIOD / 4).r_leg.raise).toBeCloseTo(24)
@@ -90,9 +90,17 @@ describe('walk and run clips', () => {
     expect(Math.max(...legs.map(Math.abs))).toBeLessThanOrEqual(28)
   })
 
+  it('plays the first clip that holds the time when two overlap', () => {
+    const base = walker([])
+    const tr = base.animation.characterTracks[0]
+    const motionClips = [{ id: 'a', motion: 'wave' as const, start: 0, end: 3 }, { id: 'b', motion: 'walk' as const, start: 1, end: 2 }]
+    const c = { ...base, animation: { ...base.animation, characterTracks: [{ ...tr, motionClips }] } }
+    expect(at(c, 1.5).r_arm.raise).toBeGreaterThan(100)
+  })
+
   it('speed the stride up with the clip rate', () => {
     const base = walker([])
-    const c = addMotionClip(base, base.characters[0].id, 'walk', 0, 'Camera')
+    const c = clipped(base, base.characters[0].id, 'walk', 0)
     const tr = c.animation.characterTracks[0]
     const fast = { ...c, animation: { ...c.animation, characterTracks: [{ ...tr, motionClips: tr.motionClips.map((m) => ({ ...m, speed: 2 })) }] } }
     expect(gap(at(fast, 0.3), gaitAngles(0.6))).toBe(0)

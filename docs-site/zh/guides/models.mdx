@@ -25,7 +25,7 @@ description: "ComfyReel 每个功能需要哪些模型和自定义节点包，�
 | 配音、声音克隆、音色设计 | Kokoro、IndexTTS 2 或 CosyVoice 3、VoxCPM2 | 配音、声音克隆 |
 | 人声 / 背景分离、降噪、声音效果、变速、时间轴导出 | ComfyReel 自带节点（另需 Hybrid Demucs 和 MossFormer2 权重） | — |
 | 文本、剧本、提示词辅助、ComfyReel Agent | 本机上的 Agent（Claude Code、Codex、Qwen Code、DeepSeek Harness、Hermes、CodeBuddy、OpenCode、Antigravity 或本地大模型） | — |
-| 3D 导演台的图片生成人体、动作捕捉、全景转 3D | SAM 3D Body、MoGe-2 | — |
+| 3D 导演台的图片生成人体、全景转 3D | SAM 3D Body、MoGe-2 | — |
 
 下面各节列出全部文件。
 
@@ -106,7 +106,7 @@ description: "ComfyReel 每个功能需要哪些模型和自定义节点包，�
 
 | 功能 | 文件 | 文件夹 |
 |---|---|---|
-| 从图片生成身体姿势、从视频或摄像头动作捕捉 | `sam_3d_body_dinov3_bf16.safetensors`（`detection`）、`rt_detr_v4-x-hgnet_fp32.safetensors`（`diffusion_models`） | |
+| 从图片生成身体姿势 | `sam_3d_body_dinov3_bf16.safetensors`（`detection`）、`rt_detr_v4-x-hgnet_fp32.safetensors`（`diffusion_models`） | |
 | 全景转3D 网格 | `moge_2_vitl_normal_fp16.safetensors` | `geometry_estimation` |
 
 ## 文本、剧本与语音输入

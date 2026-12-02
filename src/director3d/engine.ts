@@ -261,10 +261,6 @@ export class DirectorEngine {
     if (this.composition) this.applyComposition(this.composition)
   }
 
-  objectOf(id: string): THREE.Object3D | null {
-    return this.sync.characters.get(id)?.rig?.model ?? null
-  }
-
   async whenLoaded(): Promise<void> {
     await Promise.all(this.sync.loading)
   }

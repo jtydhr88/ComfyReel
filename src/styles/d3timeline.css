@@ -254,26 +254,15 @@
 
 .d3t-track.is-selected .d3t-bar { background: #0aa3c9; }
 
-.d3t-clip {
+.d3t-span {
   position: absolute;
-  top: 9px;
-  bottom: 9px;
-  overflow: hidden;
-  padding: 0 6px;
-  border-radius: var(--radius-xs);
-  background: rgba(255, 159, 10, 0.75);
-  color: #1a1a1a;
-  font-size: 11px;
-  line-height: 20px;
-  white-space: nowrap;
-  cursor: grab;
+  top: 50%;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: 999px;
+  background: rgba(139, 92, 246, 0.82);
+  pointer-events: none;
 }
-
-.d3t-clip-edge { position: absolute; top: 0; bottom: 0; width: 6px; cursor: ew-resize; }
-.d3t-clip-edge.is-start { left: 0; }
-.d3t-clip-edge.is-end { right: 0; }
-.d3t-clip.is-locked { cursor: pointer; }
-.d3t-clip.is-locked .d3t-clip-edge { display: none; }
 
 .d3t-key {
   position: absolute;

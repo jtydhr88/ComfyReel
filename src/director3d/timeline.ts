@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 
 import {
-  type Camera, type CameraKey, type CameraTrack, type Character, type CharacterTrack, type Composition, type JointAngles, type MotionClip, type MotionPath,
+  type Camera, type CameraKey, type CameraTrack, type CharacterTrack, type Composition, type JointAngles, type MotionPath,
   type PropTrack, type SpeedCurve, type SceneTimeline, type TrackBase, type TrackProperty, type TransformKey, type Vec3,
 } from './model'
 import { followPlace } from './cameraPose'
@@ -18,18 +18,6 @@ export const SPEED_PRESETS: Record<Exclude<SpeedCurve['preset'], 'custom'>, [num
 
 const KEY_EPSILON = 0.05
 const WALK_SPEED = 0.05
-
-export type SampledCharacter = Character & {
-  motion?: {
-    source: string
-    time: number
-    sourceIn?: number
-    sourceOut?: number
-    reverse?: boolean
-    loop?: boolean
-    completion?: MotionClip['completion']
-  }
-}
 
 const clamp01 = (v: number) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0)
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k
@@ -270,17 +258,14 @@ export function sampleComposition(c: Composition, time: number): Composition {
   for (const gt of tl.groupTracks) for (const m of c.characterGroups.find((g) => g.id === gt.targetId)?.members ?? []) grouped.add(memberKey(m.kind, m.id))
   const positions = new Map<string, Vec3>()
   const rotations = new Map<string, Vec3>()
-  const characters: SampledCharacter[] = c.characters.map((ch) => {
+  const characters = c.characters.map((ch) => {
     const track = tl.characterTracks.find((tr) => tr.targetId === ch.id)
     if (!track) return ch
     const path = grouped.has(memberKey('character', ch.id)) ? undefined : trackPath(track, tl.motionPaths)
     const pose = sampleTransform(track, t, ch, path)
-    const clip = track.motionClips.filter((m) => t >= m.start && t <= m.end).sort((a, b) => (b.layer ?? 0) - (a.layer ?? 0))[0]
+    const clip = track.motionClips.find((m) => t >= m.start && t <= m.end)
     if (!clip) return { ...ch, ...pose, jointAngles: track.autoWalk && speedAt(track, t, ch, path, tl.duration) > WALK_SPEED ? gaitAngles(t) : samplePose(track, t, ch.jointAngles) }
-    const time = (remap(t, clip.start, clip.end, track.speedCurve) - clip.start) * (clip.speed ?? 1) + (clip.offset ?? 0)
-    if (clip.motion !== 'mocap') return { ...ch, ...pose, jointAngles: motionAngles(clip.motion, time) }
-    const { source = '', sourceIn, sourceOut, reverse, loop, completion } = clip
-    return { ...ch, ...pose, motion: { source, time, sourceIn, sourceOut, reverse, loop, completion } }
+    return { ...ch, ...pose, jointAngles: motionAngles(clip.motion, (remap(t, clip.start, clip.end, track.speedCurve) - clip.start) * (clip.speed ?? 1)) }
   })
   const props = c.props.map((p) => {
     const track = tl.propTracks.find((tr) => tr.targetId === p.id)

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { glb } from '../../tools/fake-comfy/glb.mjs'
 import { T } from '../lib/env.mjs'
 import { nodeOf, nodesOf, waitJob } from '../lib/fake.mjs'
-import { composition, director, expect, focusEditor, inputFile, listItem, menuItem, openNav, rules, saved, summary, test, treeRow } from '../lib/d3.mjs'
+import { director, expect, focusEditor, inputFile, listItem, menuItem, openNav, rules, saved, summary, test, treeRow } from '../lib/d3.mjs'
 
 const png = (reel, name = reel.tag) => ({ name: `${name}.png`, mimeType: 'image/png', buffer: readFileSync(inputFile('image.png')) })
 const dialog = (page) => page.getByRole('dialog', { name: T('d3i.title') })
@@ -159,28 +159,6 @@ test('upload a model as a character and a Gaussian splat as the space', async ({
   await saved(reel, id, (c) => [c.environment.space.format, c.environment.space.shDegree], ['splat', 2])
   await section.locator('.cr-d3i-small', { hasText: T('d3m.splat.remove') }).click()
   await expect.poll(async () => (await summary(reel, id)).environment.has_gaussian_space).toBe(false)
-})
-
-test('motion capture from a video file sends the mocap workflow and adds a performer', async ({ reel, page }) => {
-  const { id } = await director(reel)
-  await openNav(page, 'character')
-  await listItem(page, T('d3m.mocap.title')).click()
-  const box = page.getByRole('dialog', { name: T('d3m.mocap.title') })
-  await expect(box.locator('.d3-primary')).toBeDisabled()
-  const chooser = page.waitForEvent('filechooser')
-  await box.locator('.d3m-mocap-pick').click()
-  await (await chooser).setFiles({ name: `${reel.tag}.mp4`, mimeType: 'video/mp4', buffer: readFileSync(inputFile('silent.mp4')) })
-  await expect.poll(() => box.locator('video').evaluate((v) => v.videoWidth)).toBeGreaterThan(0)
-  await box.locator('.d3-primary').click()
-  const job = await waitJob('mocap_', { timeout: 90000 })
-  expect(job.classes).toEqual(expect.arrayContaining(['LoadVideo', 'GetVideoComponents', 'RTDETR_detect', 'SAM3DBody_Smooth', 'BuildPoseFile', 'SaveGLB']))
-  expect(nodeOf(job, 'BuildPoseFile').inputs.fps).toBe(12)
-  expect(nodeOf(job, 'RTDETR_detect').inputs.max_detections).toBe(1)
-  await expect(box).toHaveCount(0, { timeout: 60000 })
-  await expect(page.locator('.d3t-dock .d3t-clip')).toHaveText(T('d3t.motion.mocap'))
-  const c = await composition(reel, id) ?? {}
-  await saved(reel, id, (x) => x.characters.map((ch) => [ch.label, ch.samSkinnedMesh?.rig]), [[T('d3m.mocap.performer', 1), 'mhr']])
-  expect(c).toBeTruthy()
 })
 
 test('director chat box sends the request to the agent, which stages a scene with director_apply', async ({ reel, page }) => {

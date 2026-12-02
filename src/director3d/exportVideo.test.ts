@@ -9,7 +9,7 @@ import { newComposition } from './model'
 const failure = { message: 'mp4_encode_failed' }
 vi.mock('../three/record', () => ({ frameCount: () => 1, recordCanvas: () => Promise.reject(new Error(failure.message)) }))
 vi.mock('../platform/comfy/api', () => ({ uploadFile: () => Promise.reject(new Error('offline')) }))
-vi.mock('./playback', () => ({ Playback: { of: () => ({ motions: { load: async () => {} }, seek: () => {} }) } }))
+vi.mock('./playback', () => ({ Playback: { of: () => ({ seek: () => {} }) } }))
 
 const engine = { applyComposition: () => {}, whenLoaded: async () => {}, shots: { prepare: async () => {} } } as unknown as DirectorEngine
 const size = { width: 1280, height: 720 }

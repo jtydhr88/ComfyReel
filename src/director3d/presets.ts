@@ -72,8 +72,6 @@ export const POSES: Record<PoseId, JointAngles> = {
 
 export const POSE_IDS = Object.keys(POSES) as PoseId[]
 
-export const WAVE_PERIOD = 2 / 3
-
 export function waveAngles(time: number): JointAngles {
   const n = Math.sin(time * Math.PI * 3)
   const d = DEFAULT_JOINT_ANGLES

@@ -67,7 +67,6 @@ export async function motionReference(engine: DirectorEngine, nodeId: string, c:
   const seconds = motionSeconds(c.animation.duration)
   const cameraId = mainCamera(c)!.id
   const playback = Playback.of(engine)
-  await playback.motions.load(c)
   await engine.whenLoaded()
   playback.seek(0)
   const { width, height } = shotSize(aspect)

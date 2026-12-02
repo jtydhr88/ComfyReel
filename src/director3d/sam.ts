@@ -30,14 +30,14 @@ export async function detectPeople(image: string): Promise<Box[]> {
   return found.filter((b) => b?.width > 0 && b?.height > 0).slice(0, MAX_PEOPLE).sort((a, b) => a.x - b.x)
 }
 
-export function patchGlb(buf: ArrayBuffer, keepAnimation = false): { glb: Blob; info: Omit<SamSkinnedMesh, 'format' | 'url'> } {
+export function patchGlb(buf: ArrayBuffer): { glb: Blob; info: Omit<SamSkinnedMesh, 'format' | 'url'> } {
   const view = new DataView(buf)
   const jsonLen = view.getUint32(12, true)
   const g = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jsonLen)))
   const skin = g.skins?.[0]
   if (!skin) throw new Error('SAM 3D Body returned a mesh without a skeleton')
   const jointNames: string[] = skin.joints.map((node: number, i: number) => (g.nodes[node].name = MHR_NAMES[i] ?? `mhr_${String(i).padStart(3, '0')}`))
-  if (!keepAnimation) delete g.animations
+  delete g.animations
   const prim = g.meshes[0].primitives[0]
   const pos = g.accessors[prim.attributes.POSITION]
   const json = new TextEncoder().encode(JSON.stringify(g))

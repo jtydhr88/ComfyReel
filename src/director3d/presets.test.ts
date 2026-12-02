@@ -2,11 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { compile } from './agent/compile'
 import { validate } from './agent/validate'
-import { motionLength } from './motion'
 import { newComposition } from './model'
-import { POSES, WAVE_PERIOD, waveAngles } from './presets'
+import { POSES, waveAngles } from './presets'
 import { sampleComposition } from './timeline'
-import { addMotionClip } from './trackEdit'
+import { clipped } from '../__tests__/clips'
 
 describe('pose presets', () => {
   it('sits with the arms resting forward and the elbows bent at a right angle', () => {
@@ -31,14 +30,13 @@ describe('wave motion', () => {
     expect(top.r_elbow.bend).toBeCloseTo(76)
     expect(top.torso.tilt).toBeCloseTo(1.8)
     expect(top.l_arm).toEqual({ raise: -8, straddle: 7, turn: 0 })
-    expect(waveAngles(WAVE_PERIOD).r_arm.raise).toBeCloseTo(112)
+    expect(waveAngles(2 / 3).r_arm.raise).toBeCloseTo(112)
   })
 
-  it('poses a character from the clip start to the end of the timeline', async () => {
+  it('poses a character from the clip start to the end of the timeline', () => {
     const base = compile(validate({ commands: [{ op: 'add_character', ref: 'hero', at: { x: 0, z: 0.5 } }] }), newComposition('Main'), {}).composition
-    const c = addMotionClip(base, base.characters[0].id, 'wave', 2, 'Camera')
+    const c = clipped(base, base.characters[0].id, 'wave', 2)
     expect(sampleComposition(c, 1).characters[0].jointAngles.r_arm.raise).not.toBeGreaterThan(90)
     for (const t of [2, 3.1, c.animation.duration]) expect(sampleComposition(c, t).characters[0].jointAngles.r_arm.raise).toBeGreaterThanOrEqual(102)
-    expect(await motionLength({ id: 'm', motion: 'wave', start: 0, end: 1 })).toBe(WAVE_PERIOD)
   })
 })

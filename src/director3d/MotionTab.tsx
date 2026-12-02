@@ -8,18 +8,16 @@ import { AiCameraMove } from './AiCameraMove'
 import { applyCameraMove, CAMERA_MOVES, type CameraMove } from './cameraMoves'
 import { DrawMenu } from './DrawMenu'
 import { trailKeys } from './keyTrail'
-import { mainCamera, MAX_DURATION, type CharacterTrack, type LibraryMotion } from './model'
-import { Field, SliderRow, Toggle } from './panels/fields'
+import { mainCamera, MAX_DURATION } from './model'
+import { Field, SliderRow } from './panels/fields'
 import { PathPanel, TrailPoint } from './PathPanel'
 import { pickPath, pickPathOf } from './picked'
 import { scene, useDirector } from './store'
 import { sameTime } from './timeline'
 import { IconMove } from './timelineIcons'
 import { useTimeline } from './timelineState'
-import { addMotionClip, patchTrack, trackFor } from './trackEdit'
+import { trackFor } from './trackEdit'
 import { PhoneCamera } from './vcam/PhoneCamera'
-
-const MOTIONS: LibraryMotion[] = ['walk', 'run', 'wave']
 
 export const useMotionTab = () => useDirector((s) => s.selected.length === 1)
 
@@ -38,7 +36,6 @@ export function MotionTab({ targetId }: { targetId: string }) {
   const time = useTimeline((s) => s.time)
   const mainName = t('d3t.mainCamera')
   const isCamera = c.cameras.some((e) => e.id === targetId)
-  const isCharacter = c.characters.some((e) => e.id === targetId)
   const ref = trackFor(c.animation, targetId)
   const path = ref?.track.motionPathId ? c.animation.motionPaths.find((p) => p.id === ref.track.motionPathId) : undefined
   const duration = c.animation.duration
@@ -97,26 +94,6 @@ export function MotionTab({ targetId }: { targetId: string }) {
           onChange={(v, transient) => commit({ ...c, animation: { ...c.animation, duration: Math.round(v * 10) / 10 } }, transient)}
         />
       </Field>
-      {isCharacter && (
-        <Field label={t('d3t.motions')}>
-          <div className="d3t-chips">
-            {MOTIONS.map((m) => (
-              <button key={m} onClick={() => { commit(addMotionClip(c, targetId, m, Math.min(time, duration - 0.1), mainName)); useTimeline.getState().set({ open: true }) }}>
-                {t(`d3t.motion.${m}`)}
-              </button>
-            ))}
-            {ref && (ref.track as CharacterTrack).motionClips.length > 0 && <button onClick={() => commit(patchTrack(c, ref, { motionClips: [] }))}>{t('d3t.clearMotions')}</button>}
-          </div>
-        </Field>
-      )}
-      {isCharacter && ref && (
-        <Field
-          label={t('d3t.autoWalk')}
-          extra={<Toggle on={(ref.track as CharacterTrack).autoWalk} onChange={(on) => commit(patchTrack(c, ref, { autoWalk: on }))} label={t('d3t.autoWalk')} />}
-        >
-          {null}
-        </Field>
-      )}
       {path && ref ? <PathPanel key={path.id} c={c} path={path} track={ref} camera={isCamera} /> : <DrawMenu targetId={targetId} composition={c} commit={commit} />}
       {ref && trailPoint >= 0 && !following && <TrailPoint c={c} track={ref} index={trailPoint} />}
     </div>

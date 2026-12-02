@@ -1,6 +1,6 @@
 import { stroke } from '../lib/draw.mjs'
 import { T } from '../lib/env.mjs'
-import { director, expect, field, listItem, menuItem, openNav, saved, setAxis, setBox, summary, test, treeRow } from '../lib/d3.mjs'
+import { director, expect, field, listItem, openNav, saved, setAxis, setBox, summary, test, treeRow } from '../lib/d3.mjs'
 
 const dock = (page) => page.locator('.d3t-dock')
 
@@ -70,47 +70,6 @@ test('timeline: tracks, keyframes, auto-key, duration, playback and curves', asy
   await saved(reel, id, (c) => chars(c)[0].transformKeyframes.filter((k) => k.position).length, 0)
   await page.locator('.d3t-add').click()
   expect((await summary(reel, id)).timeline.character_track_count).toBe(0)
-})
-
-test('motion clips: add from the motion tab, then split, duplicate, loop, rate, lock and delete', async ({ reel, page }) => {
-  const id = await withCharacter(reel, page)
-  await page.locator('.d3-tabs button', { hasText: T('d3t.tabMotion') }).click()
-  await page.locator('.d3t-chips button', { hasText: T('d3t.motion.walk') }).click()
-  await page.getByRole('switch', { name: T('d3t.autoWalk') }).click()
-  await saved(reel, id, (c) => [chars(c)[0].motionClips.map((m) => m.motion), chars(c)[0].autoWalk], [['walk'], true])
-  await openTimeline(page)
-  const clip = page.locator('.d3t-clip')
-  await expect(clip).toHaveText(T('d3t.motion.walk'))
-  await setBox(timeBox(page, 0), 1)
-  await clip.click()
-  const menu = page.locator('.d3m-clip')
-  const row = (key) => menu.locator('.d3m-clip-row', { hasText: T(key) })
-  await menu.locator('button', { hasText: T('d3m.clip.split') }).click()
-  await expect(clip).toHaveCount(2)
-  await clip.first().click()
-  await setBox(row('d3m.clip.layer').locator('input'), 2)
-  await menu.locator('button', { hasText: T('d3m.clip.duplicate') }).click()
-  await expect(clip).toHaveCount(3)
-  await clip.first().click()
-  await row('d3m.clip.loop').getByRole('switch').click()
-  await row('d3m.clip.completion').locator('.d3-select').click()
-  await menuItem(page, T('d3m.clip.reset')).click()
-  await row('d3m.clip.reverse').getByRole('switch').click()
-  await setBox(row('d3m.clip.playRate').locator('input'), 2)
-  await setBox(row('d3m.clip.layer').locator('input'), 2)
-  await setBox(row('d3m.clip.sourceIn').locator('input'), 0.2)
-  await menu.locator('button', { hasText: T('d3m.clip.lock') }).click()
-  await expect(menu.locator('button.is-danger')).toBeDisabled()
-  await menu.locator('button', { hasText: T('d3m.clip.unlock') }).click()
-  await saved(reel, id, (c) => {
-    const m = chars(c)[0].motionClips[0]
-    return { loop: m.loop, completion: m.completion, reverse: m.reverse, speed: m.speed, layer: m.layer, sourceIn: m.sourceIn, locked: m.locked }
-  }, { loop: false, completion: 'reset', reverse: true, speed: 2, layer: 1, sourceIn: 0.2, locked: false })
-  await expect(clip.first()).toContainText('×2')
-  await menu.locator('button.is-danger').click()
-  await expect(clip).toHaveCount(2)
-  await page.locator('.d3t-chips button', { hasText: T('d3t.clearMotions') }).click()
-  await expect(clip).toHaveCount(0)
 })
 
 test('motion paths: ring, line, rectangle, pencil and pen, then edit the path', async ({ reel, page }) => {
@@ -185,7 +144,6 @@ test('camera moves, virtual camera QR and export settings', async ({ reel, page 
 test('export the animation as a video node on the canvas', async ({ reel, page }) => {
   const id = await withCharacter(reel, page)
   await page.locator('.d3-tabs button', { hasText: T('d3t.tabMotion') }).click()
-  await page.locator('.d3t-chips button', { hasText: T('d3t.motion.wave') }).click()
   await openTimeline(page)
   await setBox(timeBox(page, 1), 1)
   await page.getByRole('button', { name: T('d3m.export.settings') }).click()
@@ -199,16 +157,4 @@ test('export the animation as a video node on the canvas', async ({ reel, page }
   expect(video.name).toBe(T('d3t.exportNode', T('node.director3d') + ' 1'))
   const info = await reel.info(video.id)
   expect(info.outputs?.[0] ?? info.output).toMatch(/3d-director-animation-.*\.mp4/)
-})
-
-test('duplicating a clip that reaches the end of the timeline keeps the source clip', async ({ reel, page }) => {
-  await withCharacter(reel, page)
-  await page.locator('.d3-tabs button', { hasText: T('d3t.tabMotion') }).click()
-  await page.locator('.d3t-chips button', { hasText: T('d3t.motion.run') }).click()
-  await openTimeline(page)
-  await page.locator('.d3t-clip').click()
-  const width = await page.locator('.d3t-clip').evaluate((el) => el.getBoundingClientRect().width)
-  await page.locator('.d3m-clip button', { hasText: T('d3m.clip.duplicate') }).click()
-  await expect(page.locator('.d3t-clip')).toHaveCount(1)
-  expect(await page.locator('.d3t-clip').evaluate((el) => el.getBoundingClientRect().width)).toBeCloseTo(width, 0)
 })

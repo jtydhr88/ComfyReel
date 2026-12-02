@@ -180,19 +180,10 @@ export type LibraryMotion = 'walk' | 'run' | 'wave'
 
 export interface MotionClip {
   id: string
-  motion: LibraryMotion | 'mocap'
-  source?: string
+  motion: LibraryMotion
   start: number
   end: number
   speed?: number
-  reverse?: boolean
-  sourceIn?: number
-  sourceOut?: number
-  offset?: number
-  layer?: number
-  loop?: boolean
-  completion?: 'hold' | 'reset'
-  locked?: boolean
 }
 
 export interface CharacterTrack extends TrackBase {
