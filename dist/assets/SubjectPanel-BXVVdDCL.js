@@ -1,1 +1,0 @@
-export{n as SubjectPanel}from"./SubjectPanel-9RzoJ7c3.js";
