@@ -208,9 +208,28 @@ export function fitGroup(id: string) {
   }), edges)
 }
 
+/** After a resize: the frame grows back over any member it would cut off. */
+export function coverGroup(id: string) {
+  const { nodes, edges, setGraph } = useReel.getState()
+  const group = nodes.find((n) => n.id === id)
+  const boxes = nodes.filter((n) => n.parentId === id).map((n) => { const [w, h] = size(n); return { ...n.position, w, h } })
+  if (!group || !boxes.length) return
+  const [gw, gh] = [Number(group.width ?? group.style?.width ?? size(group)[0]), Number(group.height ?? group.style?.height ?? size(group)[1])]
+  const dx = Math.min(0, Math.min(...boxes.map((b) => b.x)) - GROUP_PAD)
+  const dy = Math.min(0, Math.min(...boxes.map((b) => b.y)) - GROUP_TOP)
+  const width = Math.max(gw, Math.max(...boxes.map((b) => b.x + b.w)) + GROUP_PAD) - dx
+  const height = Math.max(gh, Math.max(...boxes.map((b) => b.y + b.h)) + GROUP_PAD) - dy
+  if (!dx && !dy && width === gw && height === gh) return
+  setGraph(nodes.map((n): ReelNode => {
+    if (n.id === id) return { ...n, position: { x: n.position.x + dx, y: n.position.y + dy }, width, height, style: { ...n.style, width, height } }
+    return n.parentId === id ? { ...n, position: { x: n.position.x - dx, y: n.position.y - dy } } : n
+  }), edges)
+}
+
 export function groupSelection() {
   const { nodes } = useReel.getState()
-  const count = nodes.filter((n) => n.type === 'group').length + 1
+  const taken = nodes.filter((n) => n.type === 'group').map((n) => Number(n.data.name.startsWith(`${t('node.group')} `) ? n.data.name.slice(t('node.group').length + 1) : NaN))
+  const count = Math.max(0, ...taken.filter(Number.isInteger)) + 1
   const id = groupNodes(nodes.filter((n) => n.selected && !n.parentId && n.type !== 'group').map((n) => n.id), `${t('node.group')} ${count}`)
   if (!id) return
   const { nodes: next, edges, setGraph } = useReel.getState()

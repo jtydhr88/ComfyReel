@@ -68,7 +68,7 @@ type KindData = {
   audio: MediaData & { clips?: boolean }
   /** cast: the screenplay's characters, scenes and props (JSON) a storyboard keeps to, sent to the model with the prompt but not shown in it */
   script: { script?: Script; accepted?: string; cast?: string }
-  group: { board?: Board; shotNumbers?: boolean; preset?: string }
+  group: { board?: Board; shotNumbers?: boolean; preset?: string; color?: string }
   director3d: { composition?: Composition; cover?: string; coverRevision?: string; panorama?: DirectorPanorama }
   memo: { size?: [number, number]; bg?: string }
   style: Record<never, never>

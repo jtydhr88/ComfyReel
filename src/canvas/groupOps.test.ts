@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../timeline/sources', () => ({ probe: async (url: string) => ({ duration: url.includes('long') ? 6 : 4, width: 1280, height: 720 }) }))
 
 import { media, node } from '../__tests__/graph'
+import { coverGroup } from './commands'
 import { concatGroup, mergeGroups, moveInGroup, placeInGroup, settleDrag } from './groupOps'
 import { isEdit, useReel, type ReelNode } from './store'
 
@@ -96,5 +97,23 @@ describe('group operations', () => {
     expect(settleDrag([clip.id])).toBe('images')
     expect(settleDrag([one.id, two.id, three.id])).toBe('full')
     expect(kids('g1').map((n) => n.data.name)).toEqual(['one', 'two'])
+  })
+
+  it('grows a resized frame back over the members it would cut off', () => {
+    const member = { ...child('image', 'g1', 500, 200, 'a'), style: { width: 200, height: 100 } } as ReelNode
+    useReel.setState({ nodes: [{ ...group('g1', 100, 100), style: { width: 300, height: 200 }, width: 300, height: 200 }, member], edges: [] })
+    coverGroup('g1')
+    const frame = useReel.getState().nodes[0]
+    expect(Number(frame.width)).toBeGreaterThanOrEqual(700)
+    expect(Number(frame.height)).toBeGreaterThanOrEqual(300)
+    expect(frame.position).toEqual({ x: 100, y: 100 })
+  })
+
+  it('leaves a frame that already holds its members alone', () => {
+    const member = { ...child('image', 'g1', 100, 100, 'a'), style: { width: 200, height: 100 } } as ReelNode
+    const before = [{ ...group('g1', 100, 100), width: 800, height: 400 }, member]
+    useReel.setState({ nodes: before, edges: [] })
+    coverGroup('g1')
+    expect(useReel.getState().nodes).toBe(before)
   })
 })

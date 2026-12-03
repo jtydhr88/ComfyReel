@@ -1,8 +1,8 @@
 import { NodeResizer, type NodeProps } from '@xyflow/react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 
 import { capacity, fillSlot, gridOf, relayout, slotAt, type Board } from '../canvas/board'
-import { fitGroup } from '../canvas/commands'
+import { coverGroup, fitGroup } from '../canvas/commands'
 import { childrenOf } from '../canvas/derived'
 import { t } from '../platform/i18n'
 import { groupKind } from '../script/scriptBatch'
@@ -74,8 +74,8 @@ export function GroupNode(props: NodeProps<NodeOf<'group'>>) {
   const board = node.data.board
   useRefit(node.id, !board)
   return (
-    <div className={`cr-group${node.selected ? ' is-selected' : ''}${board ? ' is-board' : ''}`}>
-      <NodeResizer isVisible={!!node.selected && !board} minWidth={200} minHeight={120} lineClassName="cr-group-line" handleClassName="cr-group-handle" />
+    <div className={`cr-group${node.selected ? ' is-selected' : ''}${board ? ' is-board' : ''}${node.data.color ? ' is-tinted' : ''}`} style={node.data.color ? { '--group-color': node.data.color } as CSSProperties : undefined}>
+      <NodeResizer isVisible={!!node.selected && !board} minWidth={120} minHeight={80} lineClassName="cr-group-line" handleClassName="cr-group-handle" onResizeEnd={() => coverGroup(node.id)} />
       {board && <Slots id={node.id} board={board} />}
       <div className="cr-group-title">
         <NodeName node={node} />

@@ -187,16 +187,22 @@ function refit(c: Clip, s: Source): Clip {
   return { ...c, sourceDuration, sourceOffset, duration, ...(c.type === 'video' ? { width: s.width, height: s.height } : {}) }
 }
 
-export function syncSources(tl: Timeline, sources: Source[]): Timeline {
+const BEFORE = 0.0009
+const NEXT = 0.0001
+
+/** `at`: the playhead of an open editor; a newly connected video goes in front of the clip under it instead of at the end. */
+export function syncSources(tl: Timeline, sources: Source[], at?: number): Timeline {
   const byId = new Map(sources.map((s) => [s.id, s]))
   const ids = new Set(byId.keys())
   let next: Timeline = { ...tl, clips: tl.clips.filter((c) => ids.has(c.sourceNodeId)).map((c) => refit(c, byId.get(c.sourceNodeId)!)) }
+  const under = at === undefined ? undefined : mainClips(next).find((c) => endOf(c) > at)
+  let added = 0
   for (const s of sources) {
     const known = s.kind === 'video' ? next.videoSourceNodeIds : next.audioSourceNodeIds
     if (known.includes(s.id) || s.duration <= 0) continue
     if (s.kind === 'video') {
       if (next.clips.filter((c) => c.type === 'video').length >= MAX_VIDEO_CLIPS) continue
-      next = { ...next, videoSourceNodeIds: [...next.videoSourceNodeIds, s.id], clips: [...next.clips, newClip(s, Math.max(0, ...mainClips(next).map(endOf)), mainTrack(next))] }
+      next = { ...next, videoSourceNodeIds: [...next.videoSourceNodeIds, s.id], clips: [...next.clips, newClip(s, under ? under.startTime - BEFORE + NEXT * added++ : Math.max(0, ...mainClips(next).map(endOf)), mainTrack(next))] }
     } else {
       const track0 = next.clips.filter((c) => c.type === 'audio' && audioTrackOf(next, c) === 0)
       const at = Math.max(0, ...track0.map(endOf))

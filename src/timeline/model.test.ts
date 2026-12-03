@@ -37,6 +37,16 @@ describe('dbToGain', () => {
 })
 
 describe('syncSources', () => {
+  it('puts a video connected while the editor is open in front of the clip under the playhead', () => {
+    const tl = syncSources(make([video('a', 4), video('b', 6)]), [video('a', 4), video('b', 6), video('c', 2), video('d', 3)], 5)
+    expect(mainClips(tl).map((c) => [c.sourceNodeId, c.startTime])).toEqual([['a', 0], ['c', 4], ['d', 6], ['b', 9]])
+  })
+
+  it('adds it at the end when the playhead is past the last clip', () => {
+    const tl = syncSources(make([video('a', 4)]), [video('a', 4), video('c', 2)], 4)
+    expect(mainClips(tl).map((c) => c.sourceNodeId)).toEqual(['a', 'c'])
+  })
+
   it('appends video sources back to back on the main track', () => {
     const tl = make([video('a', 4), video('b', 6)])
     expect(mainClips(tl).map((c) => [c.sourceNodeId, c.startTime, c.duration])).toEqual([['a', 0, 4], ['b', 4, 6]])

@@ -252,6 +252,12 @@ kbd { font: inherit; font-size: 12px; color: var(--muted); }
 .react-flow__node-group { border: 0; padding: 0; background: none; border-radius: 0; width: auto; }
 .cr-group { width: 100%; height: 100%; border-radius: var(--radius-2xl); background: rgba(255, 255, 255, 0.03); border: 1px solid #2f2f2f; position: relative; }
 .cr-group.is-selected { border-color: var(--border-strong); }
+.cr-group.is-tinted { border-color: color-mix(in srgb, var(--group-color) 60%, transparent); background: color-mix(in srgb, var(--group-color) 8%, transparent); }
+.cr-group.is-tinted .cr-group-title > span:first-child { padding: 2px 8px; border-radius: var(--radius-md); background: var(--group-color); color: #111; }
+.cr-group-swatch { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--white-60); }
+.cr-group-colors { display: flex; gap: 6px; padding: 8px; }
+.cr-group-colors button { width: 20px; height: 20px; border-radius: 50%; }
+.cr-group-colors button.is-active { outline: 2px solid var(--white); outline-offset: 1px; }
 .cr-group-title { position: absolute; left: 16px; top: 14px; color: var(--muted); font-size: 14px; }
 .cr-group-title span { cursor: text; }
 .cr-group-line { border-color: transparent !important; }
