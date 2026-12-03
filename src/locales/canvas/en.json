@@ -54,6 +54,7 @@
   "add.audio": "Audio",
   "add.resources": "Add resources",
   "add.upload": "Upload",
+  "upload.busy": "Uploading…",
   "canvas.doubleClickHint": "Double-click the canvas to add a node",
   "quick.image": "Image",
   "quick.video": "Video",

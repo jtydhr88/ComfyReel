@@ -41,12 +41,12 @@ import { AddMenu, type AddChoice } from './AddMenu'
 import { AgentPanel } from '../../agent/ui/AgentPanel'
 import { ContextMenu, type ContextTarget } from './ContextMenu'
 import { mergeSelected } from './MenuExtras'
-import { pickFiles, uploadAll } from '../../ui/files'
+import { chooseFiles, kindOfFile, pickFiles, uploadAll } from '../../ui/files'
 import { FlowEdge, PendingLink } from './FlowEdge'
 import { LinkFeedback } from './LinkFeedback'
 import { admitLink, loops } from '../../generation/refs'
 import { settleDrag } from '../groupOps'
-import { pastesAsText, pasteText, placeFiles } from '../paste'
+import { pastesAsText, pasteText, placeFiles, placeUploads } from '../paste'
 import { GpuNotice } from '../../three/GpuGate'
 import { IconScissors, IconTap, KIND_ICONS } from '../../ui/icons'
 import { insertSubject } from '../../library/ui/LibraryPanels'
@@ -207,7 +207,7 @@ export function Canvas() {
       const files = [...(e.clipboardData?.files ?? [])]
       const text = e.clipboardData?.getData('text/plain') ?? ''
       e.preventDefault()
-      if (files.length) attempt(uploadAll(files).then((list) => placeFiles(list, flowAtPointer())))
+      if (files.length) void placeUploads(files, flowAtPointer())
       else if (pastesAsText(text)) pasteText(text, rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 }))
       else pasteAt(flowAtPointer())
     }
@@ -239,7 +239,7 @@ export function Canvas() {
     if (choice === 'history') useUi.setState({ historyFrom: m.from ? { id: m.from.id, source: !!m.from.source, at } : null })
     if (choice === 'history' || choice === 'library') return setPanel(choice)
     if (choice === 'director') return useBot.setState({ open: true })
-    if (choice === 'upload') return void pickFiles('image/*,video/*,audio/*', true).then((list) => placeFiles(list, at))
+    if (choice === 'upload') return void chooseFiles('image/*,video/*,audio/*', true).then((files) => placeUploads(files, at))
     if (choice === 'breakdown') return void pickFiles('video/*', false).then(([v]) => v && useTool.getState().open(addNode('video', at, { outputs: [v.url], name: v.name }), 'breakdown'))
     const describes = choice === 'text' && !!m.from?.source && nodeById(m.from.id)?.type === 'image'
     const id = choice === 'edit' ? addNode('video', at, editData()) : action ? addNode('custom', at, customData(action)) : addNode(choice as Kind, at, describes ? { prompt: t('text.describePrompt') } : {})
@@ -338,10 +338,9 @@ export function Canvas() {
     if (files.some(isDocument)) attempt(placeDocuments(files, at))
     // one file dropped on an empty picture, video or audio node of its kind fills that node
     const target = emptyMediaAt(at)
-    attempt(uploadAll(files.filter((f) => !isDocument(f))).then((list) => {
-      if (target && list.length === 1 && list[0].kind === target.type) return fillWith(target.id, list[0])
-      placeFiles(list, at)
-    }))
+    const media = files.filter((f) => !isDocument(f))
+    if (target && media.length === 1 && kindOfFile(media[0].type) === target.type) attempt(uploadAll(media).then(([picked]) => fillWith(target.id, picked)))
+    else void placeUploads(media, at)
   }
 
   const onNodeDragStart = (e: globalThis.MouseEvent | TouchEvent, node: Node) => {

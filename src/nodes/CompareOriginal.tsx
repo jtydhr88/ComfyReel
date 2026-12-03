@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { t } from '../platform/i18n'
 import { currentOutput, upstream, useReel, type NodeOf } from '../canvas/store'
 import { stroke } from '../ui/icons'
-import '../styles/compare.css'
+import '../styles/media-overlay.css'
 
 const IconCompare = () => stroke(14, <path d="M10 3v14M4 5h4v10H4zM12 5h4v10h-4" />)
 

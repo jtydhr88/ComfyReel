@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 
 import { copyNodes, duplicate, duplicateNode, groupSelection, markCopied, selectAll, ungroupSelection } from '../commands'
 import { tidyCanvas, tidyWorkflow } from '../tidy'
-import { pasteSystem } from '../paste'
+import { pasteSystem, placeUploads } from '../paste'
 import { download } from '../../platform/download'
 import { canGenerate } from '../../generation/generate'
 import { t } from '../../platform/i18n'
@@ -14,7 +14,7 @@ import { addSubject } from '../../library/library'
 import { canvasBlob, loadImage } from '../../platform/media'
 import { rateNodes, ratingOf } from '../rating'
 import { currentOutput, useReel, type ReelNode } from '../store'
-import { pickFiles } from '../../ui/files'
+import { chooseFiles } from '../../ui/files'
 import { copyText, deleteFromMenu, expandOutputs, keepFirstOutput } from './nodeActions'
 import { EdgeItems, GroupItems, OrderItems, SelectionItems } from './MenuExtras'
 import { placeInGroup } from '../groupOps'
@@ -146,9 +146,7 @@ export function ContextMenu({ target, onClose, onAdd }: Props) {
     const flow = target.flow
     body = (
       <>
-        {item(t('add.upload'), () => void pickFiles('image/*,video/*,audio/*', true).then((list) => list.forEach(({ url, kind }, i) => (
-          useReel.getState().addNode(kind, { x: flow.x + i * 40, y: flow.y + i * 40 }, { outputs: [url] })
-        ))))}
+        {item(t('add.upload'), () => void chooseFiles('image/*,video/*,audio/*', true).then((files) => placeUploads(files, flow)))}
         {item(t('add.title'), () => onAdd(target.at, flow), 'Tab')}
         <div className="cr-menu-sep" />
         {item(t('keys.undo'), undo, 'Ctrl Z', undefined, !canUndo())}

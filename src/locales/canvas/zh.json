@@ -54,6 +54,7 @@
   "add.audio": "音频",
   "add.resources": "添加资源",
   "add.upload": "上传",
+  "upload.busy": "上传中…",
   "canvas.doubleClickHint": "双击画布 自由生成节点",
   "quick.image": "图片生成",
   "quick.video": "视频生成",
