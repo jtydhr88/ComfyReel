@@ -43,6 +43,7 @@ import { ContextMenu, type ContextTarget } from './ContextMenu'
 import { mergeSelected } from './MenuExtras'
 import { pickFiles, uploadAll } from '../../ui/files'
 import { FlowEdge, PendingLink } from './FlowEdge'
+import { LinkFeedback } from './LinkFeedback'
 import { admitLink, loops } from '../../generation/refs'
 import { settleDrag } from '../groupOps'
 import { pastesAsText, pasteText, placeFiles } from '../paste'
@@ -453,6 +454,7 @@ export function Canvas() {
           />
         )}
         <SelectionOverlays editing={editing} />
+        {linking && <LinkFeedback />}
         {menu?.dropped && menu.from && <PendingLink id={menu.from.id} source={menu.from.source} to={menu.flow} />}
       </Flow>
       {lost && !editing && (

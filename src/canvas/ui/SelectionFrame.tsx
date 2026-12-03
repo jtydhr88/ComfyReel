@@ -8,6 +8,7 @@ import { generateFrom, loose } from '../selectionOps'
 import { useReel, type ReelNode } from '../store'
 import { IconPlus, KIND_ICONS } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
+import '../../styles/links.css'
 
 const PAD = 12
 const FROM: Kind[] = ['text', 'image', 'video', 'audio']

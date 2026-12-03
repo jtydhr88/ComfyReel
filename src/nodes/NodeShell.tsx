@@ -1,11 +1,12 @@
 import { Handle, Position } from '@xyflow/react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import { ShotNo } from '../script/ui/ShotNo'
 import type { ReelNode } from '../canvas/store'
 import { openHandleMenu } from '../canvas/handleMenu'
 import { KIND_ICONS } from '../ui/icons'
 import { JobRing } from './JobStatus'
+import { useLinkHover } from '../canvas/ui/LinkFeedback'
 import { NodeName } from './NodeName'
 
 const HandleDot = () => (
@@ -28,8 +29,12 @@ interface Props {
 
 export function NodeShell({ node, width, height, info, source, children }: Props) {
   const Icon = KIND_ICONS[node.type!]
+  const link = useLinkHover((s) => (s.target === node.id ? (s.invalid ? 'is-link-invalid' : 'is-link-target') : s.blocked.includes(node.id) ? 'is-link-blocked' : ''))
+  const tilt = useLinkHover((s) => (s.target === node.id && !s.invalid ? s.tilt.join(',') : ''))
+  const [rx, ry] = tilt ? tilt.split(',') : []
+  const style = tilt ? ({ transform: `perspective(800px) rotateX(${rx}deg) rotateY(${ry}deg)` } as CSSProperties) : undefined
   return (
-    <div className={`cr-node${node.selected ? ' is-selected' : ''}`}>
+    <div className={`cr-node${node.selected ? ' is-selected' : ''}${link ? ` ${link}` : ''}`} style={style}>
       <div className="cr-node-title" style={{ width }}>
         <Icon size={14} />
         <NodeName node={node} />
