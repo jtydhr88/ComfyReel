@@ -419,6 +419,7 @@ export function Canvas() {
             style={{ width: 150, height: 110 }}
             pannable
             zoomable
+            onClick={(_, at) => { const box = root.current!.getBoundingClientRect(); const zoom = rf.getZoom(); void rf.setViewport({ x: box.width / 2 - at.x * zoom, y: box.height / 2 - at.y * zoom, zoom }, { duration: 300 }) }}
             nodeColor="#525252"
             nodeBorderRadius={2}
             maskColor="rgba(255, 255, 255, 0.04)"

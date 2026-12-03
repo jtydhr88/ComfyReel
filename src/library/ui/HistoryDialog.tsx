@@ -16,6 +16,7 @@ import { IconCheck, IconChevron, IconClose, IconDownload, IconFrame, IconPlus, I
 import { Popover } from '../../ui/Popover'
 import { useUi } from '../../canvas/ui/uiState'
 import '../../styles/library.css'
+import { ask } from '../../ui/ask'
 
 const MEDIA = ['image', 'video', 'audio'] as const
 type Media = (typeof MEDIA)[number]
@@ -119,7 +120,7 @@ export function HistoryDialog() {
     chosen.forEach((e) => { const n = nodeOf(e); if (n) setRating(n.id, e.src, v) })
   }
   const act = {
-    remove: () => { removeHistory(chosen.map((e) => e.src)); setPicked([]) },
+    remove: () => void ask({ title: t('hist.deleteManyTitle'), message: t('hist.deleteMany', chosen.length), confirm: t('home.delete'), danger: true }).then((ok) => { if (ok) { removeHistory(chosen.map((e) => e.src)); setPicked([]) } }),
     download: () => chosen.forEach((e) => download(e.src)),
     save: () => void addSubjects(chosen.filter((e) => e.kind === 'image').map((e) => ({ name: e.name, kind: 'character', description: e.prompt, image: e.src }))),
     add: () => { place(chosen); close() },
@@ -189,7 +190,7 @@ export function HistoryDialog() {
                         <span className="cr-hist-acts" onClick={(ev) => ev.stopPropagation()}>
                           <button title={t('chars.addToCanvas')} onClick={() => { place([e]); close() }}><IconPlus size={14} /></button>
                           <button title={t('tools.download')} onClick={() => download(e.src)}><IconDownload size={14} /></button>
-                          <button className="is-danger" title={t('home.delete')} onClick={() => removeHistory([e.src])}><IconTrash size={14} /></button>
+                          <button className="is-danger" title={t('home.delete')} onClick={() => void ask({ title: t('hist.deleteTitle'), message: t('hist.deleteOne'), confirm: t('home.delete'), danger: true }).then((ok) => ok && removeHistory([e.src]))}><IconTrash size={14} /></button>
                         </span>
                       )}
                     </div>
