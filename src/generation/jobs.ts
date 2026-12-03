@@ -18,6 +18,7 @@ import { clearPreview, setExecuting, showPreview } from './previews'
 import { failure } from './failure'
 import { askAgain } from '../platform/llm'
 import { t } from '../platform/i18n'
+import { rememberUse } from './lastUsed'
 
 const AGENT_JOB = 'agent-'
 
@@ -358,6 +359,7 @@ async function start(nodeId: string, on?: string) {
   if (!node || node.data.job || !canGenerate(node)) return
   const kind = kinds.find((k) => k.owns(node))
   if (kind) return void kind.run(nodeId)
+  if (!node.data.op) rememberUse(node.type, { model: node.data.model, ratio: (node.data.settings as { ratio?: string }).ratio })
   const { patch } = useReel.getState()
   patch(nodeId, { error: '', errorDetail: undefined, retryOn: undefined, failedJob: undefined })
   try {

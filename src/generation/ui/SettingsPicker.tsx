@@ -35,6 +35,7 @@ import { Options, OptionSlider } from './Options'
 import { VoiceEffects } from '../../audio/ui/VoiceEffects'
 import { actionById, refId } from '../../actions/store'
 import { ModelParams } from '../../actions/ui/ActionCard'
+import { rememberUse } from '../lastUsed'
 
 const quality = (q: string) => t(`quality.${q}`)
 const ratioLabel = (r: string) => (r === AUTO_RATIO ? t('gen.ratioAuto') : r)
@@ -202,7 +203,10 @@ export function SettingsPicker({ node }: { node: NodeOf<MediaKind> }) {
   useReel((s) => s.edges)
   const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
-  const set = (part: Partial<Settings>) => patch(node.id, { settings: { ...node.data.settings, ...part }, ...(node.data.outputs.length ? {} : { aspect: undefined }) })
+  const set = (part: Partial<Settings>) => {
+    if (!node.data.op && 'ratio' in part) rememberUse(node.type, { ratio: part.ratio as string })
+    patch(node.id, { settings: { ...node.data.settings, ...part }, ...(node.data.outputs.length ? {} : { aspect: undefined }) })
+  }
   const Icon = node.type === 'audio' ? IconClock : IconFrame
   const action = actionById(refId(node.data.model))
   const text = action ? t('actions.settings') : summary(node)

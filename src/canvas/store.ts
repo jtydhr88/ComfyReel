@@ -9,6 +9,7 @@ import type { PromptMark } from '../generation/marks'
 import { t } from '../platform/i18n'
 import type { SubjectLink } from '../library/library'
 import { modelsFor, type Kind } from '../generation/models'
+import { lastUse } from '../generation/lastUsed'
 import { defaultSettings, type Settings, type SettingsOf } from '../generation/settings'
 import type { Opening } from '../opening/store'
 import type { Op } from '../tools/ops'
@@ -193,8 +194,8 @@ export const useReel = create<State>((set, get) => ({
       data: {
         name: nextName(get().nodes, kind),
         prompt: '',
-        model: modelsFor(kind)[0]?.id ?? '',
-        settings: defaultSettings(kind),
+        model: modelsFor(kind).find((m) => m.id === lastUse(kind).model)?.id ?? modelsFor(kind)[0]?.id ?? '',
+        settings: lastUse(kind).ratio ? { ...defaultSettings(kind), ratio: lastUse(kind).ratio } as Settings : defaultSettings(kind),
         outputs: [],
         current: 0,
         text: '',

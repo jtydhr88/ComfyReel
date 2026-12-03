@@ -46,6 +46,7 @@ export function TranslateButton({ node }: { node: ReelNode }) {
     try {
       const out = await translate(node, prompt)
       if (out !== prompt) useReel.getState().patch(node.id, { prompt: out })
+      else toast(t('gen.translateSame'))
     } catch (e) {
       toastLlmError(e, String(e))
     } finally {

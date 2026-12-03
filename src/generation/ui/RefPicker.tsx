@@ -12,7 +12,8 @@ import { currentOutput, isKind, upstream, useReel, type ReelNode } from '../../c
 import { pickFiles } from '../../ui/files'
 import { IconClose, IconPlus, IconUpload, KIND_ICONS, stroke } from '../../ui/icons'
 import { plannedCounts } from '../generate'
-import { effectiveMode } from '../videoModes'
+import { effectiveMode, ignoredMedia, modeIgnored } from '../videoModes'
+import { focusOn } from '../../canvas/focus'
 import { Popover } from '../../ui/Popover'
 import { IconCanvas } from './icons'
 import { addRef, startPick, stopPick, toggleRef, usePick } from './pick'
@@ -92,6 +93,9 @@ export function RefThumbs({ node, area }: { node: ReelNode; area?: RefObject<HTM
   const ups = upstream(node.id).filter((u) => u.type !== 'style')
   if (!ups.length) return null
   const roles = frameRoles(node, ups)
+  const linked = plannedCounts(node)
+  const mode = isKind(node, 'video') && !node.data.op ? effectiveMode(node.data.settings.mode, linked) : null
+  const unused: RefKind[] = mode ? ignoredMedia(mode, linked).map((m) => (m === 'images' ? 'image' : 'video')) : []
   const frames = Object.keys(roles)
   const { moveLink } = useReel.getState()
   const counts: Partial<Record<RefKind, number>> = {}
@@ -111,8 +115,9 @@ export function RefThumbs({ node, area }: { node: ReelNode; area?: RefObject<HTM
         return (
           <span
             key={u.id}
-            className={`cr-ref-thumb${role || control ? ' has-role' : ''}${dragged === u.id ? ' is-dragged' : ''}`}
-            title={u.data.name}
+            className={`cr-ref-thumb${role || control ? ' has-role' : ''}${dragged === u.id ? ' is-dragged' : ''}${kind && unused.includes(kind) ? ' is-unused' : ''}`}
+            title={mode && kind && unused.includes(kind) ? `${u.data.name} · ${modeIgnored(mode, linked)}` : u.data.name}
+            onDoubleClick={() => focusOn([u.id])}
             draggable={sortable || mentions}
             onDragStart={(e) => { e.stopPropagation(); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData(REF_MIME, u.id); setDragged(u.id) }}
             onDragEnd={() => setDragged(null)}

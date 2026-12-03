@@ -6,7 +6,7 @@ import { LONG_RANGE } from '../longVideo'
 import { AUTO_RATIO, missingIn, modelOf, recheckModels, unreachableNames, useModelCheck, VIDEO_MODES, type VideoMode } from '../models'
 import { defaultSettings } from '../settings'
 import { useReel, type NodeOf } from '../../canvas/store'
-import { effectiveMode, modeBlocked, modeIgnored } from '../videoModes'
+import { bestMode, effectiveMode, ignoredMedia, modeBlocked, modeIgnored } from '../videoModes'
 import { IconChevron, IconImage, IconMic } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 import { IconModeEdit, IconModeFrames, IconModeImages, IconModeRef, IconModeTalk, IconModeText, IconModeVideo } from './icons'
@@ -51,6 +51,14 @@ export function ModePicker({ node }: { node: NodeOf<'video'> }) {
     patch(node.id, { settings: { ...s, mode: next, ratio, duration, ...(single ? { count: 1 } : {}) } })
   }
   useEffect(() => { if (mode !== s.mode && (s.mode || !node.data.outputs.length)) pick(mode) }, [mode, s.mode])
+  const linked = `${counts.images}/${counts.videos}/${counts.audios}`
+  const seen = useRef(linked)
+  useEffect(() => {
+    if (seen.current === linked) return
+    seen.current = linked
+    const best = bestMode(counts)
+    if (ignoredMedia(mode, counts).length && best !== mode && !ignoredMedia(best, counts).length) pick(best)
+  }, [linked])
   useModelCheck((c) => c.at)
   const Icon = ICONS[mode]
   const model = modelOf(node.data.model)
