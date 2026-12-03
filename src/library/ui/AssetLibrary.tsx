@@ -1,9 +1,10 @@
 import { useReactFlow } from '@xyflow/react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
-import { addFolder, KIND_FOLDERS, loadFolders, locationOf, renameFolder, useFolders } from '../assetFolders'
+import { addFolder, depthOf, KIND_FOLDERS, loadFolders, locationOf, moveFolder, moveSubjects, renameFolder, useFolders, within } from '../assetFolders'
 import { t } from '../../platform/i18n'
-import { dragSubject } from '../../canvas/refDrag'
+import { dragSubject, FOLDER_MIME, SUBJECT_MIME } from '../../canvas/refDrag'
 import { loadSubjects, updateSubject, useLibrary, type Subject } from '../library'
 import { IconFolder } from '../../ui/assetIcons'
 import { AssetMenu, type MenuTarget } from './AssetMenu'
@@ -22,6 +23,10 @@ const IconBatch = () => (
   </svg>
 )
 
+const CLICK_MS = 180
+const CARD_HEIGHT = 360
+const MAX_DEPTH = 3
+
 export function AssetLibrary() {
   const subjects = useLibrary((s) => s.subjects)
   const folders = useFolders((s) => s.folders)
@@ -37,6 +42,9 @@ export function AssetLibrary() {
   const [batch, setBatch] = useState(false)
   const [picked, setPicked] = useState<string[]>([])
   const [editing, setEditing] = useState<Subject | null | undefined>(undefined)
+  const [card, setCard] = useState<{ subject: Subject; left: number; top: number } | null>(null)
+  const [over, setOver] = useState<string | null>(null)
+  const clicking = useRef<ReturnType<typeof setTimeout>>(undefined)
   const createRef = useRef<HTMLButtonElement>(null)
   const filterRef = useRef<HTMLButtonElement>(null)
   useEffect(() => { void loadSubjects(); void loadFolders() }, [])
@@ -72,7 +80,32 @@ export function AssetLibrary() {
         onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.stopPropagation(); setRenaming(null) } }}
       />
     )
-    : <span className="cr-tree-name">{name}</span>)
+    : <span className="cr-tree-name" title={t('lib.renameHint')} onDoubleClick={(e) => { e.stopPropagation(); clearTimeout(clicking.current); if (!batch) setRenaming(id) }}>{name}</span>)
+  const later = (run: () => void) => {
+    clearTimeout(clicking.current)
+    clicking.current = setTimeout(run, CLICK_MS)
+  }
+  const show = (s: Subject, e: MouseEvent<HTMLElement>) => {
+    const row = e.currentTarget.getBoundingClientRect()
+    const drawer = e.currentTarget.closest('.cr-drawer, .cr-side')?.getBoundingClientRect()
+    later(() => setCard({ subject: s, left: Math.max(8, (drawer?.right ?? row.right) + 5), top: Math.max(8, Math.min(row.top, innerHeight - CARD_HEIGHT)) }))
+  }
+  const accepts = (e: DragEvent, id: string) => {
+    const types = e.dataTransfer.types
+    if (!types.includes(SUBJECT_MIME) && !types.includes(FOLDER_MIME)) return
+    e.preventDefault()
+    e.stopPropagation()
+    setOver(id)
+  }
+  const drop = (e: DragEvent, id: string) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setOver(null)
+    const [subject, moved] = [e.dataTransfer.getData(SUBJECT_MIME), e.dataTransfer.getData(FOLDER_MIME)]
+    if (subject) void moveSubjects([subject], id)
+    else if (moved && moved !== id && !KIND_FOLDERS.includes(id as never) && !KIND_FOLDERS.includes(moved as never) && !within(id, moved) && depthOf(id) < MAX_DEPTH) void moveFolder(moved, id)
+    expand(id)
+  }
   const check = (id: string) => batch && (
     <button className="cr-lib-pick" onClick={() => pick(id)}>
       <i className={`cr-lib-check${picked.includes(id) ? ' is-on' : ''}`}>{picked.includes(id) && <IconCheck size={12} />}</i>
@@ -93,7 +126,7 @@ export function AssetLibrary() {
       draggable={!batch}
       onDragStart={(e) => dragSubject(e, s.id, s.name)}
     >
-      <button className="cr-tree-main" onClick={() => (batch ? pick(s.id) : insertSubject(s, rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 })))}>
+      <button className="cr-tree-main" onClick={(e) => (batch ? pick(s.id) : show(s, e))}>
         <img className="cr-tree-thumb" src={s.image} loading="lazy" />
         {nameField(s.id, s.name, (name) => updateSubject(s.id, (x) => ({ ...x, name })))}
         {!!s.tags?.length && <small className="cr-lib-tag">{s.tags[0]}{s.tags.length > 1 ? ` +${s.tags.length - 1}` : ''}</small>}
@@ -109,9 +142,17 @@ export function AssetLibrary() {
     const count = subjects.filter((s) => locationOf(s) === id).length
     return (
       <div key={id}>
-        <div className="cr-tree-row" style={{ paddingLeft: depth * 22 }}>
+        <div
+          className={`cr-tree-row${over === id ? ' is-over' : ''}`}
+          style={{ paddingLeft: depth * 22 }}
+          draggable={!batch}
+          onDragStart={(e) => { e.dataTransfer.effectAllowed = 'copyMove'; e.dataTransfer.setData(FOLDER_MIME, id); e.dataTransfer.setData('text/plain', name) }}
+          onDragOver={(e) => accepts(e, id)}
+          onDragLeave={() => setOver(null)}
+          onDrop={(e) => drop(e, id)}
+        >
           <button className="cr-tree-twist" aria-expanded={expanded} onClick={() => toggle(id)}><span className={expanded ? '' : 'is-closed'}><IconChevron /></span></button>
-          <button className="cr-tree-main" onClick={() => toggle(id)}>
+          <button className="cr-tree-main" onClick={() => later(() => toggle(id))}>
             <span className="cr-tree-folder"><IconFolder size={22} /></span>
             {builtin ? <span className="cr-tree-name">{name}</span> : nameField(id, name, (next) => renameFolder(id, next))}
             <small>{count}</small>
@@ -186,6 +227,22 @@ export function AssetLibrary() {
           onEdit={setEditing}
           onSubfolder={(id) => { if ('folder' in menu.target) expand(menu.target.folder); setRenaming(id) }}
         />
+      )}
+      {card && createPortal(
+        <>
+          <div className="cr-lib-card-mask" onClick={() => setCard(null)} />
+          <div className="cr-lib-card" style={{ left: card.left, top: card.top }}>
+            <img src={card.subject.image} />
+            <b>{card.subject.name}</b>
+            {card.subject.description && <p>{card.subject.description}</p>}
+            {!!card.subject.tags?.length && <div className="cr-lib-card-tags">{card.subject.tags.map((x) => <small key={x} className="cr-lib-tag">{x}</small>)}</div>}
+            <div className="cr-lib-card-acts">
+              <button onClick={() => { setEditing(card.subject); setCard(null) }}>{t('lib.edit')}</button>
+              <button className="is-primary" onClick={() => { insertSubject(card.subject, rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 })); setCard(null) }}>{t('chars.addToCanvas')}</button>
+            </div>
+          </div>
+        </>,
+        document.body,
       )}
       {editing !== undefined && <SubjectDialog subject={editing ?? undefined} onClose={() => setEditing(undefined)} />}
     </>

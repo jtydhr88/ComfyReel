@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { startBot, useBot } from '../../agent/bot'
 import { registerCommandBus } from '../../agent/botCommands'
-import { CLIP_MARK, connectSelection, copySelection, duplicate, groupSelection, pasteAt, selectAll, stamp, tidy, ungroupSelection } from '../commands'
+import { CLIP_MARK, connectSelection, copySelection, duplicate, groupNodes, groupSelection, pasteAt, selectAll, stamp, tidy, ungroupSelection } from '../commands'
 import { openDirector } from '../../agent/modes'
 import { startPrefs } from '../../agent/prefs'
 import { Director3dHost } from '../../director3d/Host'
@@ -30,7 +30,8 @@ import { CustomNode } from '../../nodes/CustomNode'
 import { customData, refId } from '../../actions/store'
 import { TextNode } from '../../nodes/TextNode'
 import { freeNear, GAP, sizeOfNew } from '../placement'
-import { SUBJECT_MIME } from '../refDrag'
+import { FOLDER_MIME, SUBJECT_MIME } from '../refDrag'
+import { locationOf } from '../../library/assetFolders'
 import { editData, isEdit, nodeById, useReel, type ReelNode } from '../store'
 import { applyTemplate, PRESET_MIME, useTemplates } from '../../generation/templates'
 import { useEdit } from '../../timeline/editStore'
@@ -317,6 +318,14 @@ export function Canvas() {
     const at = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY })
     const preset = useTemplates.getState().list.find((tpl) => tpl.id === e.dataTransfer.getData(PRESET_MIME))
     if (preset) return void applyTemplate(preset, at)
+    const folder = e.dataTransfer.getData(FOLDER_MIME)
+    if (folder) {
+      const held = useLibrary.getState().subjects.filter((s) => locationOf(s) === folder)
+      const before = new Set(useReel.getState().nodes.map((n) => n.id))
+      placeFiles(held.map((s) => ({ url: s.video ?? s.image, kind: s.video ? 'video' as const : 'image' as const, name: s.name, size: 0 })), at)
+      groupNodes(useReel.getState().nodes.filter((n) => !before.has(n.id)).map((n) => n.id), e.dataTransfer.getData('text/plain'))
+      return
+    }
     const subject = useLibrary.getState().subjects.find((s) => s.id === e.dataTransfer.getData(SUBJECT_MIME))
     if (subject) {
       insertSubject(subject, at)

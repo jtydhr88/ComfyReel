@@ -10,6 +10,7 @@ import { ratingOf, setRating } from '../../canvas/rating'
 import { useReel } from '../../canvas/store'
 import { IconListView } from '../../ui/assetIcons'
 import { useFocusNode } from './AssetsDrawer'
+import { HistoryViewer } from './HistoryViewer'
 import { useEscape } from '../../ui/escape'
 import { IconGrid, IconGrid9, IconStarFilled } from '../../generation/ui/icons'
 import { IconCheck, IconChevron, IconClose, IconDownload, IconFrame, IconPlus, IconTrash, KIND_ICONS } from '../../ui/icons'
@@ -26,7 +27,28 @@ type Rating = 'all' | 'unrated' | number
 
 const RATINGS: Rating[] = ['all', 'unrated', 1, 2, 3, 4, 5]
 
-let view = { scope: 'all' as 'all' | 'canvas', kind: 'image' as Media, rating: 'all' as Rating, oldest: false, size: 2 }
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+
+function Cell({ e }: { e: HistoryEntry }) {
+  const [length, setLength] = useState(0)
+  const badge = length > 0 && <span className="cr-hist-length">{clock(length)}</span>
+  if (e.kind === 'image') return <img src={e.src} loading="lazy" />
+  if (e.kind === 'audio') return <span className="cr-hist-audio"><KIND_ICONS.audio size={22} /><small>{e.name}</small><audio src={e.src} preload="metadata" hidden onLoadedMetadata={(ev) => setLength(ev.currentTarget.duration)} />{badge}</span>
+  return (
+    <>
+      <video
+        src={e.src}
+        muted
+        loop
+        preload="metadata"
+        onLoadedMetadata={(ev) => setLength(ev.currentTarget.duration)}
+        onMouseEnter={(ev) => void ev.currentTarget.play().catch(() => {})}
+        onMouseLeave={(ev) => { ev.currentTarget.pause(); ev.currentTarget.currentTime = 0 }}
+      />
+      {badge}
+    </>
+  )
+}
 
 const ratingName = (r: Rating) => (r === 'all' ? t('assets.allRatings') : r === 'unrated' ? t('sp.unrated') : `${r} ★`)
 
@@ -42,12 +64,12 @@ export function HistoryDialog() {
   const entries = useHistory((s) => s.entries)
   const rf = useReactFlow()
   const focus = useFocusNode()
-  const [scope, setScope] = useState(view.scope)
-  const [kind, setKind] = useState(view.kind)
-  const [rating, pickRating] = useState(view.rating)
-  const [oldest, setOldest] = useState(view.oldest)
-  const [size, setSize] = useState(view.size)
-  useEffect(() => { view = { scope, kind, rating, oldest, size } }, [scope, kind, rating, oldest, size])
+  const [scope, setScope] = useState<'all' | 'canvas'>('all')
+  const [kind, setKind] = useState<Media>('image')
+  const [rating, pickRating] = useState<Rating>('all')
+  const [oldest, setOldest] = useState(false)
+  const [size, setSize] = useState(2)
+  const [viewing, setViewing] = useState<string | null>(null)
   // opens on a kind that has entries: the remembered one when it has any, else the first that does
   const settled = useRef(false)
   useEffect(() => {
@@ -109,10 +131,25 @@ export function HistoryDialog() {
   }
   const open = (e: HistoryEntry) => {
     if (batch) return toggle([e.src])
+    setViewing(e.src)
+  }
+  const toCanvas = (e: HistoryEntry) => {
     const node = nodeOf(e)
     if (node) focus(node)
     else place([e])
     close()
+  }
+  const rateOne = (e: HistoryEntry, v: number) => {
+    rateHistory([e.src], v)
+    const n = nodeOf(e)
+    if (n) setRating(n.id, e.src, v)
+  }
+  const removeOne = (e: HistoryEntry) => void ask({ title: t('hist.deleteTitle'), message: t('hist.deleteOne'), confirm: t('home.delete'), danger: true }).then((ok) => ok && removeHistory([e.src]))
+  const switchKind = async (k: Media) => {
+    if (k === kind) return
+    if (batch && picked.length && !(await ask({ title: t('hist.switchTitle'), message: t('hist.switchMessage'), confirm: t('hist.switchConfirm') }))) return
+    setKind(k)
+    setPicked([])
   }
   const rate = (v: number) => {
     setPop(null)
@@ -145,7 +182,7 @@ export function HistoryDialog() {
           </div>
           <span className="cr-tool-sep" />
           {MEDIA.map((k) => (
-            <button key={k} className={`cr-hist-tab${k === kind ? ' is-active' : ''}`} onClick={() => { setKind(k); setPicked([]) }}>
+            <button key={k} className={`cr-hist-tab${k === kind ? ' is-active' : ''}`} onClick={() => void switchKind(k)}>
               {t(`hist.kind.${k}`)}<small>{pool.filter((e) => e.kind === k).length}</small>
             </button>
           ))}
@@ -177,20 +214,16 @@ export function HistoryDialog() {
                       onClick={() => open(e)}
                       onKeyDown={(ev) => { if (ev.key === 'Enter') open(e) }}
                     >
-                      {e.kind === 'video'
-                        ? <video src={e.src} muted preload="metadata" />
-                        : e.kind === 'audio'
-                          ? <span className="cr-hist-audio"><KIND_ICONS.audio size={22} /><small>{e.name}</small></span>
-                          : <img src={e.src} loading="lazy" />}
+                      <Cell e={e} />
                       {batch
                         ? <span className={`cr-hist-check${picked.includes(e.src) ? ' is-on' : ''}`}>{picked.includes(e.src) && <IconCheck size={12} />}</span>
                         : <button className="cr-hist-check cr-hist-quick" title={t('hist.batch')} onClick={(ev) => { ev.stopPropagation(); setBatch(true); setPicked([e.src]) }} />}
                       {entryRating(e) > 0 && <span className="cr-hist-stars">{'★'.repeat(entryRating(e))}</span>}
                       {!batch && (
                         <span className="cr-hist-acts" onClick={(ev) => ev.stopPropagation()}>
-                          <button title={t('chars.addToCanvas')} onClick={() => { place([e]); close() }}><IconPlus size={14} /></button>
+                          <button title={t('chars.addToCanvas')} onClick={() => toCanvas(e)}><IconPlus size={14} /></button>
                           <button title={t('tools.download')} onClick={() => download(e.src)}><IconDownload size={14} /></button>
-                          <button className="is-danger" title={t('home.delete')} onClick={() => void ask({ title: t('hist.deleteTitle'), message: t('hist.deleteOne'), confirm: t('home.delete'), danger: true }).then((ok) => ok && removeHistory([e.src]))}><IconTrash size={14} /></button>
+                          <button className="is-danger" title={t('home.delete')} onClick={() => removeOne(e)}><IconTrash size={14} /></button>
                         </span>
                       )}
                     </div>
@@ -200,6 +233,18 @@ export function HistoryDialog() {
             )
           })}
         </div>
+        {viewing && (
+          <HistoryViewer
+            list={items}
+            first={viewing}
+            ratingOf={entryRating}
+            onRate={rateOne}
+            onSave={(e) => void addSubjects([{ name: e.name, kind: 'character', description: e.prompt, image: e.src }])}
+            onAdd={toCanvas}
+            onDelete={removeOne}
+            onClose={() => setViewing(null)}
+          />
+        )}
         {batch && (
           <footer className="cr-hist-foot">
             <span className="cr-hist-count"><IconFrame size={14} />{t('home.picked', chosen.length)}</span>
