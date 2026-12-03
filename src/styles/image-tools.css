@@ -286,3 +286,5 @@ textarea.cr-tp-input { height: auto; resize: none; padding: 6px 10px; line-heigh
 .cr-mockup-grid .cr-mockup-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; color: var(--muted); border-style: dashed; }
 .cr-mockup-add b { font-size: 20px; font-weight: 300; }
 .cr-mockup-add:hover { color: var(--white); }
+.cr-crop-layer { position: absolute; inset: 0; z-index: 5; }
+.cr-tb-btn.is-active { background: var(--white-20); }

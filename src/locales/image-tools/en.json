@@ -33,6 +33,7 @@
   "crop.free": "Free",
   "crop.focus": "Focus close-up",
   "crop.apply": "Crop",
+  "crop.close": "Leave crop",
   "tools.removeObject": "Remove object",
   "tools.saveVoice": "Save as voice",
   "tools.voiceName": "Voice name",

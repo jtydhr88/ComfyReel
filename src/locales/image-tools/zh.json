@@ -33,6 +33,7 @@
   "crop.free": "自由",
   "crop.focus": "聚焦特写",
   "crop.apply": "裁剪",
+  "crop.close": "退出裁剪",
   "tools.removeObject": "主体消除",
   "tools.saveVoice": "存为音色",
   "tools.voiceName": "音色名称",
