@@ -17,7 +17,7 @@ describe('update_node settings', () => {
   it('rejects keys the node kind does not have and lists the valid ones', () => {
     const video = canvas(node('video'))
     expect(() => updateNode({ id: video.id, settings: { duration: 8, voice: 'af_heart' } }))
-      .toThrow('unknown video settings voice; valid keys: ratio, quality, resolution, count, duration, mode, cameras, effect, attachment, direction, seed, shots, keyframes, loras, swapFrames, camera')
+      .toThrow('unknown video settings voice; valid keys: ratio, quality, resolution, count, duration, mode, cameras, effect, attachment, direction, seed, shots, keyframes, loras, camera')
     expect(kindNode(video.id, 'video')!.data.settings.duration).toBe(5)
     const image = canvas(node('image'))
     expect(() => updateNode({ id: image.id, settings: { duration: 8 } }))

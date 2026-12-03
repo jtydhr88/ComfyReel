@@ -19,20 +19,20 @@ beforeEach(() => {
 const picture = (name: string, y: number) => node('image', { name, outputs: [view(`${name}.png`)] }, y)
 
 describe('a custom node', () => {
-  it('maps upstream pictures to the image inputs from top to bottom', () => {
+  it('maps upstream pictures to the image inputs in the order they were connected', () => {
     const lower = picture('lower', 200)
     const upper = picture('upper', 0)
     const custom = canvas(node('custom', { action: 'blend1' }, 400), [lower, upper])
-    expect(Object.fromEntries(Object.entries(feeds(custom, BLEND)).map(([k, n]) => [k, n.data.name]))).toEqual({ cio_1_image: 'upper', cio_2_image: 'lower' })
-    expect(sourcesOf(custom).media.image).toEqual([view('upper.png'), view('lower.png')])
+    expect(Object.fromEntries(Object.entries(feeds(custom, BLEND)).map(([k, n]) => [k, n.data.name]))).toEqual({ cio_1_image: 'lower', cio_2_image: 'upper' })
+    expect(sourcesOf(custom).media.image).toEqual([view('lower.png'), view('upper.png')])
   })
 
   it('lets a binding put a source on a named input', () => {
     const lower = picture('lower', 200)
     const upper = picture('upper', 0)
-    const custom = canvas(node('custom', { action: 'blend1', bind: { cio_1_image: lower.id } }, 400), [lower, upper])
-    expect(feeds(custom, BLEND).cio_1_image.data.name).toBe('lower')
-    expect(feeds(custom, BLEND).cio_2_image.data.name).toBe('upper')
+    const custom = canvas(node('custom', { action: 'blend1', bind: { cio_1_image: upper.id } }, 400), [lower, upper])
+    expect(feeds(custom, BLEND).cio_1_image.data.name).toBe('upper')
+    expect(feeds(custom, BLEND).cio_2_image.data.name).toBe('lower')
   })
 
   it('says what is missing until every required input is connected', () => {

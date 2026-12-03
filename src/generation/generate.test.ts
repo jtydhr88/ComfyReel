@@ -93,10 +93,16 @@ describe('video graphs', () => {
     expect(named(still.graph, 'prompt').inputs.text).toBe('a fox like @狐狸')
   })
 
-  it('swaps the first and last frame when the node says so', async () => {
-    const built = await buildGraph(canvas(node('video', { model: 'minimax-h3', settings: settings('video', { mode: 'frames', swapFrames: true }) }), [image('first.png', 0), image('last.png', 1)]))
-    expect(String(named(built.graph, 'image').inputs.image)).toContain('last.png')
-    expect(String(built.graph.last.inputs.image)).toContain('first.png')
+  it('takes the first and last frame in the order they were connected, then as reordered', async () => {
+    const target = node('video', { model: 'minimax-h3', settings: settings('video', { mode: 'frames' }) })
+    const [first, last] = [image('first.png', 9), image('last.png', 1)]
+    const built = await buildGraph(canvas(target, [first, last]))
+    expect(String(named(built.graph, 'image').inputs.image)).toContain('first.png')
+    expect(String(built.graph.last.inputs.image)).toContain('last.png')
+    useReel.getState().moveLink(target.id, first.id, last.id)
+    const swapped = await buildGraph(useReel.getState().nodes.find((n) => n.id === target.id)!)
+    expect(String(named(swapped.graph, 'image').inputs.image)).toContain('last.png')
+    expect(String(swapped.graph.last.inputs.image)).toContain('first.png')
   })
 
   it('builds a reference video with every media kind', async () => {
@@ -233,11 +239,11 @@ describe('sizes and inputs', () => {
     expect(resolveMentions('@cat hat and @cat', names, { image: (i) => `#${i}`, video: String, audio: String })).toBe('#1 and #0')
   })
 
-  it('gathers upstream media in canvas order', () => {
+  it('gathers upstream media in the order it was connected', () => {
     const target = canvas(node('video'), [image('b.png', 2), image('a.png', 1), text('go', 0), node('image', { name: 'empty' }, 3)])
     const inputs = gatherInputs(target)
-    expect(inputs.images).toEqual([media('a.png', 1024, 768), media('b.png', 1024, 768)])
-    expect(inputs.names.image).toEqual(['a.png', 'b.png'])
+    expect(inputs.images).toEqual([media('b.png', 1024, 768), media('a.png', 1024, 768)])
+    expect(inputs.names.image).toEqual(['b.png', 'a.png'])
     expect(inputs.prompt).toBe('go')
   })
 

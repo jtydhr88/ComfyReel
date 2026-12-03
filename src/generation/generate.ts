@@ -223,14 +223,11 @@ function withoutAudio(inputs: Inputs, at: number): Inputs {
   }
 }
 
-/** The pictures in the order a video starts from them: first and last frame mode can swap its two. */
-export const framesInOrder = <T>(mode: VideoMode, images: T[], swap?: boolean): T[] => (mode === 'frames' && swap && images.length === 2 ? [images[1], images[0]] : images)
-
 async function videoGraph(node: NodeOf<'video'>, inputs: Inputs, loras: LoraPick[]): Promise<Built> {
   const { settings } = node.data
   const mode = effectiveMode(settings.mode, { images: inputs.images.length, videos: inputs.videos.length, audios: inputs.audios.length })
   const onFrame = ['image', 'frames', 'talking'].includes(mode) && inputs.images.length > 0
-  const follow = onFrame ? imageDims(framesInOrder(mode, inputs.images, settings.swapFrames)[0]) : settings.ratio === AUTO_RATIO && inputs.videos.length ? videoDims(inputs.videos[0]) : null
+  const follow = onFrame ? imageDims(inputs.images[0]) : settings.ratio === AUTO_RATIO && inputs.videos.length ? videoDims(inputs.videos[0]) : null
   const [width, height] = settings.size ?? videoSize(follow ? await follow.then(([w, h]) => w / h) : ratioOf(settings.ratio), settings.resolution)
   const turbo = settings.quality === 'fast'
   const [min, max] = settings.oneTake ? [5, ONE_PASS_MAX] : durationsOf(node.data.model)
@@ -238,7 +235,7 @@ async function videoGraph(node: NodeOf<'video'>, inputs: Inputs, loras: LoraPick
   const problem = shots.length ? shotsProblem(shots, max) : null
   if (problem) throw new Error(problem)
   const duration = Math.min(max, Math.max(min, shots.length ? shotsTotal(shots) : settings.duration))
-  const [first, last = null] = mode === 'text' ? [] : framesInOrder(mode, inputs.images, settings.swapFrames)
+  const [first, last = null] = mode === 'text' ? [] : inputs.images
   const effect = materialOf(settings.effect)?.prompt
   inputs = { ...inputs, prompt: camerasDeferred(mode) ? stripCameras(inputs.prompt) : await withCameras(inputs.prompt, settings.cameras ?? []) }
   if (settings.attachment) inputs = { ...inputs, prompt: await attachedPrompt(inputs.prompt, settings.attachment) }

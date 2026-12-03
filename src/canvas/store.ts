@@ -125,6 +125,7 @@ interface State extends Project {
   addNode: (kind: Kind, position: XYPosition, data?: NodePatch, id?: string) => string
   patch: (id: string, data: NodePatch) => void
   link: (source: string, target: string) => void
+  moveLink: (target: string, source: string, onto: string) => void
   setProgress: (promptId: string, value: number | null) => void
   setGraph: (nodes: ReelNode[], edges: Edge[]) => void
 }
@@ -191,6 +192,14 @@ export const useReel = create<State>((set, get) => ({
   },
   patch: (id, data) => set({ nodes: get().nodes.map((n) => (n.id === id ? withData(n, data) : n)) }),
   link: (source, target) => set({ edges: addEdge({ id: edgeId(source, target), source, target }, get().edges) }),
+  moveLink: (target, source, onto) => {
+    const edges = [...get().edges]
+    const from = edges.findIndex((e) => e.target === target && e.source === source)
+    const to = edges.findIndex((e) => e.target === target && e.source === onto)
+    if (from < 0 || to < 0 || from === to) return
+    edges.splice(to, 0, ...edges.splice(from, 1))
+    set({ edges })
+  },
   setProgress: (promptId, value) => {
     const { [promptId]: _, ...rest } = get().progress
     set({ progress: value === null ? rest : { ...rest, [promptId]: value } })
@@ -215,7 +224,6 @@ export const editData = (name = t('add.edit')): NodePatch => ({ op: { type: 'con
 export function upstream(id: string): ReelNode[] {
   const { nodes, edges } = useReel.getState()
   return edges.filter((e) => e.target === id).map((e) => nodes.find((n) => n.id === e.source)).filter((n): n is ReelNode => !!n)
-    .sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x)
 }
 
 export function currentOutput(node: ReelNode): string | null {

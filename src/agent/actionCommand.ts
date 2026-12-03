@@ -10,7 +10,7 @@ const ACTION_RULES = [
   'Where it shows: with no required media input it is the extra model action:<id> of the image, video or audio nodes its first output makes;',
   'with one it is in the toolbar of nodes of that kind and apply_tool takes tool action:<id>; with two or more it is a custom node.',
   'Every action can be a custom node: add_node kind custom with action <id>, or run_action. Links into a custom node fill its inputs by kind',
-  'in order (top to bottom); linked text fills the main prompt first, then the other text inputs.',
+  'in the order they were linked; linked text fills the main prompt first, then the other text inputs.',
 ].join(' ')
 
 async function save(args: Args) {
