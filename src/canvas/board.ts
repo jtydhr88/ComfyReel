@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 
-import { groupNodes } from './commands'
+import { groupNodes, nextGroupName } from './commands'
 import type { GridPart } from '../tools/image/transform'
 import { t } from '../platform/i18n'
 import { BASE, sizeFor } from './layout'
@@ -154,6 +154,30 @@ export function gridBoard(
     if (n.id === group) return withData(node, { board })
     return by.has(n.id) ? withRatio(node, by.get(n.id)!.ratio) : node
   }), group, board), edges)
+  return ids
+}
+
+const SENT_COL_GAP = 12
+const SENT_ROW_GAP = 40
+
+export function gridGroup(source: ReelNode, parts: GridPart[], name: (p: GridPart) => string): string[] {
+  const sizes = parts.map((p) => sizeFor(p.w / p.h))
+  const cols = [...new Set(parts.map((p) => p.c))].sort((a, b) => a - b)
+  const rows = [...new Set(parts.map((p) => p.r))].sort((a, b) => a - b)
+  const colW = cols.map((c) => Math.max(...sizes.filter((_, i) => parts[i].c === c).map((s) => s[0])))
+  const rowH = rows.map((r) => Math.max(...sizes.filter((_, i) => parts[i].r === r).map((s) => s[1])))
+  const left = (k: number) => colW.slice(0, k).reduce((a, w) => a + w + SENT_COL_GAP, 0)
+  const top = (k: number) => rowH.slice(0, k).reduce((a, h) => a + h + SENT_ROW_GAP, 0)
+  const origin = rightOf(source, left(cols.length) - SENT_COL_GAP, top(rows.length) - SENT_ROW_GAP)
+  const { addNode, link } = useReel.getState()
+  const ids = parts.map((p) => {
+    const id = addNode('image', { x: origin.x + left(cols.indexOf(p.c)), y: origin.y + top(rows.indexOf(p.r)) }, { outputs: [p.url], aspect: p.w / p.h, name: name(p) })
+    link(source.id, id)
+    return id
+  })
+  const group = groupNodes(ids, nextGroupName(), undefined, 1)!
+  const { nodes, edges, setGraph } = useReel.getState()
+  setGraph(nodes.map((n) => (n.selected !== (n.id === group) ? { ...n, selected: n.id === group } : n)), edges)
   return ids
 }
 

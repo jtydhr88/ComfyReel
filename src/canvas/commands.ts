@@ -227,17 +227,21 @@ export function coverGroup(id: string) {
   }), edges)
 }
 
+export function nextGroupName(): string {
+  const taken = useReel.getState().nodes.filter((n) => n.type === 'group').map((n) => Number(n.data.name.startsWith(`${t('node.group')} `) ? n.data.name.slice(t('node.group').length + 1) : NaN))
+  return `${t('node.group')} ${Math.max(0, ...taken.filter(Number.isInteger)) + 1}`
+}
+
 export function groupSelection() {
   const { nodes } = useReel.getState()
-  const taken = nodes.filter((n) => n.type === 'group').map((n) => Number(n.data.name.startsWith(`${t('node.group')} `) ? n.data.name.slice(t('node.group').length + 1) : NaN))
-  const count = Math.max(0, ...taken.filter(Number.isInteger)) + 1
+  const name = nextGroupName()
   const merged = new Set(nodes.filter((n) => n.selected && isKind(n, 'group') && !n.data.board && !n.data.scriptRef).map((n) => n.id))
   const loose = nodes.filter((n) => (n.selected && !n.parentId && n.type !== 'group') || (n.parentId && merged.has(n.parentId)))
   if (merged.size && loose.length > 1) {
     useReel.setState({ nodes: nodes.map((n) => ({ ...n, selected: merged.has(n.id) })) })
     ungroupSelection()
   }
-  const id = groupNodes(loose.map((n) => n.id), `${t('node.group')} ${count}`)
+  const id = groupNodes(loose.map((n) => n.id), name)
   if (!id) return
   const { nodes: next, edges, setGraph } = useReel.getState()
   setGraph(next.map((n) => ({ ...n, selected: n.id === id })), edges)

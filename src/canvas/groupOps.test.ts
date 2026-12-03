@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../timeline/sources', () => ({ probe: async (url: string) => ({ duration: url.includes('long') ? 6 : 4, width: 1280, height: 720 }) }))
 
 import { media, node } from '../__tests__/graph'
+import { gridGroup } from './board'
 import { coverGroup } from './commands'
-import { concatGroup, mergeGroups, moveInGroup, placeInGroup, settleDrag } from './groupOps'
+import { boardSelection, concatGroup, mergeGroups, moveInGroup, placeInGroup, settleDrag } from './groupOps'
 import { isEdit, useReel, type ReelNode } from './store'
 
 const child = (kind: 'image' | 'video', parent: string, x: number, y: number, url: string): ReelNode => ({ ...node(kind, { outputs: [media(url)], name: url }), parentId: parent, position: { x, y } })
@@ -115,5 +116,34 @@ describe('group operations', () => {
     useReel.setState({ nodes: before, edges: [] })
     coverGroup('g1')
     expect(useReel.getState().nodes).toBe(before)
+  })
+})
+
+describe('storyboard from images and grid cells sent to the canvas', () => {
+  it('turns 2 to 25 loose images into a storyboard group and refuses other selections', () => {
+    const pics = [0, 1, 2, 3, 4].map((i) => ({ ...node('image', { outputs: [media(`p${i}`)] }, i * 500), selected: true }))
+    useReel.setState({ nodes: [...pics, { ...node('text', {}, 3000), selected: true }], edges: [] })
+    expect(boardSelection()).toBeNull()
+    useReel.setState({ nodes: pics, edges: [] })
+    const id = boardSelection()!
+    const board = useReel.getState().nodes.find((n) => n.id === id)!
+    expect(board.type === 'group' && board.data.board).toMatchObject({ cols: 3, ratio: '16:9' })
+    expect(kids(id)).toHaveLength(5)
+  })
+
+  it('places cells in a plain group linked from the source', () => {
+    const source = node('image', { outputs: [media('grid')] })
+    useReel.setState({ nodes: [source], edges: [] })
+    const parts = [{ r: 0, c: 0, url: media('a'), w: 100, h: 100 }, { r: 0, c: 1, url: media('b'), w: 100, h: 100 }, { r: 1, c: 0, url: media('c'), w: 100, h: 100 }]
+    const ids = gridGroup(source, parts, ({ r, c }) => `cell ${r}-${c}`)
+    const { nodes, edges } = useReel.getState()
+    const cells = ids.map((id) => nodes.find((n) => n.id === id)!)
+    expect(cells.map((n) => n.data.name)).toEqual(['cell 0-0', 'cell 0-1', 'cell 1-0'])
+    expect(new Set(cells.map((n) => n.parentId)).size).toBe(1)
+    const group = nodes.find((n) => n.id === cells[0].parentId)!
+    expect(group.type === 'group' && group.data.board).toBeFalsy()
+    expect(edges.filter((e) => e.source === source.id)).toHaveLength(3)
+    expect(cells[1].position.x).toBeGreaterThan(cells[0].position.x)
+    expect(cells[2].position.y).toBeGreaterThan(cells[0].position.y)
   })
 })

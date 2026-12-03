@@ -21,6 +21,8 @@
   "context.generate": "Generate",
   "context.paste": "Paste",
   "context.copy": "Copy",
+  "compare.toggle": "Compare with the original",
+  "compare.original": "Original",
   "context.group": "Group",
   "context.ungroup": "Ungroup",
   "context.delete": "Delete",

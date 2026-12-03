@@ -21,6 +21,8 @@
   "context.generate": "生成",
   "context.paste": "粘贴",
   "context.copy": "复制",
+  "compare.toggle": "对比原图",
+  "compare.original": "原图",
   "context.group": "成组",
   "context.ungroup": "解组",
   "context.delete": "删除",

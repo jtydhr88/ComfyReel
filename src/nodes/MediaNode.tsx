@@ -22,6 +22,7 @@ import { IconHd } from '../tools/ui/icons'
 import { useActiveTool } from '../tools/mode'
 import { MODES } from '../tools/ui/tools'
 import { ReplaceButton } from '../tools/image/ui/Replace'
+import { CompareOriginal } from './CompareOriginal'
 import { EditCard } from '../timeline/EditCard'
 import { AudioWave } from './AudioWave'
 import { Failure, Running, Stale } from './JobStatus'
@@ -132,6 +133,7 @@ export function MediaNode(props: NodeProps<NodeOf<'image' | 'video' | 'audio'>>)
       {src && !node.data.job && <ToolLayer node={node} src={src} />}
       {src && node.type === 'image' && <MarkLayer node={node} />}
       {src && !node.data.job && !node.data.op && <ReplaceButton node={node} />}
+      {src && <CompareOriginal node={node} src={src} />}
       <Running node={node} />
       {node.type === 'audio' ? !node.data.clips && <Pager node={node} /> : <ResultStack node={node as NodeOf<'image' | 'video'>} />}
       <Failure node={node} covered={!!src} />
