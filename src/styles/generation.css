@@ -347,6 +347,8 @@
 .cr-gen-pick svg:last-child { transition: transform 0.15s; }
 .cr-gen-pick.is-open svg:last-child { transform: rotate(180deg); }
 .cr-gen-icon.is-on { background: var(--chip-hover); color: var(--white); }
+.cr-gen-total { display: flex; gap: var(--space-md); font-size: 12px; color: var(--muted); }
+.cr-gen-total.is-over { color: #f66567; }
 .cr-gen-count { font-size: 13px; color: var(--muted); padding: 0 4px; white-space: nowrap; }
 .cr-gen .cr-chip { font-size: 12px; color: var(--muted); }
 .cr-gen .cr-chip.is-open { background: var(--chip-hover); color: var(--fg); }
@@ -427,6 +429,7 @@
   align-items: center; justify-content: center; background: var(--black-60); color: var(--white);
 }
 .cr-ref-thumb:hover button { display: flex; }
+.cr-ref-thumb .cr-ref-at { top: auto; right: 3px; bottom: 3px; font-size: 10px; font-weight: 600; line-height: 1; }
 .cr-ref-thumb em {
   position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 0; background: var(--black-60); color: var(--white);
   font-size: 10px; font-style: normal; line-height: 14px; text-align: center;

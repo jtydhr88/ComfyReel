@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 
+import { REF_MIME } from '../../canvas/refDrag'
 import { cameraName, camerasDeferred, loadCameraPresets, syncCameras, useCameraPanel, useCameraPresets } from '../cameraPresets'
 import { t } from '../../platform/i18n'
 import { likeOf, SPEECH_MODELS } from '../models'
@@ -41,8 +42,10 @@ export function insertAtCaret(node: ReelNode, area: HTMLElement | null, text: st
   setTimeout(() => { if (area) { area.focus(); placeCaret(area, caret) } })
 }
 
+export const mentionable = (n: ReelNode) => !!n.data.name.trim() && ['image', 'video', 'audio', 'text'].includes(n.type!)
+
 function context(node: ReelNode): PromptContext {
-  const mentions = upstream(node.id).filter((n) => n.data.name.trim() && ['image', 'video', 'audio', 'text'].includes(n.type!))
+  const mentions = upstream(node.id).filter(mentionable)
   return {
     mentions: mentions.map((n) => ({ name: n.data.name, kind: n.type!, thumb: n.type === 'image' ? currentOutput(n) ?? undefined : undefined })),
     cameras: camerasOf(node).map(cameraName),
@@ -92,11 +95,15 @@ function PromptArea({ node, area, className, onSubmit, hint, disabled }: AreaPro
   const edited = () => {
     const el = area.current!
     const max = promptMax(node)
-    const text = readPrompt(el)
-    const next = max ? text.slice(0, max) : text
-    const at = selectionOf(el)?.[0] ?? next.length
-    if (next === text) shown.current = `${next}\u0000${JSON.stringify(ctx)}`
+    const raw = readPrompt(el)
+    let at = selectionOf(el)?.[0] ?? raw.length
+    const text = raw[at - 1] === '＠' ? `${raw.slice(0, at - 1)}@${raw.slice(at)}` : raw
+    const over = max ? Math.min(at, Math.max(0, text.length - max)) : 0
+    const next = (text.slice(0, at - over) + text.slice(at)).slice(0, max)
+    at -= over
+    if (next === raw) shown.current = `${next}\u0000${JSON.stringify(ctx)}`
     setPrompt(node, next)
+    if (next !== raw) move(at)
     track(next, at)
     setCaret(at)
   }
@@ -135,9 +142,24 @@ function PromptArea({ node, area, className, onSubmit, hint, disabled }: AreaPro
         onPaste={(e) => {
           e.preventDefault()
           const [from, to] = selection()
-          replace(from, to, e.clipboardData.getData('text/plain'))
+          const max = promptMax(node)
+          const text = e.clipboardData.getData('text/plain')
+          replace(from, to, max ? text.slice(0, Math.max(0, max - value.length + to - from)) : text)
         }}
-        onDrop={(e) => e.preventDefault()}
+        onDragOver={(e) => { if (e.dataTransfer.types.includes(REF_MIME)) { e.preventDefault(); e.stopPropagation() } }}
+        onDrop={(e) => {
+          e.preventDefault()
+          const dropped = upstream(node.id).find((n) => n.id === e.dataTransfer.getData(REF_MIME))
+          if (!dropped || !mentionable(dropped)) return
+          e.stopPropagation()
+          const range = document.caretRangeFromPoint(e.clientX, e.clientY)
+          if (range && e.currentTarget.contains(range.startContainer)) {
+            getSelection()!.removeAllRanges()
+            getSelection()!.addRange(range)
+          }
+          const at = selectionOf(e.currentTarget)?.[0] ?? value.length
+          replace(at, at, `@${dropped.data.name} `)
+        }}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing) return
           if (mention && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); setActive(e.key === 'ArrowDown' ? Math.min(active + 1, picks.length - 1) : Math.max(0, active - 1)) }

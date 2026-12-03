@@ -26,7 +26,7 @@ import { presetLabel, presetOf, PresetPicker } from './PresetPicker'
 import { PromptBox } from './PromptBox'
 import { DirectorStyleButton } from './DirectorStyle'
 import { OptimizeButton } from './Optimize'
-import { CharCount, FillerChip, PauseChip, TranslateButton } from './PromptTools'
+import { CharCount, FillerChip, PauseChip, TotalCount, TranslateButton } from './PromptTools'
 import { PromptLibraryButton } from './PromptLibrary'
 import { PickBanner, RefPicker, RefThumbs } from './RefPicker'
 import { SettingsPicker } from './SettingsPicker'
@@ -133,8 +133,9 @@ export function GenPanel({ node }: { node: ReelNode }) {
       <span ref={setMarker} hidden />
       {(node.type === 'image' || node.type === 'video') && plain && <DirectionRow node={node} />}
       <Chips node={node} area={area} />
-      <RefThumbs node={node} />
+      <RefThumbs node={node} area={isEdit(node) || fixed ? undefined : area} />
       {isEdit(node) ? <AiEdit node={node} /> : fixed ? <OpCard node={node} /> : <PromptBox node={node} area={area} onSubmit={submit} />}
+      {node.type === 'video' && plain && <TotalCount node={node} />}
       {!fixed && hasForm(op) && <OpCard node={node} />}
       {!isEdit(node) && <div className="cr-gen-bar">
         {/* pickers on the left shorten with an ellipsis; when even that does not fit they take a row of their own above the icons and Generate */}

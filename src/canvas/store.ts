@@ -2,6 +2,7 @@ import { addEdge, applyEdgeChanges, applyNodeChanges, type Connection, type Edge
 import { create } from 'zustand'
 
 import type { Board } from './board'
+import { swapMention } from './mentions'
 import type { Composition, DirectorPanorama } from '../director3d/model'
 import { shortId } from '../platform/id'
 import type { PromptMark } from '../generation/marks'
@@ -144,6 +145,17 @@ function nextName(nodes: ReelNode[], kind: Kind): string {
 
 export const withData = (n: ReelNode, data: NodePatch) => ({ ...n, data: { ...n.data, ...data } }) as ReelNode
 
+function unmention(nodes: ReelNode[], edges: Edge[], gone: Edge[]): ReelNode[] {
+  const nameOf = (id: string) => nodes.find((n) => n.id === id)?.data.name ?? ''
+  return nodes.map((n) => {
+    const lost = gone.filter((e) => e.target === n.id)
+    if (!lost.length || !n.data.prompt.includes('@')) return n
+    const names = edges.filter((e) => e.target === n.id).map((e) => nameOf(e.source))
+    const prompt = lost.reduce((text, e) => swapMention(text, names, nameOf(e.source), null), n.data.prompt)
+    return prompt === n.data.prompt ? n : withData(n, { prompt })
+  })
+}
+
 export const edgeId =(source: string, target: string) => `e-${source}-${target}`
 
 export const useReel = create<State>((set, get) => ({
@@ -161,7 +173,11 @@ export const useReel = create<State>((set, get) => ({
     for (const c of changes) if (c.type === 'select') picked = c.selected ? [...picked.filter((id) => id !== c.id), c.id] : picked.filter((id) => id !== c.id)
     set({ nodes: applyNodeChanges(changes, get().nodes), picked })
   },
-  onEdgesChange: (changes) => set({ edges: applyEdgeChanges(changes, get().edges) }),
+  onEdgesChange: (changes) => {
+    const { nodes, edges } = get()
+    const gone = changes.flatMap((c) => (c.type === 'remove' ? edges.filter((e) => e.id === c.id) : []))
+    set({ edges: applyEdgeChanges(changes, edges), ...(gone.length && { nodes: unmention(nodes, edges, gone) }) })
+  },
   onConnect: (c) => {
     if (!c.source || !c.target || c.source === c.target) return
     set({ edges: addEdge({ ...c, id: edgeId(c.source, c.target) }, get().edges) })

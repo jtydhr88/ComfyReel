@@ -5,6 +5,7 @@ import { absolute, duplicate } from '../../canvas/commands'
 import { t } from '../../platform/i18n'
 import { ratingOf } from '../../canvas/rating'
 import { isViewUrl, previewUrl } from '../../canvas/thumbs'
+import { renameNode } from '../../canvas/rename'
 import { currentOutput, kindOf, useReel, type ReelNode } from '../../canvas/store'
 import { IconCollapseAll, IconCollapseLeft, IconExpandAll, IconFolder, IconListView, IconLocate } from '../../ui/assetIcons'
 import { AssetLibrary } from './AssetLibrary'
@@ -89,7 +90,7 @@ export function AssetsDrawer() {
   const toggleGroup = (id: string) => setCollapsed(collapsed.includes(id) ? collapsed.filter((x) => x !== id) : [...collapsed, id])
   const rename = (n: ReelNode, value: string) => {
     setRenaming(null)
-    if (value.trim()) useReel.getState().patch(n.id, { name: value.trim() })
+    renameNode(n.id, value.trim())
   }
   const act = (fn: (n: ReelNode) => void) => { if (menu) fn(menu.node); setMenu(null) }
   const star = (n: ReelNode) => {
@@ -108,7 +109,8 @@ export function AssetsDrawer() {
         className="cr-tree-rename"
         autoFocus
         defaultValue={n.data.name}
-        maxLength={40}
+        maxLength={120}
+        onFocus={(e) => e.currentTarget.select()}
         onClick={(e) => e.stopPropagation()}
         onBlur={(e) => rename(n, e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.stopPropagation(); setRenaming(null) } }}

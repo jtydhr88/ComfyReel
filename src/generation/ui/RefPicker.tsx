@@ -1,8 +1,9 @@
 import { useReactFlow } from '@xyflow/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 
 import { linkUpstream } from '../../canvas/derive'
+import { REF_MIME } from '../../canvas/refDrag'
 import { t } from '../../platform/i18n'
 import { loadHistory, loadSubjects, subjectLink, useHistory, useLibrary } from '../../library/library'
 import { loadCast, useCast } from '../../library/builtinCast'
@@ -16,12 +17,12 @@ import { Popover } from '../../ui/Popover'
 import { IconCanvas } from './icons'
 import { addRef, startPick, stopPick, toggleRef, usePick } from './pick'
 import { accepted, REF_KINDS, type RefKind } from '../refs'
+import { insertAtCaret, mentionable } from './PromptBox'
 
 const IconSwap = () => stroke(14, <path d="M4 7h11l-3-3M16 13H5l3 3" />)
 
 const TABS = ['subjects', 'history'] as const
 const SHOWN = 60
-const REF_MIME = 'application/x-comfyreel-ref'
 
 function Assets({ node, onDone }: { node: ReelNode; onDone: () => void }) {
   const [tab, setTab] = useState<typeof TABS[number]>('subjects')
@@ -85,7 +86,7 @@ const planned = (u: ReelNode) => !!(currentOutput(u) || u.data.prompt.trim() || 
 
 const refKind = (u: ReelNode) => (u.data.op?.type === 'motion' ? undefined : REF_KINDS.find((k) => k === outKind(u)))
 
-export function RefThumbs({ node }: { node: ReelNode }) {
+export function RefThumbs({ node, area }: { node: ReelNode; area?: RefObject<HTMLDivElement | null> }) {
   useReel((s) => s.edges)
   const [dragged, setDragged] = useState<string | null>(null)
   const ups = upstream(node.id).filter((u) => u.type !== 'style')
@@ -105,13 +106,14 @@ export function RefThumbs({ node }: { node: ReelNode }) {
         const kind = refKind(u)
         const at = kind && planned(u) ? (counts[kind] = (counts[kind] ?? 0) + 1) : 0
         const sortable = ups.filter((o) => outKind(o) === outKind(u)).length > 1
+        const mentions = !!area && mentionable(u)
         const takes = !!moving && moving.id !== u.id && outKind(moving) === outKind(u)
         return (
           <span
             key={u.id}
             className={`cr-ref-thumb${role || control ? ' has-role' : ''}${dragged === u.id ? ' is-dragged' : ''}`}
             title={u.data.name}
-            draggable={sortable}
+            draggable={sortable || mentions}
             onDragStart={(e) => { e.stopPropagation(); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData(REF_MIME, u.id); setDragged(u.id) }}
             onDragEnd={() => setDragged(null)}
             onDragOver={(e) => { if (takes) { e.preventDefault(); e.stopPropagation() } }}
@@ -122,6 +124,7 @@ export function RefThumbs({ node }: { node: ReelNode }) {
             {role && <em>{t(role === 'first' ? 'ref.firstFrame' : 'ref.lastFrame')}</em>}
             {control && <em>{t('ref.control')}</em>}
             <button title={t('ref.remove')} onClick={() => toggleRef(node.id, u.id)}><IconClose size={10} /></button>
+            {mentions && <button className="cr-ref-at" title={t('ref.mention')} onClick={() => insertAtCaret(node, area.current, `@${u.data.name} `)}>@</button>}
           </span>
         )
       })}
