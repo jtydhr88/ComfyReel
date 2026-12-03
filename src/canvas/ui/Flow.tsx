@@ -6,6 +6,7 @@ import { selectedIds } from '../derived'
 import { GenPanel } from '../../generation/ui/GenPanel'
 import { isEdit, useReel, type ReelNode } from '../store'
 import { useTool } from '../../tools/mode'
+import { AlignGuides, useAlignedDrag } from './AlignGuides'
 import { GroupToolbar } from './GroupTools'
 import { NodeTools } from './NodeTools'
 import { promptable } from './promptable'
@@ -21,14 +22,16 @@ type Props = Omit<ReactFlowProps<ReelNode>, 'nodes' | 'edges' | 'onNodesChange' 
 
 export function Flow({ children, ...props }: Props) {
   const { nodes, edges, onNodesChange, onEdgesChange } = useReel(useShallow((s) => ({ nodes: s.nodes, edges: s.edges, onNodesChange: s.onNodesChange, onEdgesChange: s.onEdgesChange })))
+  const onNodesAligned = useAlignedDrag(onNodesChange)
   const hideEdges = useUi((s) => s.hideEdges)
   const shown = useMemo(() => (hideEdges ? edges.map((e) => ({ ...e, hidden: true })) : edges), [edges, hideEdges])
   useCulling()
   useCameraMotion()
   useZoomStepSync()
   return (
-    <ReactFlow nodes={nodes} edges={shown} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} {...props}>
+    <ReactFlow nodes={nodes} edges={shown} onNodesChange={onNodesAligned} onEdgesChange={onEdgesChange} {...props}>
       {children}
+      <AlignGuides />
     </ReactFlow>
   )
 }
