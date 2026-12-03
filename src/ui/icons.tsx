@@ -33,6 +33,7 @@ export const IconHand = ({ size = 18 }: P) => stroke(size, (
 ))
 export const IconUpload = ({ size = 18 }: P) => stroke(size, <path d="M10 13V3.5M6 7.5l4-4 4 4M4 13.5v1.5a1.5 1.5 0 001.5 1.5h9a1.5 1.5 0 001.5-1.5v-1.5" />)
 export const IconExpand = ({ size = 16 }: P) => stroke(size, <path d="M11.5 3.5h5v5M8.5 16.5h-5v-5M16.5 3.5L11 9M3.5 16.5L9 11" />)
+export const IconCollapse = ({ size = 16 }: P) => stroke(size, <path d="M16.5 3.5L12 8M12 4v4h4M3.5 16.5L8 12M8 16v-4H4" />)
 export const IconSliders = ({ size = 16 }: P) => stroke(size, <path d="M3.5 6h6M13.5 6h3M3.5 14h3M10.5 14h6M11.5 4v4M8.5 12v4" />)
 export const IconAgent = ({ size = 22 }: P) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>

@@ -101,6 +101,7 @@
   "gen.speechSpeed": "语速",
   "gen.presetWith": "预设: {0}",
   "gen.expand": "展开",
+  "gen.collapse": "收起",
   "gen.translate": "翻译提示词",
   "gen.pause": "停顿",
   "gen.pauseTip": "在文中插入停顿，掌控朗读节奏",

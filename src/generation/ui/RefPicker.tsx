@@ -19,6 +19,7 @@ import { IconCanvas } from './icons'
 import { addRef, startPick, stopPick, toggleRef, usePick } from './pick'
 import { accepted, REF_KINDS, type RefKind } from '../refs'
 import { insertAtCaret, mentionable } from './PromptBox'
+import { textTip, ThumbMedia } from './RefThumb'
 
 const IconSwap = () => stroke(14, <path d="M4 7h11l-3-3M16 13H5l3 3" />)
 
@@ -104,7 +105,6 @@ export function RefThumbs({ node, area }: { node: ReelNode; area?: RefObject<HTM
     <div className="cr-ref-thumbs nodrag">
       {ups.map((u) => {
         const src = currentOutput(u)
-        const Icon = KIND_ICONS[u.type!]
         const role = roles[u.id]
         const control = u.data.op?.type === 'motion'
         const kind = refKind(u)
@@ -116,7 +116,7 @@ export function RefThumbs({ node, area }: { node: ReelNode; area?: RefObject<HTM
           <span
             key={u.id}
             className={`cr-ref-thumb${role || control ? ' has-role' : ''}${dragged === u.id ? ' is-dragged' : ''}${kind && unused.includes(kind) ? ' is-unused' : ''}`}
-            title={mode && kind && unused.includes(kind) ? `${u.data.name} · ${modeIgnored(mode, linked)}` : u.data.name}
+            title={mode && kind && unused.includes(kind) ? `${u.data.name} · ${modeIgnored(mode, linked)}` : u.type === 'text' && u.data.text.trim() ? textTip(u.data.text) : u.data.name}
             onDoubleClick={() => focusOn([u.id])}
             draggable={sortable || mentions}
             onDragStart={(e) => { e.stopPropagation(); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData(REF_MIME, u.id); setDragged(u.id) }}
@@ -124,7 +124,7 @@ export function RefThumbs({ node, area }: { node: ReelNode; area?: RefObject<HTM
             onDragOver={(e) => { if (takes) { e.preventDefault(); e.stopPropagation() } }}
             onDrop={(e) => { if (!takes) return; e.preventDefault(); e.stopPropagation(); moveLink(node.id, moving.id, u.id); setDragged(null) }}
           >
-            {u.type === 'image' && src ? <img src={src} draggable={false} /> : u.type === 'video' && src ? <video src={src} muted preload="metadata" draggable={false} /> : <Icon size={18} />}
+            <ThumbMedia node={u} src={src} timed={!role && !control} />
             {at > 0 && <b>{at}</b>}
             {role && <em>{t(role === 'first' ? 'ref.firstFrame' : 'ref.lastFrame')}</em>}
             {control && <em>{t('ref.control')}</em>}

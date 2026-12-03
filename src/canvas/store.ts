@@ -47,6 +47,7 @@ type BaseData = {
   failedJob?: string
   genKey?: string
   aspect?: number
+  panelSize?: [number, number]
   op?: Op
   scriptRef?: string
   marks?: PromptMark[]

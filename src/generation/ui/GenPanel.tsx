@@ -30,6 +30,7 @@ import { CharCount, FillerChip, PauseChip, TotalCount, TranslateButton } from '.
 import { PromptLibraryButton } from './PromptLibrary'
 import { PickBanner, RefPicker, RefThumbs } from './RefPicker'
 import { usePick } from './pick'
+import { ExpandedPanel, useExpanded } from './ExpandedPanel'
 import { SettingsPicker } from './SettingsPicker'
 import { TextModelPicker } from './TextModelPicker'
 import { VoiceButton } from '../../audio/ui/VoiceDialog'
@@ -130,9 +131,9 @@ export function GenPanel({ node }: { node: ReelNode }) {
   const media = node.type === 'image' || node.type === 'video' || node.type === 'audio'
   const fixed = !!op && !isEdit(node) && !readsPrompt(op)
   const plain = !op && !refId(node.data.model)
-  return (
-    <NodeToolbar nodeId={node.id} position={Position.Bottom} offset={20} isVisible className="cr-gen nodrag nopan nowheel">
-      <span ref={setMarker} hidden />
+  const expanded = useExpanded((s) => s.node === node.id)
+  const body = (
+    <>
       {(node.type === 'image' || node.type === 'video') && plain && <DirectionRow node={node} />}
       <Chips node={node} area={area} />
       <RefThumbs node={node} area={isEdit(node) || fixed ? undefined : area} />
@@ -176,6 +177,13 @@ export function GenPanel({ node }: { node: ReelNode }) {
       {advanced && (node.type === 'image' || node.type === 'video') && plain && <AdvancedSettings node={node} />}
       <PickBanner node={node} />
       <RefNotice />
+    </>
+  )
+  if (expanded) return <ExpandedPanel node={node}>{body}</ExpandedPanel>
+  return (
+    <NodeToolbar nodeId={node.id} position={Position.Bottom} offset={20} isVisible className="cr-gen nodrag nopan nowheel">
+      <span ref={setMarker} hidden />
+      {body}
     </NodeToolbar>
   )
 }

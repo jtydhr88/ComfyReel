@@ -101,6 +101,7 @@
   "gen.speechSpeed": "Speaking rate",
   "gen.presetWith": "Preset: {0}",
   "gen.expand": "Expand",
+  "gen.collapse": "Collapse",
   "gen.translate": "Translate prompt",
   "gen.pause": "Pause",
   "gen.pauseTip": "Insert a pause to control the pacing",

@@ -416,35 +416,6 @@
 .cr-ref-audio small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: var(--muted); }
 .cr-ref-grid img, .cr-ref-grid video { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-.cr-ref-thumbs { display: flex; gap: var(--space-md); flex-wrap: wrap; padding-top: 4px; }
-.cr-ref-thumb {
-  position: relative; width: 47px; height: 47px; border-radius: var(--radius-md); overflow: hidden; background: var(--chip);
-  border: 0.5px solid var(--white-12); display: flex; align-items: center; justify-content: center; color: var(--muted);
-}
-.cr-ref-thumb img, .cr-ref-thumb video { width: 100%; height: 100%; object-fit: cover; }
-.cr-ref-thumb[draggable="true"] { cursor: grab; }
-.cr-ref-thumb.is-dragged { opacity: 0.4; }
-.cr-ref-thumb.is-unused { opacity: 0.45; }
-.cr-ref-thumb b {
-  position: absolute; top: 3px; left: 3px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: var(--radius-pill);
-  background: var(--black-60); color: var(--white); font-size: 10px; font-weight: 600; line-height: 15px; text-align: center;
-}
-.cr-ref-thumb button {
-  position: absolute; top: 3px; right: 3px; width: 15px; height: 15px; border-radius: 50%; display: none;
-  align-items: center; justify-content: center; background: var(--black-60); color: var(--white);
-}
-.cr-ref-thumb:hover button { display: flex; }
-.cr-ref-thumb .cr-ref-at { top: auto; right: 3px; bottom: 3px; font-size: 10px; font-weight: 600; line-height: 1; }
-.cr-ref-thumb em {
-  position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 0; background: var(--black-60); color: var(--white);
-  font-size: 10px; font-style: normal; line-height: 14px; text-align: center;
-}
-.cr-ref-swap {
-  align-self: center; height: 28px; padding: 0 10px; display: flex; align-items: center; gap: 4px; border-radius: var(--radius-md);
-  background: var(--chip); color: var(--muted); font-size: 12px;
-}
-.cr-ref-swap:hover { background: var(--chip-hover); color: var(--fg); }
-
 .cr-pick-banner {
   position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1200; display: flex; align-items: center; gap: var(--space-xl);
   height: 48px; padding: 0 10px 0 14px; border-radius: var(--radius-xl); background: #2b7cf6; color: var(--white); font-size: 14px;
@@ -455,8 +426,6 @@
 
 .cr-pause-menu { width: 120px; }
 
-.cr-prompt-dialog { width: 800px; display: flex; flex-direction: column; }
-.cr-prompt-dialog .cr-prompt-big { min-height: 420px; max-height: 60vh; padding: 4px 16px 16px; }
 
 .cr-voice-dialog { width: 880px; max-width: calc(100vw - 48px); max-height: 616px; display: flex; flex-direction: column; overflow: hidden; }
 .cr-voice-bar { display: flex; align-items: center; gap: var(--space-md); padding: 4px 16px 12px; }
@@ -519,3 +488,18 @@ button.cr-voice-icon:hover { color: var(--white); }
 .cr-mode-sep { height: 1px; margin: 2px 4px; background: var(--white-08); }
 .cr-mode-note { max-width: 220px; white-space: normal; font-size: 11px; line-height: 16px; color: var(--muted); padding: 0 8px 2px; }
 .cr-mode-control { font-style: normal; font-size: 11px; color: var(--muted); margin-left: 4px; }
+.cr-gen-big { position: relative; max-width: 90vw; max-height: 90vh; }
+.cr-gen-big .cr-gen-promptwrap { flex: 1; min-height: 0; display: flex; }
+.cr-gen-big .cr-gen-prompt { max-height: none; flex: 1; }
+.cr-gen-grip { position: absolute; z-index: 2; }
+.cr-gen-grip.is-n, .cr-gen-grip.is-s { left: 8px; right: 8px; height: 8px; cursor: ns-resize; }
+.cr-gen-grip.is-n { top: -4px; }
+.cr-gen-grip.is-s { bottom: -4px; }
+.cr-gen-grip.is-w, .cr-gen-grip.is-e { top: 8px; bottom: 8px; width: 8px; cursor: ew-resize; }
+.cr-gen-grip.is-w { left: -4px; }
+.cr-gen-grip.is-e { right: -4px; }
+.cr-gen-grip.is-nw, .cr-gen-grip.is-ne, .cr-gen-grip.is-sw, .cr-gen-grip.is-se { width: 12px; height: 12px; }
+.cr-gen-grip.is-nw { top: -4px; left: -4px; cursor: nwse-resize; }
+.cr-gen-grip.is-se { bottom: -4px; right: -4px; cursor: nwse-resize; }
+.cr-gen-grip.is-ne { top: -4px; right: -4px; cursor: nesw-resize; }
+.cr-gen-grip.is-sw { bottom: -4px; left: -4px; cursor: nesw-resize; }

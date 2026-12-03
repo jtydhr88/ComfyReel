@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type RefObject } from 'react'
-import { createPortal } from 'react-dom'
 
 import { REF_MIME } from '../../canvas/refDrag'
 import { cameraName, camerasDeferred, loadCameraPresets, syncCameras, useCameraPanel, useCameraPresets } from '../cameraPresets'
@@ -7,9 +6,10 @@ import { t } from '../../platform/i18n'
 import { likeOf, SPEECH_MODELS } from '../models'
 import { readsPrompt } from '../../tools/ops'
 import { currentOutput, isEdit, isKind, upstream, useReel, type ReelNode } from '../../canvas/store'
-import { IconClose, IconExpand } from '../../ui/icons'
+import { IconCollapse, IconExpand } from '../../ui/icons'
 import { applyLinks, autoLinks, useAutoLink, type Hit } from '../autoLink'
 import { AutoLinkTip } from './AutoLink'
+import { toggleExpanded, useExpanded } from './ExpandedPanel'
 import { MentionMenu } from './Mentions'
 import { presetOf, usePresetMenu } from './PresetPicker'
 import { chipSpan, offsetAt, placeCaret, readPrompt, renderPrompt, selectionOf, type PromptContext } from './promptDom'
@@ -246,21 +246,11 @@ function PromptArea({ node, area, className, onSubmit, hint, disabled }: AreaPro
 }
 
 export function PromptBox({ node, area, onSubmit, hint, disabled }: Omit<AreaProps, 'className'>) {
-  const [expanded, setExpanded] = useState(false)
-  const big = useRef<HTMLDivElement>(null)
+  const expanded = useExpanded((s) => s.node === node.id)
   return (
     <div className="cr-gen-promptwrap">
       <PromptArea node={node} area={area} className="cr-gen-prompt" onSubmit={onSubmit} hint={hint} disabled={disabled} />
-      <button className="cr-gen-expand" title={t('gen.expand')} onClick={() => { setExpanded(true); setTimeout(() => big.current?.focus()) }}><IconExpand /></button>
-      {expanded && createPortal(
-        <div className="cr-dialog-mask" onKeyDown={(e) => { if (e.key === 'Escape') setExpanded(false) }} onPointerDown={(e) => { if (e.target === e.currentTarget) setExpanded(false) }}>
-          <div className="cr-dialog cr-prompt-dialog">
-            <header>{node.data.name}<button onClick={() => setExpanded(false)}><IconClose size={16} /></button></header>
-            <PromptArea node={node} area={big} className="cr-gen-prompt cr-prompt-big" hint={hint} disabled={disabled} onSubmit={() => { setExpanded(false); onSubmit() }} />
-          </div>
-        </div>,
-        document.body,
-      )}
+      <button className="cr-gen-expand" title={t(expanded ? 'gen.collapse' : 'gen.expand')} onClick={() => toggleExpanded(node.id)}>{expanded ? <IconCollapse /> : <IconExpand />}</button>
     </div>
   )
 }
