@@ -130,6 +130,8 @@ export function Canvas() {
   const [space, setSpace] = useState(false)
   const pointer = useRef({ x: innerWidth / 2, y: innerHeight / 2 })
   const clicked = useRef<{ x: number; y: number } | null>(null)
+  const over = useRef(false)
+  const pastes = useRef(0)
   const root = useRef<HTMLDivElement>(null)
   const editing = useEdit((s) => s.nodeId)
 
@@ -207,9 +209,10 @@ export function Canvas() {
       const files = [...(e.clipboardData?.files ?? [])]
       const text = e.clipboardData?.getData('text/plain') ?? ''
       e.preventDefault()
-      if (files.length) void placeUploads(files, flowAtPointer())
-      else if (pastesAsText(text)) pasteText(text, rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 }))
-      else pasteAt(flowAtPointer())
+      const centre = rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 })
+      if (files.length) void placeUploads(files, centre)
+      else if (pastesAsText(text)) pasteText(text, centre)
+      else pasteAt(over.current ? flowAtPointer() : clicked.current ? rf.screenToFlowPosition(clicked.current) : { x: centre.x + 50 * (pastes.current += 1), y: centre.y + 50 * pastes.current })
     }
     const copy = (e: ClipboardEvent) => {
       if (typing(e as unknown as KeyboardEvent) || useEdit.getState().nodeId || getSelection()?.toString() || !copySelection()) return
@@ -399,7 +402,8 @@ export function Canvas() {
       onDoubleClick={onDoubleClick}
       onDragOver={(e) => e.preventDefault()}
       onDrop={onDrop}
-      onMouseMove={(e) => { pointer.current = { x: e.clientX, y: e.clientY } }}
+      onMouseMove={(e) => { pointer.current = { x: e.clientX, y: e.clientY }; over.current = true }}
+      onMouseLeave={() => { over.current = false }}
     >
       <Flow
         nodeTypes={nodeTypes}
