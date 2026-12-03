@@ -172,6 +172,8 @@
   "board.name": "Storyboard group ({0})",
   "board.item": "Storyboard #{0}",
   "board.cell": "Storyboard cell",
+  "paste.empty": "Nothing on the clipboard to paste",
+  "paste.useShortcut": "The browser blocked reading the clipboard; press Ctrl+V to paste",
   "board.images": "A storyboard group takes pictures",
   "board.full": "The storyboard grid is full",
   "board.added": "Added to the storyboard group",

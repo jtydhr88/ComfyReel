@@ -97,21 +97,60 @@ export function stamp(withEdges: boolean) {
   setGraph([...copies.map((n) => ({ ...n, selected: false })), ...nodes], [...edges, ...extra])
 }
 
-let clipboard: { nodes: ReelNode[]; edges: Edge[] } = { nodes: [], edges: [] }
+interface Clip { at: number; nodes: ReelNode[]; edges: Edge[] }
+
+export const CLIP_MARK = 'comfyreel:canvas-clipboard'
+const CLIP_KEY = 'comfyreel.clipboard'
+const CLIP_DAYS = 3
+const CLIP_CHARS = 4_500_000
+
+let copied: Clip = { at: 0, nodes: [], edges: [] }
+
+function shared(): Clip | null {
+  try {
+    const clip = JSON.parse(localStorage.getItem(CLIP_KEY) ?? 'null') as Clip | null
+    return clip && Date.now() - clip.at < CLIP_DAYS * 86_400_000 ? clip : null
+  } catch {
+    return null
+  }
+}
+
+function clip(): Clip {
+  const other = shared()
+  return other && other.at >= copied.at ? other : copied
+}
 
 export function copyNodes(list: ReelNode[]) {
   const { nodes, edges } = useReel.getState()
   const picked = withChildren(list)
   const ids = new Set(picked.map((n) => n.id))
-  clipboard = {
+  copied = {
+    at: Date.now(),
     nodes: picked.map((n) => (n.parentId && ids.has(n.parentId) ? n : { ...n, parentId: undefined, position: absolute(n, nodes) })),
     edges: edges.filter((e) => ids.has(e.target)),
   }
+  const json = JSON.stringify(copied)
+  try {
+    if (json.length > CLIP_CHARS) localStorage.removeItem(CLIP_KEY)
+    else localStorage.setItem(CLIP_KEY, json)
+  } catch {
+    localStorage.removeItem(CLIP_KEY)
+  }
 }
 
-export const copySelection = () => copyNodes(selectedNodes())
+export function markCopied() {
+  document.addEventListener('copy', (e) => { e.clipboardData?.setData('text/plain', CLIP_MARK); e.preventDefault() }, { once: true, capture: true })
+  document.execCommand('copy')
+}
+
+export function copySelection(): boolean {
+  const picked = selectedNodes()
+  if (picked.length) copyNodes(picked)
+  return picked.length > 0
+}
 
 export function pasteAt(at: XYPosition, linked = false) {
+  const clipboard = clip()
   if (!clipboard.nodes.length) return false
   const { nodes, edges, setGraph } = useReel.getState()
   const top = clipboard.nodes.filter((n) => !n.parentId).map((n) => n.position)

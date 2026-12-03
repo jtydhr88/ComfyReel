@@ -37,4 +37,22 @@ describe('paste', () => {
     pasteAt({ x: 0, y: 500 }, true)
     expect(pasted().links).toHaveLength(1)
   })
+
+  it('pastes what was copied into another canvas, and what another tab copied later', () => {
+    useReel.setState({ nodes: [], edges: [] })
+    expect(pasteAt({ x: 0, y: 0 })).toBe(true)
+    expect(useReel.getState().nodes.length).toBeGreaterThan(0)
+    const other = { at: Date.now() + 1000, nodes: [node('image', { name: 'from another tab' })], edges: [] }
+    localStorage.setItem('comfyreel.clipboard', JSON.stringify(other))
+    useReel.setState({ nodes: [], edges: [] })
+    pasteAt({ x: 0, y: 0 })
+    expect(useReel.getState().nodes.map((n) => n.data.name)).toEqual([expect.stringContaining('from another tab')])
+  })
+
+  it('forgets a shared copy after three days', () => {
+    localStorage.setItem('comfyreel.clipboard', JSON.stringify({ at: Date.now() - 4 * 86_400_000, nodes: [node('image', { name: 'old' })], edges: [] }))
+    useReel.setState({ nodes: [], edges: [] })
+    pasteAt({ x: 0, y: 0 })
+    expect(useReel.getState().nodes.some((n) => n.data.name.startsWith('old'))).toBe(false)
+  })
 })

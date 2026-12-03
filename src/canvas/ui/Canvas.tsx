@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { startBot, useBot } from '../../agent/bot'
 import { registerCommandBus } from '../../agent/botCommands'
-import { connectSelection, copySelection, duplicate, groupSelection, pasteAt, selectAll, stamp, tidy, ungroupSelection } from '../commands'
+import { CLIP_MARK, connectSelection, copySelection, duplicate, groupSelection, pasteAt, selectAll, stamp, tidy, ungroupSelection } from '../commands'
 import { openDirector } from '../../agent/modes'
 import { startPrefs } from '../../agent/prefs'
 import { Director3dHost } from '../../director3d/Host'
@@ -29,7 +29,7 @@ import { StyleNode } from '../../nodes/StyleNode'
 import { CustomNode } from '../../nodes/CustomNode'
 import { customData, refId } from '../../actions/store'
 import { TextNode } from '../../nodes/TextNode'
-import { freeNear, GAP, gridSpots, sizeOfNew } from '../placement'
+import { freeNear, GAP, sizeOfNew } from '../placement'
 import { SUBJECT_MIME } from '../refDrag'
 import { editData, isEdit, nodeById, useReel, type ReelNode } from '../store'
 import { applyTemplate, PRESET_MIME, useTemplates } from '../../generation/templates'
@@ -39,10 +39,11 @@ import { AddMenu, type AddChoice } from './AddMenu'
 import { AgentPanel } from '../../agent/ui/AgentPanel'
 import { ContextMenu, type ContextTarget } from './ContextMenu'
 import { mergeSelected } from './MenuExtras'
-import { pickFiles, uploadAll, type Picked } from '../../ui/files'
+import { pickFiles, uploadAll } from '../../ui/files'
 import { FlowEdge } from './FlowEdge'
 import { admitLink, loops } from '../../generation/refs'
 import { settleDrag } from '../groupOps'
+import { pastesAsText, pasteText, placeFiles } from '../paste'
 import { GpuNotice } from '../../three/GpuGate'
 import { IconScissors, IconTap, KIND_ICONS } from '../../ui/icons'
 import { insertSubject } from '../../library/ui/LibraryPanels'
@@ -139,11 +140,6 @@ export function Canvas() {
     return () => { stopBot(); stopPrefs(); stopBus() }
   }, [rf])
 
-  const placeFiles = useCallback((list: Picked[], at: XYPosition) => {
-    const spots = gridSpots(at, list.length)
-    list.forEach(({ url, kind, name }, i) => addNode(kind, freeNear(spots[i], ...spots.cell), { outputs: [url], name }))
-  }, [addNode])
-
   const flowAtPointer = useCallback(() => rf.screenToFlowPosition(pointer.current), [rf])
 
   const openMenuAtPointer = useCallback(() => {
@@ -172,7 +168,6 @@ export function Canvas() {
       if ((mod || e.altKey) && key === 'g') { handled(); return e.shiftKey ? ungroupSelection() : groupSelection() }
       if (mod && key === 'd') { handled(); return duplicate(flowAtPointer()) }
       if (mod && key === 'l') { handled(); const r = connectSelection(); return toast(t(`parity.connect.${r}`), r !== 'connected') }
-      if (mod && key === 'c') return copySelection()
       if (mod && key === 'a') { handled(); return selectAll() }
       if (mod && key === 'f') {
         handled()
@@ -198,19 +193,28 @@ export function Canvas() {
     const paste = (e: ClipboardEvent) => {
       if (typing(e as unknown as KeyboardEvent) || useEdit.getState().nodeId) return
       const files = [...(e.clipboardData?.files ?? [])]
+      const text = e.clipboardData?.getData('text/plain') ?? ''
       e.preventDefault()
       if (files.length) attempt(uploadAll(files).then((list) => placeFiles(list, flowAtPointer())))
+      else if (pastesAsText(text)) pasteText(text, rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 }))
       else pasteAt(flowAtPointer())
+    }
+    const copy = (e: ClipboardEvent) => {
+      if (typing(e as unknown as KeyboardEvent) || useEdit.getState().nodeId || getSelection()?.toString() || !copySelection()) return
+      e.clipboardData?.setData('text/plain', CLIP_MARK)
+      e.preventDefault()
     }
     document.addEventListener('keydown', down)
     document.addEventListener('keyup', up)
     document.addEventListener('paste', paste)
+    document.addEventListener('copy', copy)
     return () => {
       document.removeEventListener('keydown', down)
       document.removeEventListener('keyup', up)
       document.removeEventListener('paste', paste)
+      document.removeEventListener('copy', copy)
     }
-  }, [rf, flowStore, openMenuAtPointer, flowAtPointer, placeFiles, setShortcuts])
+  }, [rf, flowStore, openMenuAtPointer, flowAtPointer, setShortcuts])
 
   const create = (choice: AddChoice, m: Menu) => {
     setMenu(null)

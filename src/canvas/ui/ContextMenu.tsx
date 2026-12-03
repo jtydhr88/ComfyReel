@@ -2,7 +2,8 @@ import { useReactFlow, type Edge, type XYPosition } from '@xyflow/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-import { copyNodes, duplicate, duplicateNode, groupSelection, pasteAt, selectAll, tidy, ungroupSelection } from '../commands'
+import { copyNodes, duplicate, duplicateNode, groupSelection, markCopied, selectAll, tidy, ungroupSelection } from '../commands'
+import { pasteSystem } from '../paste'
 import { download } from '../../platform/download'
 import { canGenerate } from '../../generation/generate'
 import { t } from '../../platform/i18n'
@@ -44,6 +45,7 @@ interface Props {
 
 export function ContextMenu({ target, onClose, onAdd }: Props) {
   const rf = useReactFlow()
+  const centre = () => rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 })
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
 
@@ -107,11 +109,11 @@ export function ContextMenu({ target, onClose, onAdd }: Props) {
         {node.type === 'group' && <><GroupItems node={node} item={item} /><div className="cr-menu-sep" /></>}
         {ordered && <><OrderItems node={node} item={item} /><div className="cr-menu-sep" /></>}
         {multi && <><SelectionItems picked={picked} item={item} /><div className="cr-menu-sep" /></>}
-        {item(t('menu.copyNode'), () => copyNodes(rated), 'Ctrl C', undefined, busy)}
+        {item(t('menu.copyNode'), () => { copyNodes(rated); markCopied() }, 'Ctrl C', undefined, busy)}
         {image && item(t('context.copyImage'), () => void copyImage(image).then(() => toast(t('parity.imageCopied')), () => toast(t('parity.copyFailed'), true)), undefined, undefined, busy)}
         {node.type === 'text' && node.data.text.trim() && item(t('parity.copyText'), () => copyText(node.data.text, 'parity.textCopied'), undefined, undefined, busy)}
         {item(t('menu.createCopy'), () => (multi ? duplicate() : duplicateNode(node)), 'Ctrl D')}
-        {item(t('context.paste'), () => pasteAt(rf.screenToFlowPosition(target.at)), 'Ctrl V', undefined, busy)}
+        {item(t('context.paste'), () => void pasteSystem(rf.screenToFlowPosition(target.at), centre()), 'Ctrl V', undefined, busy)}
         {picked.filter((n) => n.type !== 'group').length > 1 && item(t('context.group'), groupSelection, 'Ctrl G')}
         {picked.some((n) => n.type === 'group') && item(t('context.ungroup'), ungroupSelection, 'Ctrl Shift G')}
         {src && node.type !== 'text' && !multi && item(t('tools.download'), () => download(src))}
@@ -133,7 +135,7 @@ export function ContextMenu({ target, onClose, onAdd }: Props) {
         {item(t('keys.undo'), undo, 'Ctrl Z', undefined, !canUndo())}
         {item(t('keys.redo'), redo, 'Ctrl Shift Z', undefined, !canRedo())}
         <div className="cr-menu-sep" />
-        {item(t('context.paste'), () => pasteAt(flow), 'Ctrl V')}
+        {item(t('context.paste'), () => void pasteSystem(flow, centre()), 'Ctrl V')}
         {item(t('context.selectAll'), selectAll, 'Ctrl A')}
         {item(t('controls.tidy'), tidy, 'Alt Shift F')}
       </>
