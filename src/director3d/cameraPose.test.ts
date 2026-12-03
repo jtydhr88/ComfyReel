@@ -50,6 +50,18 @@ describe('follow', () => {
     expect(on.animation.motionPaths).toEqual([])
   })
 
+  it('position keys of a following camera hold the offset, and letting go turns them into places', () => {
+    const [c, hero] = base()
+    const walking = setKey(setKey(c, hero, [], 0, 'Main', { position: p(-5) }), hero, [], 8, 'Main', { position: p(5) })
+    const on = setFollow(walking, MAIN_CAMERA_ID, hero)
+    const keyed = setKey(setKey(on, MAIN_CAMERA_ID, [], 2, 'Main', { position: p(0, 2, 6) }), MAIN_CAMERA_ID, [], 6, 'Main', { position: p(6, 2, 6) })
+    const at4 = sampleComposition(keyed, 4)
+    expect(cam(at4).followOffset).toEqual(p(3, 2, 6))
+    close(cameraPose(at4, cam(at4)).position, p(3, 2, 6))
+    const off = setFollow(keyed, MAIN_CAMERA_ID, '')
+    expect((off.animation.cameraTracks[0] as CameraTrack).keyframes.map((k) => k.position)).toEqual([p(-2.5, 2, 6), p(8.5, 2, 6)])
+  })
+
   it('first person sits at eye height and looks where the character faces, still and on the timeline alike', () => {
     const [c, hero] = base()
     const on = setFollow(c, MAIN_CAMERA_ID, hero)

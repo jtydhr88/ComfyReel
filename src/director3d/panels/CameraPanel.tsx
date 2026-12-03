@@ -61,7 +61,8 @@ function Attrs({ camera: base }: { camera: Camera }) {
         <Select value={camera.id} options={c.cameras.map((e) => ({ value: e.id, label: e.label }))} onChange={(id) => useDirector.getState().select([id])} />
       </Field>
       {camera.followTargetId ? (
-        <Vec3Field label={t('d3.followOffset')} value={camera.followOffset ?? vec()} onChange={(followOffset, transient) => set({ followOffset }, transient)} />
+        <Vec3Field label={t('d3.followOffset')} value={camera.followOffset ?? vec()} onChange={(followOffset, transient) => set({ followOffset }, transient)}
+          keyButton={<KeyButton id={camera.id} prop="position" />} />
       ) : (
         <Vec3Field label={t('d3.position')} value={camera.position} onChange={(position, transient) => set({ position }, transient)} keyButton={<KeyButton id={camera.id} prop="position" />} />
       )}

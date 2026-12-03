@@ -18,7 +18,7 @@ import { switchView, useDirector } from './store'
 import { IconTimeline } from './timelineIcons'
 import { useTimeline } from './timelineState'
 import { useReel } from '../canvas/store'
-import { IconRotate, IconShot } from '../ui/icons'
+import { IconChevronRight, IconRotate, IconShot } from '../ui/icons'
 import { Popover } from '../ui/Popover'
 
 export const pointer = { x: 0, y: 0, inside: false }
@@ -90,6 +90,18 @@ function Toolbar() {
   )
 }
 
+function Bottom() {
+  const [expanded, setExpanded] = useState(false)
+  return (
+    <div className="d3-bottom">
+      {expanded
+        ? <button className="d3-tools-folded" title={t('d3t.collapseComposer')} aria-label={t('d3t.collapseComposer')} onClick={() => setExpanded(false)}><IconChevronRight size={16} /></button>
+        : <Toolbar />}
+      <AgentComposer expanded={expanded} onExpand={() => setExpanded(true)} />
+    </div>
+  )
+}
+
 export function Viewport() {
   const host = useRef<HTMLDivElement>(null)
   const engine = useDirector((s) => s.engine)
@@ -149,10 +161,7 @@ export function Viewport() {
       </div>
       {engine && <OrientationBall engine={engine} />}
       {missing && <div className="d3-missing">{t('d3.assetsMissing')}</div>}
-      <div className="d3-bottom">
-        <Toolbar />
-        <AgentComposer />
-      </div>
+      <Bottom />
       {rendering !== null && <div className="d3-toast is-busy"><span className="cr-spinner cr-spinner-xs" />{t('d3g.rendering', Math.round(rendering * 100))}</div>}
       {rendering === null && toast && (
         <div className={`d3-toast${toastAction ? ' has-action' : ''}`}>

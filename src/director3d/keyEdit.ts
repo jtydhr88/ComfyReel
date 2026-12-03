@@ -77,6 +77,7 @@ export function keyEdit(before: Composition, after: Composition, time: number, a
     for (const p of ['position', 'lookAt', 'fov'] as const) {
       if (!same(old[p], cam[p]) && keyed(cam.id, p)) [restore[p], values[p]] = [old[p], cam[p]]
     }
+    if (cam.followTargetId && !same(old.followOffset, cam.followOffset) && keyed(cam.id, 'position')) [restore.followOffset, values.position] = [old.followOffset, cam.followOffset]
     const turned = !same(old.cameraQuaternion, cam.cameraQuaternion) || !same(old.cameraRotation, cam.cameraRotation)
     if (turned && cam.lookAtTarget === NO_TARGET && keyed(cam.id, 'lookAt')) {
       const at = (values.position as Vec3 | undefined) ?? seen.position

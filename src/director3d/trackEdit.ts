@@ -78,6 +78,7 @@ function keyValues(c: Composition, targetId: string, props: TrackProperty[]): Re
   const out: Record<string, unknown> = {}
   for (const p of props) {
     if (p === 'pose' && ch) out.jointAngles = ch.jointAngles
+    else if (cam && p === 'position' && cam.followTargetId) out.position = cam.followOffset
     else if (cam && (p === 'position' || p === 'lookAt' || p === 'fov')) out[p] = cam[p]
     else if (cam && p === 'quaternion' && cam.cameraQuaternion) out.quaternion = cam.cameraQuaternion
     else if ((ch ?? prop) && (p === 'position' || p === 'rotation' || p === 'scale')) out[p] = (ch ?? prop)![p]

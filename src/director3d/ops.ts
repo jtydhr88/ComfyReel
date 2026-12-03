@@ -1,11 +1,12 @@
 import { t } from '../platform/i18n'
 import {
   CHARACTER_COLORS, DEFAULT_JOINT_ANGLES, MAIN_CAMERA_ID, cloneAngles, newCamera, newComposition, newId, vec,
-  type BodyType, type Camera, type Character, type Composition, type EmptyObject, type EntityRef, type Group, type Prop, type PropAssetId, type Vec3,
+  type BodyType, type Camera, type CameraTrack, type Character, type Composition, type EmptyObject, type EntityRef, type Group, type Prop, type PropAssetId, type Vec3,
 } from './model'
 import { followAnchor, followOffsetFor, resolvedPosition } from './cameraPose'
 import { snapByDefault } from './ground'
 import { DEFAULT_PROP_COLOR, bodyPreset } from './presets'
+import { sampleComposition } from './timeline'
 
 // names as the original gives them, from how many there are already: 角色A..Z then round again, 机位3, 分组2, and a prop by its kind (立方体1, 立方体2)
 const characterLabel = (c: Composition) => t('d3.characterLabel', String.fromCharCode(65 + (c.characters.length % 26)))
@@ -77,12 +78,19 @@ export function addCamera(c: Composition, patch: Partial<Camera> = {}): [Composi
   return [{ ...c, cameras: [...c.cameras, camera] }, camera.id]
 }
 
-/** Following drops the camera's own position keys, path and position speed segments; letting go leaves the camera where it is shown. */
+/** Following drops the camera's position keys, path and position speed segments; its position keys then hold the offset, and letting go turns them back into places. */
 export function setFollow(c: Composition, id: string, targetId: string, seen = c): Composition {
   const ref: EntityRef = { kind: 'camera', id }
   const cam = c.cameras.find((e) => e.id === id)!
   const at = resolvedPosition(seen, seen.cameras.find((e) => e.id === id) ?? cam)
-  if (!targetId) return updateEntity<Camera>(c, ref, { position: at, followTargetId: undefined, followViewMode: undefined, followOffset: undefined })
+  if (!targetId) {
+    const placed = (k: CameraTrack['keyframes'][number]) => {
+      const anchor = k.position && cam.followTargetId && followAnchor(sampleComposition(c, k.time), cam.followTargetId)
+      return anchor ? { ...k, position: { x: anchor.x + k.position!.x, y: anchor.y + k.position!.y, z: anchor.z + k.position!.z } } : k
+    }
+    const cameraTracks = c.animation.cameraTracks.map((tr) => (tr.targetId === id ? { ...tr, keyframes: tr.keyframes.map(placed) } : tr))
+    return updateEntity<Camera>({ ...c, animation: { ...c.animation, cameraTracks } }, ref, { position: at, followTargetId: undefined, followViewMode: undefined, followOffset: undefined })
+  }
   const anchor = followAnchor(seen, targetId)
   if (!anchor) return c
   const mode = cam.followViewMode ?? 'thirdPerson'

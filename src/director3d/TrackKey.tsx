@@ -30,8 +30,8 @@ export function TrackKey({ composition: c, track: ref, prop, time, pps, commit, 
     select([ref.track.targetId])
     pick(time)
     seek(time)
-    const lane = (e.currentTarget as HTMLElement).parentElement!
-    lane.setPointerCapture(e.pointerId)
+    const lane = e.currentTarget.parentElement!
+    e.currentTarget.setPointerCapture(e.pointerId)
     const x0 = e.clientX
     let to = time
     let moved = false
@@ -40,6 +40,7 @@ export function TrackKey({ composition: c, track: ref, prop, time, pps, commit, 
       const at = Math.min(c.animation.duration, Math.max(0, Math.round((time + (ev.clientX - x0) / pps) * 100) / 100))
       if (at === to) return
       to = at
+      if (!moved) lane.setPointerCapture(ev.pointerId)
       moved = true
       commit(to === time ? c : moveKey(c, ref, time, to, prop ?? undefined), true)
       pick(to)

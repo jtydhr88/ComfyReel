@@ -231,6 +231,7 @@ function cameraPose(c: Composition, cam: Camera, track: CameraTrack | undefined,
   } else if (target) next = { ...cam, lookAt: target }
   const followed = cam.followTargetId ? positions.get(cam.followTargetId) ?? targetAt(c, cam.followTargetId, positions, 0) : null
   if (!followed) return next
+  if (track?.keyframes.some((k) => k.position)) next = { ...next, followOffset: next.position }
   const { position, lookAt } = followPlace(next, followed, rotations.get(cam.followTargetId!)?.y)
   return lookAt ? { ...next, position, lookAtTarget: '', cameraQuaternion: undefined, lookAt } : { ...next, position }
 }
