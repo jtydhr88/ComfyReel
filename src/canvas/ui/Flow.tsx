@@ -44,7 +44,7 @@ function SingleTools({ id, editing }: { id: string; editing: string | null }) {
   if (node.id === editing) return null
   return (
     <>
-      {promptable(node) && toolNode !== node.id && <GenPanel node={node} />}
+      {promptable(node) && toolNode !== node.id && !node.dragging && <GenPanel node={node} />}
       {!isEdit(node) && <NodeTools node={node} />}
     </>
   )

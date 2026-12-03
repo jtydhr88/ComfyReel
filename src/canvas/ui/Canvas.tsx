@@ -123,6 +123,7 @@ export function Canvas() {
   const [linking, setLinking] = useState(false)
   const [space, setSpace] = useState(false)
   const pointer = useRef({ x: innerWidth / 2, y: innerHeight / 2 })
+  const clicked = useRef<{ x: number; y: number } | null>(null)
   const root = useRef<HTMLDivElement>(null)
   const editing = useEdit((s) => s.nodeId)
 
@@ -142,9 +143,10 @@ export function Canvas() {
 
   const flowAtPointer = useCallback(() => rf.screenToFlowPosition(pointer.current), [rf])
 
-  const openMenuAtPointer = useCallback(() => {
-    setMenu({ at: pointer.current, anchor: 'point', flow: flowAtPointer() })
-  }, [flowAtPointer])
+  const openMenuAtClick = useCallback(() => {
+    const at = clicked.current ?? { x: innerWidth / 2, y: innerHeight / 2 }
+    setMenu({ at, anchor: 'point', flow: rf.screenToFlowPosition(at) })
+  }, [rf])
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -184,7 +186,11 @@ export function Canvas() {
       }
       if (e.altKey && e.shiftKey && key === 'f') { handled(); tidy(); return }
       if (mod || e.altKey) return
-      if (key === 'tab') { handled(); return openMenuAtPointer() }
+      if (key === 'tab') {
+        handled()
+        if (!useReel.getState().nodes.some((n) => n.selected)) openMenuAtClick()
+        return
+      }
       if (key === 'v') return setHand(false)
       if (key === 'h') return setHand(true)
       if (key === '?') return setShortcuts(true)
@@ -214,7 +220,7 @@ export function Canvas() {
       document.removeEventListener('paste', paste)
       document.removeEventListener('copy', copy)
     }
-  }, [rf, flowStore, openMenuAtPointer, flowAtPointer, setShortcuts])
+  }, [rf, flowStore, openMenuAtClick, flowAtPointer, setShortcuts])
 
   const create = (choice: AddChoice, m: Menu) => {
     setMenu(null)
@@ -229,8 +235,11 @@ export function Canvas() {
     if (choice === 'director') return useBot.setState({ open: true })
     if (choice === 'upload') return void pickFiles('image/*,video/*,audio/*', true).then((list) => placeFiles(list, at))
     if (choice === 'breakdown') return void pickFiles('video/*', false).then(([v]) => v && useTool.getState().open(addNode('video', at, { outputs: [v.url], name: v.name }), 'breakdown'))
-    const id = choice === 'edit' ? addNode('video', at, editData()) : action ? addNode('custom', at, customData(action)) : addNode(choice as Kind, at)
-    if (m.from) m.from.source ? link(m.from.id, id) : link(id, m.from.id)
+    const describes = choice === 'text' && !!m.from?.source && nodeById(m.from.id)?.type === 'image'
+    const id = choice === 'edit' ? addNode('video', at, editData()) : action ? addNode('custom', at, customData(action)) : addNode(choice as Kind, at, describes ? { prompt: t('text.describePrompt') } : {})
+    if (!m.from) return
+    const [source, target] = m.from.source ? [m.from.id, id] : [id, m.from.id]
+    if (admitLink(source, target)) link(source, target)
   }
 
   const centerMenu = (at: { x: number; y: number }) => {
@@ -376,6 +385,7 @@ export function Canvas() {
         onConnectStart={() => setLinking(true)}
         onConnectEnd={onConnectEnd}
         onNodeDragStart={onNodeDragStart}
+        onPaneClick={(e) => { clicked.current = { x: e.clientX, y: e.clientY } }}
         onNodeDragStop={onNodeDragStop}
         onNodeDoubleClick={onNodeDoubleClick}
         isValidConnection={(c) => c.source !== c.target && !loops(c.source, c.target)}

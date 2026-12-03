@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, type PointerEvent, type RefObject } from '
 import { captureFrame, type FrameAt } from '../tools/video/frames'
 import { t } from '../platform/i18n'
 import { sizeOf } from '../canvas/mediaSize'
-import { nodeById } from '../canvas/store'
+import { selectedCount } from '../canvas/derived'
+import { nodeById, useReel } from '../canvas/store'
 import { isViewUrl, previewUrl } from '../canvas/thumbs'
 import { IconPause, IconPlay, IconSound, IconSoundOff } from '../ui/icons'
 import { attempt, toast } from '../ui/Toast'
@@ -27,6 +28,12 @@ export function usePlayhead(media: RefObject<HTMLMediaElement | null>, playing: 
 }
 
 const POSTER_PX = 512
+const REST_MS = 300
+
+/** What each video card was last set to, kept while the page lives: its volume and where it stopped. */
+export const playback = new Map<string, { volume?: number; time?: number }>()
+
+const remember = (id: string, part: { volume?: number; time?: number }) => playback.set(id, { ...playback.get(id), ...part })
 
 /**
  * A video node shows a still of its first frame and holds a media element only while it is selected, under the pointer or playing:
@@ -36,13 +43,16 @@ const POSTER_PX = 512
 export function VideoPlayer({ id, src, selected, onMeta, bar = true }: { id: string; src: string; selected: boolean; onMeta: (w: number, h: number) => void; bar?: boolean }) {
   const video = useRef<HTMLVideoElement>(null)
   const [hover, setHover] = useState(false)
+  const [rested, setRested] = useState(false)
+  const alone = useReel((s) => selected && selectedCount(s.nodes) === 1)
   const [wanted, setWanted] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [source, failed] = useSourceState(src)
   const live = selected || hover || playing || wanted || !isViewUrl(src) || source === 'noPreview'
   const [time, setTime] = usePlayhead(video, playing)
   const [length, setLength] = useState(0)
-  const [volume, setVolume] = useState(50)
+  const [volume, setVolumeState] = useState(() => playback.get(id)?.volume ?? 50)
+  const setVolume = (v: number) => { setVolumeState(v); remember(id, { volume: v }) }
   const [pop, setPop] = useState<'volume' | 'capture' | null>(null)
   const scrubbing = useRef(false)
   useEffect(() => { if (video.current) video.current.volume = volume / 100 }, [volume, live])
@@ -53,6 +63,17 @@ export function VideoPlayer({ id, src, selected, onMeta, bar = true }: { id: str
     void sizeOf(src).then((size) => { if (on && size) onMeta(...size) })
     return () => { on = false }
   }, [live, src])
+  useEffect(() => {
+    if (!hover) return setRested(false)
+    const timer = setTimeout(() => setRested(true), REST_MS)
+    return () => clearTimeout(timer)
+  }, [hover])
+  useEffect(() => {
+    const v = video.current
+    if (!v) return
+    if (rested || alone) void v.play().catch(() => {})
+    else v.pause()
+  }, [rested, alone, live])
   useEffect(() => {
     if (!wanted || !video.current) return
     void video.current.play().catch(() => {})
@@ -85,10 +106,16 @@ export function VideoPlayer({ id, src, selected, onMeta, bar = true }: { id: str
             playsInline
             preload="metadata"
             poster={isViewUrl(src) && source === 'ok' ? previewUrl(src, POSTER_PX, 1) : undefined}
-            onLoadedMetadata={(e) => { onMeta(e.currentTarget.videoWidth, e.currentTarget.videoHeight); setLength(e.currentTarget.duration) }}
+            onLoadedMetadata={(e) => {
+              onMeta(e.currentTarget.videoWidth, e.currentTarget.videoHeight)
+              setLength(e.currentTarget.duration)
+              const at = playback.get(id)?.time
+              if (at && at < e.currentTarget.duration) e.currentTarget.currentTime = at
+            }}
             onTimeUpdate={(e) => !playing && setTime(e.currentTarget.currentTime)}
             onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
+            onPause={(e) => { setPlaying(false); remember(id, { time: e.currentTarget.ended ? 0 : e.currentTarget.currentTime }) }}
+            onEnded={(e) => { e.currentTarget.currentTime = 0; setTime(0) }}
             onError={() => source === 'ok' && failed()}
           />
         )

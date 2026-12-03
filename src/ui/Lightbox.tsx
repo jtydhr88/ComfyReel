@@ -10,9 +10,14 @@ interface View { zoom: number; x: number; y: number }
 
 const REST: View = { zoom: 1, x: 0, y: 0 }
 
-interface Props { src: string; kind: 'image' | 'video'; onClose: () => void; list?: string[] }
+interface Props { src: string; kind: 'image' | 'video'; onClose: () => void; list?: string[]; startAt?: number; onTime?: (time: number) => void }
 
-export function Lightbox({ src, kind, onClose, list = [src] }: Props) {
+export function Lightbox({ src, kind, onClose: done, list = [src], startAt, onTime }: Props) {
+  const film = useRef<HTMLVideoElement>(null)
+  const onClose = () => {
+    if (film.current && shown === src) onTime?.(film.current.currentTime)
+    done()
+  }
   const [at, setAt] = useState(() => Math.max(0, list.indexOf(src)))
   const [view, setView] = useState(REST)
   const root = useRef<HTMLDivElement>(null)
@@ -79,7 +84,7 @@ export function Lightbox({ src, kind, onClose, list = [src] }: Props) {
           onPointerMove={move}
           onPointerUp={() => { grip.current = null }}
         />
-      ) : <video src={shown} controls autoPlay loop onClick={(e) => e.stopPropagation()} />}
+      ) : <video ref={film} src={shown} controls autoPlay loop onClick={(e) => e.stopPropagation()} onLoadedMetadata={(e) => { if (startAt && shown === src && startAt < e.currentTarget.duration) e.currentTarget.currentTime = startAt }} />}
       {list[at - 1] && <button className="cr-lightbox-step is-prev" onClick={(e) => { e.stopPropagation(); step(-1) }}><IconChevronRight size={22} /></button>}
       {list[at + 1] && <button className="cr-lightbox-step" onClick={(e) => { e.stopPropagation(); step(1) }}><IconChevronRight size={22} /></button>}
       <button className="cr-lightbox-close" onClick={onClose}><IconClose size={22} /></button>
