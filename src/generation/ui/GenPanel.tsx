@@ -113,6 +113,8 @@ function Chips({ node, area }: { node: ReelNode; area: RefObject<HTMLDivElement 
   )
 }
 
+const idleTitle = (node: ReelNode) => (notInstalled(node).length ? t('models.notInstalled', notInstalled(node)[0]) : needText(node) || t('gen.generate'))
+
 export function GenPanel({ node }: { node: ReelNode }) {
   useReel((s) => s.edges)
   const area = useRef<HTMLDivElement>(null)
@@ -168,7 +170,7 @@ export function GenPanel({ node }: { node: ReelNode }) {
           className={`cr-gen-go${running ? ' is-running' : ''}`}
           disabled={!running && (!ready || cancelling)}
           onClick={submit}
-          title={running ? t('gen.stop') : cancelling ? t('job.cancelling') : !checked ? t('models.checking') : picking ? t('ref.pickBlocksSend') : notInstalled(node).length ? t('models.notInstalled', notInstalled(node)[0]) : needText(node) || t('gen.generate')}
+          title={running ? t('gen.stop') : cancelling ? t('job.cancelling') : !checked ? t('models.checking') : picking ? t('ref.pickBlocksSend') : idleTitle(node)}
         >
           {running ? <IconStop /> : checked ? <IconArrowUp /> : <span className="cr-spinner cr-spinner-xs" />}
         </button>

@@ -64,7 +64,14 @@ function CanvasSwitcher() {
                   onBlur={(e) => rename(p, e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setRenaming(null) }}
                 />
-              : <button onClick={(e) => { clearTimeout(going.current); if (p.id !== id && e.detail === 1) going.current = setTimeout(() => openProject(p.id), SWITCH_MS) }} onDoubleClick={() => { clearTimeout(going.current); setRenaming(p.id) }}>{p.id === id ? <IconCheck size={14} /> : <i />}<span>{label(p)}</span></button>}
+              : (
+                <button
+                  onClick={(e) => { clearTimeout(going.current); if (p.id !== id && e.detail === 1) going.current = setTimeout(() => openProject(p.id), SWITCH_MS) }}
+                  onDoubleClick={() => { clearTimeout(going.current); setRenaming(p.id) }}
+                >
+                  {p.id === id ? <IconCheck size={14} /> : <i />}<span>{label(p)}</span>
+                </button>
+              )}
             <span className="cr-canvas-acts">
               <button title={t('topbar.newWindow')} onClick={() => window.open(`?project=${p.id}`, '_blank')}><IconExpand size={13} /></button>
               <button title={t('topbar.renameCanvas')} onClick={() => setRenaming(p.id)}><IconEdit size={13} /></button>

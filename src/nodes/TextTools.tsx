@@ -47,10 +47,11 @@ export function TextTools({ node }: { node: NodeOf<'text'> }) {
     }
   }
   const empty = !node.data.text.trim()
+  const save = () => saveBlob(new Blob([node.data.text], { type: 'text/plain;charset=utf-8' }), `${node.data.name}.txt`)
   return (
     <div className="cr-text-tools">
       <ImportButton node={node} />
-      <button className="cr-nt-btn" disabled={empty} title={t('tools.download')} onClick={() => saveBlob(new Blob([node.data.text], { type: 'text/plain;charset=utf-8' }), `${node.data.name}.txt`)}><IconDownload size={14} /></button>
+      <button className="cr-nt-btn" disabled={empty} title={t('tools.download')} onClick={save}><IconDownload size={14} /></button>
       <button ref={ref} className={`cr-nt-btn${open ? ' is-open' : ''}`} disabled={busy || empty} title={empty ? t('textDoc.rewriteEmpty') : t('textDoc.rewriteTip')} onClick={() => setOpen(!open)}>
         {busy ? <span className="cr-spinner cr-spinner-sm" /> : <IconSpark size={14} />}{t('textDoc.rewrite')}
       </button>

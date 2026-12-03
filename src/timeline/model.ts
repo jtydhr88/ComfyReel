@@ -202,7 +202,8 @@ export function syncSources(tl: Timeline, sources: Source[], at?: number): Timel
     if (known.includes(s.id) || s.duration <= 0) continue
     if (s.kind === 'video') {
       if (next.clips.filter((c) => c.type === 'video').length >= MAX_VIDEO_CLIPS) continue
-      next = { ...next, videoSourceNodeIds: [...next.videoSourceNodeIds, s.id], clips: [...next.clips, newClip(s, under ? under.startTime - BEFORE + NEXT * added++ : Math.max(0, ...mainClips(next).map(endOf)), mainTrack(next))] }
+      const start = under ? under.startTime - BEFORE + NEXT * added++ : Math.max(0, ...mainClips(next).map(endOf))
+      next = { ...next, videoSourceNodeIds: [...next.videoSourceNodeIds, s.id], clips: [...next.clips, newClip(s, start, mainTrack(next))] }
     } else {
       const track0 = next.clips.filter((c) => c.type === 'audio' && audioTrackOf(next, c) === 0)
       const at = Math.max(0, ...track0.map(endOf))

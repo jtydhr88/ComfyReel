@@ -287,7 +287,13 @@ export function AnnotateLayer() {
         <textarea
           ref={input}
           className="cr-annot-note"
-          style={{ left: `${(note.at[0] / UNIT) * 100}%`, top: `${(note.at[1] / UNIT) * (box.width / box.height) * 100}%`, color: note.color, fontSize: note.size * (box.width / UNIT), lineHeight: LEADING }}
+          style={{
+            left: `${(note.at[0] / UNIT) * 100}%`,
+            top: `${(note.at[1] / UNIT) * (box.width / box.height) * 100}%`,
+            color: note.color,
+            fontSize: note.size * (box.width / UNIT),
+            lineHeight: LEADING,
+          }}
           rows={note.text.split('\n').length}
           value={note.text}
           placeholder={t('tb.annot.text')}

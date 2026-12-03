@@ -66,7 +66,18 @@ function GroupTools({ node }: { node: NodeOf<'group'> }) {
   return (
     <>
       <Drop title={t('groups.color')} label={<i className="cr-group-swatch" style={{ background: node.data.color ?? 'transparent' }} />}>
-        {(close) => <div className="cr-group-colors">{GROUP_COLORS.map((c) => <button key={c} className={c === node.data.color ? 'is-active' : ''} style={{ background: c }} onClick={() => { close(); useReel.getState().patch(node.id, { color: c === node.data.color ? undefined : c }) }} />)}</div>}
+        {(close) => (
+          <div className="cr-group-colors">
+            {GROUP_COLORS.map((c) => (
+              <button
+                key={c}
+                className={c === node.data.color ? 'is-active' : ''}
+                style={{ background: c }}
+                onClick={() => { close(); useReel.getState().patch(node.id, { color: c === node.data.color ? undefined : c }) }}
+              />
+            ))}
+          </div>
+        )}
       </Drop>
       <Drop title={t('groups.layout')} label={<><IconArrange /><IconChevron /></>}>
         {(close) => ARRANGES.map((m) => <button key={m} className="cr-menu-item" onClick={() => { close(); arrangeGroup(node.id, m) }}>{ARRANGE_ICONS[m]}{t(`groups.layout.${m}`)}</button>)}

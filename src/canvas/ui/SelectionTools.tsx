@@ -37,7 +37,9 @@ export function SelectionTools({ nodes }: { nodes: ReelNode[] }) {
       )}
       <button className="cr-nt-btn" title={t('selection.copyHint')} onClick={() => duplicate()}><IconCopy />{t('selection.copy')}</button>
       {loose.length > 1 && <button className="cr-nt-btn" onClick={groupSelection}><KIND_ICONS.group size={16} />{t('context.group')}</button>}
-      {loose.length > 1 && !groups && <button className="cr-nt-btn" disabled={!boardable(nodes)} title={t('groupOps.boardTip')} onClick={() => boardSelection()}><IconBoard size={16} />{t('groupOps.board')}</button>}
+      {loose.length > 1 && !groups && (
+        <button className="cr-nt-btn" disabled={!boardable(nodes)} title={t('groupOps.boardTip')} onClick={() => boardSelection()}><IconBoard size={16} />{t('groupOps.board')}</button>
+      )}
       {groups > 1 && <button className="cr-nt-btn" title={t('groupOps.mergeTip')} onClick={mergeSelected}><KIND_ICONS.group size={16} />{t('groupOps.merge')}</button>}
       {savable(nodes).length > 0 && <button className="cr-nt-btn" onClick={() => attempt(saveSelection(nodes))}>{t('selectionOps.save')}</button>}
       {files > 0 && (

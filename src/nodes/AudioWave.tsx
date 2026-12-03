@@ -140,7 +140,11 @@ export function AudioWave({ node, src, tools = true }: { node: ReelNode; src: st
           className="cr-wave-head nodrag nopan"
           style={{ left: pct(time) }}
           onPointerDown={(e) => { if (trimming) return; e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); heading.current = true }}
-          onPointerMove={(e) => { if (!heading.current) return; const r = e.currentTarget.parentElement!.getBoundingClientRect(); seek(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * length) }}
+          onPointerMove={(e) => {
+            if (!heading.current) return
+            const r = e.currentTarget.parentElement!.getBoundingClientRect()
+            seek(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * length)
+          }}
           onPointerUp={() => { heading.current = false }}
         />
       </div>

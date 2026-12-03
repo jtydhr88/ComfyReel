@@ -34,7 +34,14 @@ function Cell({ e }: { e: HistoryEntry }) {
   const [length, setLength] = useState(0)
   const badge = length > 0 && <span className="cr-hist-length">{clock(length)}</span>
   if (e.kind === 'image') return <img src={e.src} loading="lazy" />
-  if (e.kind === 'audio') return <span className="cr-hist-audio"><KIND_ICONS.audio size={22} /><small>{e.name}</small><audio src={e.src} preload="metadata" hidden onLoadedMetadata={(ev) => setLength(ev.currentTarget.duration)} />{badge}</span>
+  if (e.kind === 'audio') {
+    return (
+      <span className="cr-hist-audio">
+        <KIND_ICONS.audio size={22} /><small>{e.name}</small>
+        <audio src={e.src} preload="metadata" hidden onLoadedMetadata={(ev) => setLength(ev.currentTarget.duration)} />{badge}
+      </span>
+    )
+  }
   return (
     <>
       <video
@@ -159,7 +166,11 @@ export function HistoryDialog() {
     chosen.forEach((e) => { const n = nodeOf(e); if (n) setRating(n.id, e.src, v) })
   }
   const act = {
-    remove: () => void ask({ title: t('hist.deleteManyTitle'), message: t('hist.deleteMany', chosen.length), confirm: t('home.delete'), danger: true }).then((ok) => { if (ok) { removeHistory(chosen.map((e) => e.src)); setPicked([]) } }),
+    remove: async () => {
+      if (!(await ask({ title: t('hist.deleteManyTitle'), message: t('hist.deleteMany', chosen.length), confirm: t('home.delete'), danger: true }))) return
+      removeHistory(chosen.map((e) => e.src))
+      setPicked([])
+    },
     download: () => chosen.forEach((e) => download(e.src)),
     save: () => void addSubjects(chosen.filter((e) => e.kind === 'image').map((e) => ({ name: e.name, kind: 'character', description: e.prompt, image: e.src }))),
     add: () => { place(chosen); close() },
@@ -191,7 +202,9 @@ export function HistoryDialog() {
           <span className="cr-gen-fill" />
           <button ref={ratingRef} className="cr-hist-btn" onClick={() => setPop(pop === 'rating' ? null : 'rating')}>{ratingName(rating)}<IconChevron size={10} /></button>
           <button className="cr-hist-btn" onClick={() => setOldest(!oldest)}>⇅ {t(oldest ? 'hist.oldest' : 'hist.newest')}</button>
-          <button className={`cr-hist-btn${batch ? ' is-active' : ''}`} title={t('hist.batchTip')} onClick={() => { setBatch(!batch); setPicked([]) }}><IconListView size={14} />{t('hist.batch')}</button>
+          <button className={`cr-hist-btn${batch ? ' is-active' : ''}`} title={t('hist.batchTip')} onClick={() => { setBatch(!batch); setPicked([]) }}>
+            <IconListView size={14} />{t('hist.batch')}
+          </button>
         </div>
         <div className="cr-hist-body" style={{ ['--cell' as string]: `${SIZES[size]}px` }} {...marquee.handlers}>
           {marquee.box && <div className="cr-hist-marquee" style={marquee.box} />}
@@ -253,7 +266,7 @@ export function HistoryDialog() {
           <footer className="cr-hist-foot">
             <span className="cr-hist-count"><IconFrame size={14} />{t('home.picked', chosen.length)}</span>
             <span className="cr-gen-fill" />
-            <button className="cr-hist-act is-danger" disabled={!chosen.length} onClick={act.remove}><IconTrash size={14} />{t('home.delete')}</button>
+            <button className="cr-hist-act is-danger" disabled={!chosen.length} onClick={() => void act.remove()}><IconTrash size={14} />{t('home.delete')}</button>
             <button className="cr-hist-act" disabled={!chosen.length} onClick={act.download}><IconDownload size={14} />{t('tools.download')}</button>
             <button ref={rateRef} className="cr-hist-act" disabled={!chosen.length} onClick={() => setPop('rate')}>☆ {t('hist.rate')}</button>
             <button className="cr-hist-act" disabled={!chosen.some((e) => e.kind === 'image')} onClick={act.save}>{t('hist.save')}</button>

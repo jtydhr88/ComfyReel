@@ -94,6 +94,10 @@ export function VideoPlayer({ id, src, selected, onMeta, bar = true }: { id: str
     setTime(at)
   }
   const frame = (at: FrameAt) => attempt(captureFrame(nodeById(id)!, src, at, video.current?.currentTime ?? 0).then((name) => toast(t('p2av.captured', name))))
+  const mute = () => {
+    if (volume) loud.current = volume
+    setVolume(volume ? 0 : loud.current || 50)
+  }
   const share = length ? (time / length) * 100 : 0
   if (source === 'missing') return <MissingSource />
   return (
@@ -135,7 +139,7 @@ export function VideoPlayer({ id, src, selected, onMeta, bar = true }: { id: str
         </div>
         <span>{length ? clock(length) : ''}</span>
         <div className="cr-vbar-slot">
-          <button className="cr-vbar-icon" title={t('tb.volume')} onPointerEnter={() => setPop('volume')} onClick={() => { if (volume) loud.current = volume; setVolume(volume ? 0 : loud.current || 50) }}>{volume ? <IconSound /> : <IconSoundOff />}</button>
+          <button className="cr-vbar-icon" title={t('tb.volume')} onPointerEnter={() => setPop('volume')} onClick={mute}>{volume ? <IconSound /> : <IconSoundOff />}</button>
           {pop === 'volume' && (
             <div className="cr-tb-menu is-up cr-vbar-volume">
               <input type="range" min={0} max={100} value={volume} onChange={(e) => setVolume(Number(e.target.value))} />

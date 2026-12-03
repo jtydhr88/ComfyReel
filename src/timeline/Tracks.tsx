@@ -4,7 +4,10 @@ import { t } from '../platform/i18n'
 import { nodeById } from '../canvas/store'
 import { IconSoundOff, IconTransition } from '../ui/icons'
 import { useEdit } from './editStore'
-import { audioTrackCount, audioTrackOf, clock, dbToGain, endOf, mainClips, mainTrack, moveClip, patchClip, round, setTransition, speedOf, trimEdge, type Clip, type TextItem, type Timeline } from './model'
+import {
+  audioTrackCount, audioTrackOf, clock, dbToGain, endOf, mainClips, mainTrack, moveClip, patchClip, round, setTransition, speedOf, trimEdge,
+  type Clip, type TextItem, type Timeline,
+} from './model'
 import { filmstrip, sourceUrl, waveform } from './sources'
 import { nearestFree } from './text'
 import { TrackHeads } from './TrackHeads'
@@ -189,7 +192,8 @@ export function Tracks({ onContext }: { onContext: (at: { x: number; y: number }
     if (e.button !== 0) return
     e.stopPropagation()
     const armed = mode !== 'move' || selected.includes(id)
-    drag.current = armed ? { mode, id, x: e.clientX, y: e.clientY, scroll: scroller.current!.scrollLeft, base: tl, moved: false, guide: null, band: mode === 'volume' ? e.currentTarget.getBoundingClientRect() : undefined } : null
+    const band = mode === 'volume' ? e.currentTarget.getBoundingClientRect() : undefined
+    drag.current = armed ? { mode, id, x: e.clientX, y: e.clientY, scroll: scroller.current!.scrollLeft, base: tl, moved: false, guide: null, band } : null
     if (mode === 'seek') seekAt(e.clientX)
     else if (mode.startsWith('text')) {
       selectText(id)

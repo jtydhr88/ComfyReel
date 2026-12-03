@@ -126,7 +126,10 @@ export function GroupNode(props: NodeProps<NodeOf<'group'>>) {
   const board = node.data.board
   useRefit(node.id, !board)
   return (
-    <div className={`cr-group${node.selected ? ' is-selected' : ''}${board ? ' is-board' : ''}${node.data.color ? ' is-tinted' : ''}`} style={node.data.color ? { '--group-color': node.data.color } as CSSProperties : undefined}>
+    <div
+      className={`cr-group${node.selected ? ' is-selected' : ''}${board ? ' is-board' : ''}${node.data.color ? ' is-tinted' : ''}`}
+      style={node.data.color ? { '--group-color': node.data.color } as CSSProperties : undefined}
+    >
       <NodeResizer isVisible={!!node.selected && !board} minWidth={120} minHeight={80} lineClassName="cr-group-line" handleClassName="cr-group-handle" onResizeEnd={() => coverGroup(node.id)} />
       {board && <Slots id={node.id} board={board} />}
       <div className="cr-group-title">

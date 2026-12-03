@@ -4,7 +4,7 @@ export interface Rect { left: number; top: number; width: number; height: number
 
 const START_PX = 5
 
-export const boxOf = (a: { x: number; y: number }, b: { x: number; y: number }): Rect =>
+const boxOf = (a: { x: number; y: number }, b: { x: number; y: number }): Rect =>
   ({ left: Math.min(a.x, b.x), top: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) })
 
 const meets = (a: Rect, b: DOMRect) => a.left < b.right && a.left + a.width > b.left && a.top < b.bottom && a.top + a.height > b.top

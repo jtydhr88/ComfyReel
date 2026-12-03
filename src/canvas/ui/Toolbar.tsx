@@ -71,7 +71,7 @@ export function CanvasControls() {
     if (typed && v > 0) void rf.zoomTo(Math.max(MIN_ZOOM, Math.min(8, v / 100)), { duration: 200 })
   }
   const tidyUp = () => {
-    if (!tidyCanvas(rf.fitView)) toast(t('arrange.noChange'))
+    void tidyCanvas(rf.fitView).then((ok) => { if (!ok) toast(t('arrange.noChange')) })
   }
   return (
     <div className={`cr-zoom${ui.panel === 'assets' ? ' is-docked' : ''}`}>

@@ -47,8 +47,8 @@ interface Props {
 export function ContextMenu({ target, onClose, onAdd }: Props) {
   const rf = useReactFlow()
   const centre = () => rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 })
-  const tidyNode = (node: ReelNode) => {
-    const done = tidyWorkflow(node.id)
+  const tidyNode = async (node: ReelNode) => {
+    const done = await tidyWorkflow(node.id)
     if (!done) return toast(t('arrange.cannotTidy'), true)
     setTimeout(() => void rf.fitView({ nodes: done.ids.map((id) => ({ id })), duration: 300, padding: 0.15 }), 50)
     toast(t(done.changed ? 'arrange.workflowTidied' : 'arrange.noChange'))
@@ -121,7 +121,7 @@ export function ContextMenu({ target, onClose, onAdd }: Props) {
         )}
         {image && item(t('menu.panorama'), () => usePano.setState({ node, src: image }), undefined, panorama ? undefined : t('menu.panoramaHint'), busy || !panorama)}
         {image && item(t('context.saveSubject'), () => void addSubject({ name: node.data.name, kind: 'character', description: node.data.prompt, image }).then(() => toast(t('subj.created'))), undefined, undefined, busy)}
-        {item(t('menu.tidy'), () => tidyNode(node), undefined, undefined, busy)}
+        {item(t('menu.tidy'), () => void tidyNode(node), undefined, undefined, busy)}
         {many && item(t(node.type === 'image' ? 'parity.expandImages' : 'parity.expandVideos'), () => expandOutputs(node), undefined, undefined, busy)}
         {many && item(t(node.type === 'image' ? 'parity.deleteOtherImages' : 'parity.deleteOtherVideos'), () => keepFirstOutput(node), undefined, undefined, busy)}
         <div className="cr-menu-sep" />
@@ -154,7 +154,7 @@ export function ContextMenu({ target, onClose, onAdd }: Props) {
         <div className="cr-menu-sep" />
         {item(t('context.paste'), () => void pasteSystem(flow, centre()), 'Ctrl V')}
         {item(t('context.selectAll'), selectAll, 'Ctrl A')}
-        {item(t('controls.tidy'), () => { if (!tidyCanvas(rf.fitView)) toast(t('arrange.noChange')) }, 'Alt Shift F')}
+        {item(t('controls.tidy'), () => void tidyCanvas(rf.fitView).then((ok) => { if (!ok) toast(t('arrange.noChange')) }), 'Alt Shift F')}
       </>
     )
   }

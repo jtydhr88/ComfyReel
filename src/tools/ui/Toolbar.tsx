@@ -88,7 +88,11 @@ export function Toolbar({ node, src }: { node: ReelNode; src: string }) {
       {kind !== 'audio' && <IconBtn icon={<IconExpand />} title={t('tools.fullscreen')} onClick={() => {
         const card = document.querySelector<HTMLVideoElement>(`.react-flow__node[data-id="${node.id}"] video`)
         card?.pause()
-        show(<Lightbox src={src} kind={kind} list={node.data.outputs} startAt={card?.currentTime ?? playback.get(node.id)?.time} onTime={(time) => { playback.set(node.id, { ...playback.get(node.id), time }); if (card) card.currentTime = time }} onClose={() => show(null)} />)
+        const resume = (time: number) => {
+          playback.set(node.id, { ...playback.get(node.id), time })
+          if (card) card.currentTime = time
+        }
+        show(<Lightbox src={src} kind={kind} list={node.data.outputs} startAt={card?.currentTime ?? playback.get(node.id)?.time} onTime={resume} onClose={() => show(null)} />)
       }} />}
       <IconBtn icon={<IconCustomize />} title={t('tbc.title')} onClick={() => show(<CustomizeBar kind={kind} onClose={() => show(null)} />)} />
       {overlay}

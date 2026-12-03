@@ -84,7 +84,17 @@ export function Lightbox({ src, kind, onClose: done, list = [src], startAt, onTi
           onPointerMove={move}
           onPointerUp={() => { grip.current = null }}
         />
-      ) : <video ref={film} src={shown} controls autoPlay loop onClick={(e) => e.stopPropagation()} onLoadedMetadata={(e) => { if (startAt && shown === src && startAt < e.currentTarget.duration) e.currentTarget.currentTime = startAt }} />}
+      ) : (
+        <video
+          ref={film}
+          src={shown}
+          controls
+          autoPlay
+          loop
+          onClick={(e) => e.stopPropagation()}
+          onLoadedMetadata={(e) => { if (startAt && shown === src && startAt < e.currentTarget.duration) e.currentTarget.currentTime = startAt }}
+        />
+      )}
       {list[at - 1] && <button className="cr-lightbox-step is-prev" onClick={(e) => { e.stopPropagation(); step(-1) }}><IconChevronRight size={22} /></button>}
       {list[at + 1] && <button className="cr-lightbox-step" onClick={(e) => { e.stopPropagation(); step(1) }}><IconChevronRight size={22} /></button>}
       <button className="cr-lightbox-close" onClick={onClose}><IconClose size={22} /></button>

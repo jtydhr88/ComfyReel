@@ -51,6 +51,7 @@ import { GpuNotice } from '../../three/GpuGate'
 import { IconScissors, IconTap, KIND_ICONS } from '../../ui/icons'
 import { insertSubject } from '../../library/ui/LibraryPanels'
 import { Flow, SelectionOverlays } from './Flow'
+import { glideTo, noneInView, zoomToCard } from './viewMoves'
 import { confirmKeyDelete } from './nodeActions'
 import { closeEditor } from '../../opening/store'
 import { OpeningHost } from '../../opening/ui/Editor'
@@ -103,7 +104,6 @@ const CONTROLS = 'button, a[href], select, [role="button"], [role="tab"], [role=
 
 const onControl = (e: KeyboardEvent) => !!(e.target as HTMLElement).closest?.(CONTROLS)
 
-const FOCUS_MARGIN = 160
 const LOOK_MS = 250
 const NO_FOCUS = ['group', 'script', 'memo', 'text', 'director3d']
 const FOCUS_IGNORE = 'a, button, input, select, textarea, [contenteditable="true"], [role="button"], .react-flow__node-toolbar, .cr-node-title, .cr-group-title'
@@ -192,7 +192,7 @@ export function Canvas() {
         for (const n of useReel.getState().nodes) if (n.selected && !n.data.job && canGenerate(n)) void confirmRegenerate(n).then((ok) => ok && run(n.id))
         return
       }
-      if (e.altKey && e.shiftKey && key === 'f') { handled(); if (!tidyCanvas(rf.fitView)) toast(t('arrange.noChange')); return }
+      if (e.altKey && e.shiftKey && key === 'f') { handled(); return void tidyCanvas(rf.fitView).then((ok) => { if (!ok) toast(t('arrange.noChange')) }) }
       if (mod || e.altKey) return
       if (key === 'tab') {
         handled()
@@ -245,7 +245,8 @@ export function Canvas() {
     if (choice === 'upload') return void chooseFiles('image/*,video/*,audio/*', true).then((files) => placeUploads(files, at))
     if (choice === 'breakdown') return void pickFiles('video/*', false).then(([v]) => v && useTool.getState().open(addNode('video', at, { outputs: [v.url], name: v.name }), 'breakdown'))
     const describes = choice === 'text' && !!m.from?.source && nodeById(m.from.id)?.type === 'image'
-    const id = choice === 'edit' ? addNode('video', at, editData()) : action ? addNode('custom', at, customData(action)) : addNode(choice as Kind, at, describes ? { prompt: t('text.describePrompt') } : {})
+    const fresh = describes ? { prompt: t('text.describePrompt') } : {}
+    const id = choice === 'edit' ? addNode('video', at, editData()) : action ? addNode('custom', at, customData(action)) : addNode(choice as Kind, at, fresh)
     if (!m.from) return
     const [source, target] = m.from.source ? [m.from.id, id] : [id, m.from.id]
     if (admitLink(source, target)) link(source, target)
@@ -361,12 +362,7 @@ export function Canvas() {
     const kept = nodeById(node.id)
     if (editing || !kept || NO_FOCUS.includes(kept.type!) || isEdit(kept) || (e.target as HTMLElement).closest(FOCUS_IGNORE)) return
     const card = (e.currentTarget as HTMLElement).querySelector('.cr-node-surface') ?? (e.currentTarget as HTMLElement)
-    const box = root.current!.getBoundingClientRect()
-    const r = card.getBoundingClientRect()
-    const from = rf.screenToFlowPosition({ x: r.left, y: r.top })
-    const to = rf.screenToFlowPosition({ x: r.right, y: r.bottom })
-    const zoom = Math.max(MIN_ZOOM, Math.min((box.width - FOCUS_MARGIN) / (to.x - from.x), (box.height - FOCUS_MARGIN) / (to.y - from.y), 2))
-    void rf.setViewport({ x: box.width / 2 - ((from.x + to.x) / 2) * zoom, y: box.height / 2 - ((from.y + to.y) / 2) * zoom, zoom }, { duration: 300 })
+    zoomToCard(rf, root.current!.getBoundingClientRect(), card)
   }
 
   const onNodeContextMenu = (e: MouseEvent, node: Node) => {
@@ -386,10 +382,7 @@ export function Canvas() {
 
   const lookAround = () => {
     const box = root.current?.getBoundingClientRect()
-    if (!box) return
-    const { x, y, zoom } = rf.getViewport()
-    const view = { x: -x / zoom, y: -y / zoom, width: box.width / zoom, height: box.height / zoom }
-    setLost(useReel.getState().nodes.length > 0 && rf.getIntersectingNodes(view).length === 0)
+    if (box) setLost(useReel.getState().nodes.length > 0 && noneInView(rf, box))
   }
   const panning = hand || space
   const gestures = useGestures(root, { editing: !!editing, panning, space })
@@ -447,7 +440,7 @@ export function Canvas() {
             style={{ width: 150, height: 110 }}
             pannable
             zoomable
-            onClick={(_, at) => { const box = root.current!.getBoundingClientRect(); const zoom = rf.getZoom(); void rf.setViewport({ x: box.width / 2 - at.x * zoom, y: box.height / 2 - at.y * zoom, zoom }, { duration: 300 }) }}
+            onClick={(_, at) => glideTo(rf, root.current!.getBoundingClientRect(), at)}
             nodeColor="#525252"
             nodeBorderRadius={2}
             maskColor="rgba(255, 255, 255, 0.04)"

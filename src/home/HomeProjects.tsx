@@ -104,7 +104,14 @@ export function ProjectsView({ projects, onBack, onChanged }: Props) {
         <b>{t('home.allProjects')}</b>
         <span className="cr-gen-fill" />
         <label className="cr-proj-search">
-          <IconSearch size={14} /><input placeholder={t('home.search')} value={input} onChange={(e) => setInput(e.target.value)} onCompositionStart={() => setComposing(true)} onCompositionEnd={(e) => { setInput(e.currentTarget.value); setComposing(false) }} />
+          <IconSearch size={14} />
+          <input
+            placeholder={t('home.search')}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onCompositionStart={() => setComposing(true)}
+            onCompositionEnd={(e) => { setInput(e.currentTarget.value); setComposing(false) }}
+          />
           {input && <button title={t('home2.clear')} onClick={() => setInput('')}><IconClose size={12} /></button>}
         </label>
         <button className="cr-proj-btn" onClick={() => setTrash(true)}><IconTrash size={14} />{t('home.nav.trash')}</button>

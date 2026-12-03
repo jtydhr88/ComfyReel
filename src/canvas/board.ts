@@ -115,7 +115,7 @@ function place(nodes: ReelNode[], id: string): ReelNode[] {
 
 const pattern = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('\\{0\\}', '\\d+')}$`)
 
-export const defaultGroupName = (name: string) => !name.trim() || pattern(t('board.name')).test(name) || pattern(`${t('node.group')} {0}`).test(name)
+const defaultGroupName = (name: string) => !name.trim() || pattern(t('board.name')).test(name) || pattern(`${t('node.group')} {0}`).test(name)
 
 function named(nodes: ReelNode[], id: string): ReelNode[] {
   const group = groupOf(nodes, id)!

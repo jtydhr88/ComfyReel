@@ -46,6 +46,7 @@ export function AssetLibrary() {
   const [over, setOver] = useState<string | null>(null)
   const clicking = useRef<ReturnType<typeof setTimeout>>(undefined)
   const createRef = useRef<HTMLButtonElement>(null)
+  const centre = () => rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 })
   const filterRef = useRef<HTMLButtonElement>(null)
   useEffect(() => { void loadSubjects(); void loadFolders() }, [])
 
@@ -238,7 +239,7 @@ export function AssetLibrary() {
             {!!card.subject.tags?.length && <div className="cr-lib-card-tags">{card.subject.tags.map((x) => <small key={x} className="cr-lib-tag">{x}</small>)}</div>}
             <div className="cr-lib-card-acts">
               <button onClick={() => { setEditing(card.subject); setCard(null) }}>{t('lib.edit')}</button>
-              <button className="is-primary" onClick={() => { insertSubject(card.subject, rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 })); setCard(null) }}>{t('chars.addToCanvas')}</button>
+              <button className="is-primary" onClick={() => { insertSubject(card.subject, centre()); setCard(null) }}>{t('chars.addToCanvas')}</button>
             </div>
           </div>
         </>,

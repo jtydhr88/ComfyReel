@@ -140,7 +140,9 @@ export function MediaNode(props: NodeProps<NodeOf<'image' | 'video' | 'audio'>>)
   }
   return (
     <NodeShell node={node} width={w} height={h} info={dims?.src === src ? dims.size : undefined}>
-      {src ? <Output node={node} src={src} width={w} onDims={(dw, dh) => setDims({ src, size: `${dw} × ${dh}` })} /> : local ? <Uploading {...local} /> : !node.data.job && !node.data.error && <Empty node={node} />}
+      {src
+        ? <Output node={node} src={src} width={w} onDims={(dw, dh) => setDims({ src, size: `${dw} × ${dh}` })} />
+        : local ? <Uploading {...local} /> : !node.data.job && !node.data.error && <Empty node={node} />}
       {src && !node.data.job && <ToolLayer node={node} src={src} />}
       {src && node.type === 'image' && <MarkLayer node={node} />}
       {src && !node.data.job && !node.data.op && <ReplaceButton node={node} />}

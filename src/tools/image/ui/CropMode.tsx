@@ -15,7 +15,7 @@ import '../../../styles/image-tools.css'
 
 interface CropState { box: Box; ratio: Ratio; dims: [number, number] | null }
 
-export const useCrop = create<CropState>(() => ({ box: WHOLE, ratio: 'original', dims: null }))
+const useCrop = create<CropState>(() => ({ box: WHOLE, ratio: 'original', dims: null }))
 
 export function openCrop(node: string, mode: 'crop' | 'videoCrop', dims: [number, number] | null) {
   useCrop.setState(mode === 'crop' ? { box: WHOLE, ratio: 'original', dims } : { box: INSET, ratio: 'free', dims })
