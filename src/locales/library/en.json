@@ -63,6 +63,7 @@
   "assets.locateGroup": "Go to group",
   "assets.more": "More",
   "assets.copy": "Duplicate",
+  "assets.toAgent": "Send to the agent",
   "assets.noMatch": "No nodes match this filter",
   "assets.collapse": "Collapse sidebar",
   "assets.count": "{0} nodes",

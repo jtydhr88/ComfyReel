@@ -14,6 +14,11 @@ import { IconFilter, IconGrid, IconStar, IconStarFilled } from '../../generation
 import { IconCheck, IconChevron, IconClose, IconMore, IconSearch, KIND_ICONS } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 import { toast } from '../../ui/Toast'
+import { download } from '../../platform/download'
+import { deleteFromMenu } from '../../canvas/ui/nodeActions'
+import { attach } from '../../agent/modes'
+import { nodeItem } from '../../agent/ui/AgentComposer'
+import { useBot } from '../../agent/bot'
 import { useTool } from '../../tools/mode'
 import { CanvasTitle, LogoMenu } from '../../canvas/ui/TopBar'
 import { useUi } from '../../canvas/ui/uiState'
@@ -264,8 +269,10 @@ export function AssetsDrawer() {
         <button onClick={() => act((n) => setRenaming(n.id))}>{t('home.rename')}</button>
         <button onClick={() => act(copy)}>{t('assets.copy')}</button>
         <button onClick={() => act(star)}>{t(menu?.node.data.favorite ? 'favs.unfavorite' : 'favs.favorite')}</button>
+        {menu && menu.node.type !== 'text' && menu.node.type !== 'script' && currentOutput(menu.node) && <button onClick={() => act((n) => download(currentOutput(n)!))}>{t('tools.download')}</button>}
+        <button onClick={() => act((n) => { attach(nodeItem(n)); useBot.setState({ open: true }) })}>{t('assets.toAgent')}</button>
         <div className="cr-menu-sep" />
-        <button className="is-danger" onClick={() => act((n) => void rf.deleteElements({ nodes: [n] }))}>{t('home.delete')}</button>
+        <button className="is-danger" onClick={() => act((n) => void deleteFromMenu(n, (nodes) => rf.deleteElements({ nodes })))}>{t('home.delete')}</button>
       </Popover>
     </aside>
   )

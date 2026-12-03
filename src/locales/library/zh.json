@@ -63,6 +63,7 @@
   "assets.locateGroup": "定位到分组",
   "assets.more": "更多操作",
   "assets.copy": "复制",
+  "assets.toAgent": "发给 Agent",
   "assets.noMatch": "该筛选条件下暂无节点",
   "assets.collapse": "收起节点侧栏",
   "assets.count": "共 {0} 节点",

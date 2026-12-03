@@ -224,6 +224,7 @@
 .cr-sc-tips, .cr-sc-chips { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .cr-sc-tips button, .cr-sc-chips button { height: 28px; padding: 0 10px; border-radius: var(--radius-md); border: 1px solid var(--border); color: var(--muted); font-size: 12px; }
 .cr-sc-tips button:hover, .cr-sc-chips button:hover { color: var(--fg); }
+.cr-sc-tips button.is-active { color: var(--fg); border-color: var(--fg); }
 .cr-sc-chips button.is-active { background: var(--gray-3a); border-color: var(--border-strong); color: var(--fg); }
 .cr-sc-sizes { width: 340px; }
 .cr-sc-sizes input { height: 32px; padding: 0 10px; border: 0; border-radius: var(--radius-md); outline: none; background: var(--gray-1f); font-size: 13px; }

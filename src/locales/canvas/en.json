@@ -189,6 +189,8 @@
   "board.images": "A storyboard group takes pictures",
   "board.full": "The storyboard grid is full",
   "board.added": "Added to the storyboard group",
+  "board.fromLocal": "Upload from computer",
+  "board.fromHistory": "Pick from history",
   "board.grid": "Grid {0}×{1}",
   "board.gridTip": "Change the number of cells in the storyboard grid",
   "board.custom": "Custom",

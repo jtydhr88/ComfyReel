@@ -40,6 +40,27 @@ export const slotAt = (i: number, cols: number, board: Board) => {
   return { x: INSET + (i % cols) * (w + GAP), y: INSET + Math.floor(i / cols) * (h + GAP), w, h }
 }
 
+export function liveOrder(nodes: ReelNode[], id: string): { nodes: ReelNode[]; cell: string; at: { x: number; y: number } } | null {
+  const board = groupOf(nodes, id)?.data.board
+  const cells = cellsOf(nodes, id)
+  const dragged = cells.find((n) => n.dragging)
+  if (!board || board.free || !dragged) return null
+  const { cols } = gridOf(cells.length, board)
+  const [w, h] = sizeFor(ratioOf(board.ratio))
+  const col = Math.min(cols - 1, Math.max(0, Math.floor((dragged.position.x + w / 2 - INSET) / (w + GAP))))
+  const row = Math.max(0, Math.floor((dragged.position.y + h / 2 - INSET) / (h + GAP)))
+  const order = cells.filter((n) => n !== dragged)
+  const slot = Math.min(row * cols + col, order.length)
+  order.splice(slot, 0, dragged)
+  const index = new Map(order.map((n, i) => [n.id, i]))
+  const place = (i: number) => { const { x, y } = slotAt(i, cols, board); return { x, y } }
+  return {
+    nodes: nodes.map((n) => (n.parentId === id && n !== dragged ? { ...n, position: place(index.get(n.id)!) } : n)),
+    cell: dragged.id,
+    at: place(slot),
+  }
+}
+
 const kept = (free: Record<string, number[]>, cells: ReelNode[]) => cells.length === Object.keys(free).length
   && cells.every((n) => free[n.id] && Math.abs(n.position.x - free[n.id][0]) < 1 && Math.abs(n.position.y - free[n.id][1]) < 1)
 
@@ -83,9 +104,19 @@ function place(nodes: ReelNode[], id: string): ReelNode[] {
   })
 }
 
+const pattern = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('\\{0\\}', '\\d+')}$`)
+
+export const defaultGroupName = (name: string) => !name.trim() || pattern(t('board.name')).test(name) || pattern(`${t('node.group')} {0}`).test(name)
+
+function named(nodes: ReelNode[], id: string): ReelNode[] {
+  const group = groupOf(nodes, id)!
+  const name = t('board.name', cellsOf(nodes, id).length)
+  return defaultGroupName(group.data.name) && group.data.name !== name ? nodes.map((n) => (n.id === id ? withData(n, { name }) : n)) : nodes
+}
+
 function update(id: string, fn: (nodes: ReelNode[]) => ReelNode[]) {
   const { nodes, edges, setGraph } = useReel.getState()
-  setGraph(place(fn(nodes), id), edges)
+  setGraph(named(place(fn(nodes), id), id), edges)
 }
 
 export function relayout(id: string) {
@@ -103,7 +134,7 @@ export function makeBoard(id: string) {
   const side = Math.ceil(Math.sqrt(count))
   const board: Board = { cols: side, rows: side, ratio: '16:9' }
   update(id, (list) => list.map((n) => {
-    if (n.id === id) return withData(n, { board, name: t('board.name', count) })
+    if (n.id === id) return withData(n, { board })
     return n.parentId === id ? withRatio(n, board.ratio) : n
   }))
 }

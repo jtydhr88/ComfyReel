@@ -7,6 +7,7 @@ import { clipPrompt, generateShots, generateShotVideos, readyRefs, REF_LIMIT, sh
 import { kindNode, useReel, type NodeOf } from '../../canvas/store'
 import { Check, Modal } from './Modal'
 import { assetImage } from '../stages'
+import { focusOn } from '../../canvas/focus'
 import '../../styles/script.css'
 
 export type BatchKind = 'shots' | 'videos'
@@ -17,6 +18,7 @@ function focusGroup(ids: string[]) {
   const { nodes, edges, setGraph } = useReel.getState()
   const group = nodes.find((n) => n.id === ids[0])?.parentId
   setGraph(nodes.map((n) => ({ ...n, selected: n.id === group })), edges)
+  if (group) focusOn([group])
 }
 
 function Row({ shot, on, summary, full, extra, onToggle }: { shot: Shot; on: boolean; summary: string; full: string; extra?: ReactNode; onToggle: () => void }) {

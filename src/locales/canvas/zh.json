@@ -189,6 +189,8 @@
   "board.images": "分镜组支持图像内容",
   "board.full": "分镜宫格已满，无法继续添加",
   "board.added": "已添加到分镜组",
+  "board.fromLocal": "从本地上传",
+  "board.fromHistory": "从历史记录选择",
   "board.grid": "宫格 {0}×{1}",
   "board.gridTip": "修改分镜中宫格的数量",
   "board.custom": "自定义",
