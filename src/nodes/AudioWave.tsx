@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 
 import type { ReelNode } from '../canvas/store'
 import { IconPause, IconPlay } from '../ui/icons'
-import { fitTrim, initialTrim, stamp, TRIM_MIN, useRange } from '../audio/trim'
+import { fitTrim, initialTrim, stamp, TRIM_MIN, useRange, useTryRate } from '../audio/trim'
 import { useActiveTool } from '../tools/mode'
 import { usePlayhead } from './VideoPlayer'
 import { MissingSource, useSourceState } from './MissingSource'
@@ -34,6 +34,9 @@ export function AudioWave({ node, src, tools = true }: { node: ReelNode; src: st
   const range = useRange((s) => s.range)
   const grip = useRef<{ part: 'start' | 'end' | 'body'; from: number; range: [number, number]; moved: boolean } | null>(null)
   const [source, failed] = useSourceState(src)
+  const rate = useTryRate((s) => s[node.id] ?? 1)
+  const heading = useRef(false)
+  useEffect(() => { if (audio.current) audio.current.playbackRate = rate }, [rate])
 
   useEffect(() => {
     let live = true
@@ -124,7 +127,7 @@ export function AudioWave({ node, src, tools = true }: { node: ReelNode; src: st
   return (
     <div className={`cr-wave${trimming ? ' is-trimming' : ''}`}>
       <audio ref={audio} src={src} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onTimeUpdate={(e) => tick(e.currentTarget.currentTime)} />
-      <div className="cr-wave-box nodrag nopan nowheel" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      <div className={`cr-wave-box${trimming ? ' nodrag nopan nowheel' : ''}`} onPointerDown={trimming ? down : undefined} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <canvas ref={canvas} />
         {trimming && range && (
           <>
@@ -133,10 +136,16 @@ export function AudioWave({ node, src, tools = true }: { node: ReelNode; src: st
             <span className="cr-wave-sel" style={{ left: pct(range[0]), width: `calc(${pct(range[1])} - ${pct(range[0])})` }}><i /><i /><b>{(range[1] - range[0]).toFixed(2)} s</b></span>
           </>
         )}
-        <span className="cr-wave-head" style={{ left: pct(time) }} />
+        <span
+          className="cr-wave-head nodrag nopan"
+          style={{ left: pct(time) }}
+          onPointerDown={(e) => { if (trimming) return; e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); heading.current = true }}
+          onPointerMove={(e) => { if (!heading.current) return; const r = e.currentTarget.parentElement!.getBoundingClientRect(); seek(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * length) }}
+          onPointerUp={() => { heading.current = false }}
+        />
       </div>
       <div className="cr-wave-foot">
-        <span>{stamp(time)} / {stamp(length)}</span>
+        <span>{stamp(time / rate)} / {stamp(length / rate)}</span>
         <button className="cr-wave-play nodrag" onClick={toggle}>{playing ? <IconPause size={12} /> : <IconPlay size={12} />}</button>
       </div>
     </div>

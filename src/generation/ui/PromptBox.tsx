@@ -10,7 +10,7 @@ import { IconClose, IconExpand } from '../../ui/icons'
 import { applyLinks, autoLinks, useAutoLink, type Hit } from '../autoLink'
 import { AutoLinkTip } from './AutoLink'
 import { mentionCandidates, MentionMenu, selectable } from './Mentions'
-import { presetOf } from './PresetPicker'
+import { presetOf, usePresetMenu } from './PresetPicker'
 import { placeCaret, readPrompt, renderPrompt, selectionOf, type PromptContext } from './promptDom'
 import '../../styles/generation.css'
 
@@ -101,6 +101,11 @@ function PromptArea({ node, area, className, onSubmit, hint, disabled }: AreaPro
     const over = max ? Math.min(at, Math.max(0, text.length - max)) : 0
     const next = (text.slice(0, at - over) + text.slice(at)).slice(0, max)
     at -= over
+    if (node.type === 'image' && !node.data.op && next === '/') {
+      shown.current = null
+      setPrompt(node, '')
+      return usePresetMenu.setState({ node: node.id })
+    }
     if (next === raw) shown.current = `${next}\u0000${JSON.stringify(ctx)}`
     setPrompt(node, next)
     if (next !== raw) move(at)

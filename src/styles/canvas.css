@@ -255,6 +255,9 @@
 .cr-wave.is-trimming .cr-wave-box { cursor: col-resize; }
 .cr-wave-box canvas { width: 100%; height: 100%; display: block; }
 .cr-wave-head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #f53f3f; pointer-events: none; }
+.cr-wave-head { cursor: ew-resize; pointer-events: auto; }
+.cr-wave.is-trimming .cr-wave-head { pointer-events: none; }
+.cr-wave-head::before { content: ''; position: absolute; top: 0; bottom: 0; left: -8px; width: 16px; }
 .cr-wave-dim { position: absolute; top: 0; bottom: 0; background: var(--black-55); pointer-events: none; }
 .cr-wave-sel { position: absolute; top: 0; bottom: 0; border: 2px solid var(--white); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .cr-wave-sel i { position: absolute; top: 50%; width: 6px; height: 28px; margin-top: -14px; border-radius: 3px; background: var(--white); }

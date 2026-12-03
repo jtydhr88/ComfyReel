@@ -55,6 +55,7 @@ export function VideoPlayer({ id, src, selected, onMeta, bar = true }: { id: str
   const setVolume = (v: number) => { setVolumeState(v); remember(id, { volume: v }) }
   const [pop, setPop] = useState<'volume' | 'capture' | null>(null)
   const scrubbing = useRef(false)
+  const loud = useRef(50)
   useEffect(() => { if (video.current) video.current.volume = volume / 100 }, [volume, live])
   useEffect(() => {
     if (live) return
@@ -134,7 +135,7 @@ export function VideoPlayer({ id, src, selected, onMeta, bar = true }: { id: str
         </div>
         <span>{length ? clock(length) : ''}</span>
         <div className="cr-vbar-slot">
-          <button className="cr-vbar-icon" title={t('tb.volume')} onClick={() => setPop(pop === 'volume' ? null : 'volume')}>{volume ? <IconSound /> : <IconSoundOff />}</button>
+          <button className="cr-vbar-icon" title={t('tb.volume')} onPointerEnter={() => setPop('volume')} onClick={() => { if (volume) loud.current = volume; setVolume(volume ? 0 : loud.current || 50) }}>{volume ? <IconSound /> : <IconSoundOff />}</button>
           {pop === 'volume' && (
             <div className="cr-tb-menu is-up cr-vbar-volume">
               <input type="range" min={0} max={100} value={volume} onChange={(e) => setVolume(Number(e.target.value))} />
@@ -143,7 +144,7 @@ export function VideoPlayer({ id, src, selected, onMeta, bar = true }: { id: str
           )}
         </div>
         <div className="cr-vbar-slot">
-          <button className="cr-vbar-icon" title={t('tb.frame.current')} onClick={() => setPop(pop === 'capture' ? null : 'capture')}><IconCapture /></button>
+          <button className="cr-vbar-icon" title={t('tb.frame.current')} onPointerEnter={() => setPop('capture')} onClick={() => { setPop(null); frame('current') }}><IconCapture /></button>
           {pop === 'capture' && (
             <div className="is-up-wrap">
               <Menu close={() => setPop(null)} items={(['current', 'first', 'last'] as const).map((at) => ({ label: t(`tb.frame.${at}`), act: () => frame(at) }))} />
