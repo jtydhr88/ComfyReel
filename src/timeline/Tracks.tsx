@@ -126,6 +126,7 @@ function moveText(tl: Timeline, id: string, dt: number, mode: Drag['mode'], snap
   return { ...tl, texts: tl.texts.map((x) => edit(x, tl.texts)), subtitles: tl.subtitles.map((x) => edit(x, tl.subtitles)) }
 }
 
+const INSERT_PX = 8
 const EDGE_ZONE = 40
 const EDGE_STEP = 12
 
@@ -168,16 +169,20 @@ export function Tracks({ onContext }: { onContext: (at: { x: number; y: number }
   }
 
   const rowAt = (clientY: number): { row: Row; insert: boolean } | null => {
-    const els = [...inner.current!.querySelectorAll<HTMLElement>('[data-row]')]
-    for (const el of els) {
-      const r = el.getBoundingClientRect()
-      if (clientY >= r.top && clientY < r.bottom) return { row: rows.find((x) => x.key === el.dataset.row)!, insert: false }
+    const boxes = [...inner.current!.querySelectorAll<HTMLElement>('[data-row]')].map((el) => ({ row: rows.find((x) => x.key === el.dataset.row)!, r: el.getBoundingClientRect() }))
+    const video = boxes.filter((b) => b.row.kind === 'video')
+    const audio = boxes.filter((b) => b.row.kind === 'audio')
+    if (video[0] && clientY < video[0].r.top) return { row: video[0].row, insert: true }
+    for (let i = 0; i < video.length - 1; i++) {
+      if (clientY >= video[i].r.bottom - INSERT_PX && clientY < video[i + 1].r.top + INSERT_PX) return { row: video[i + 1].row, insert: true }
     }
-    const first = els.find((el) => el.dataset.row?.startsWith('v'))
-    if (first && clientY < first.getBoundingClientRect().top) return { row: rows.find((x) => x.key === first.dataset.row)!, insert: true }
-    const lastAudio = els.filter((el) => el.dataset.row?.startsWith('a')).pop()
-    if (lastAudio && clientY >= lastAudio.getBoundingClientRect().bottom) return { row: rows.find((x) => x.key === lastAudio.dataset.row)!, insert: true }
-    return null
+    for (let i = 0; i < audio.length - 1; i++) {
+      if (clientY >= audio[i].r.bottom && clientY < audio[i + 1].r.top) return { row: audio[i + 1].row, insert: true }
+    }
+    const last = audio[audio.length - 1]
+    if (last && clientY >= last.r.top + 0.75 * last.r.height) return { row: { ...last.row, index: last.row.index + 1 }, insert: true }
+    const hit = boxes.find((b) => clientY >= b.r.top && clientY < b.r.bottom)
+    return hit ? { row: hit.row, insert: false } : null
   }
 
   const begin = (e: ReactPointerEvent, mode: Drag['mode'], id: string) => {
@@ -212,11 +217,17 @@ export function Tracks({ onContext }: { onContext: (at: { x: number; y: number }
       d.guide = edge
       return edge
     }
-    if (d.mode.startsWith('text')) return moveText(d.base, d.id, dt, d.mode, sn)
+    const toPlayhead = (v: number) => {
+      if (!snap || Math.abs(v - time) > threshold) return v
+      d.guide = time
+      return time
+    }
+    if (d.mode === 'text-move') return moveText(d.base, d.id, dt, d.mode, sn)
+    if (d.mode.startsWith('text')) return moveText(d.base, d.id, dt, d.mode, toPlayhead)
     const clip = d.base.clips.find((c) => c.id === d.id)
     if (!clip) return null
-    if (d.mode === 'left') return trimEdge(d.base, d.id, 'left', sn(clip.startTime + dt))
-    if (d.mode === 'right') return trimEdge(d.base, d.id, 'right', sn(endOf(clip) + dt))
+    if (d.mode === 'left') return trimEdge(d.base, d.id, 'left', toPlayhead(clip.startTime + dt))
+    if (d.mode === 'right') return trimEdge(d.base, d.id, 'right', toPlayhead(endOf(clip) + dt))
     let start = Math.max(0, clip.startTime + dt)
     const head = hitAt(start)
     const tail = head === null ? hitAt(start + clip.duration) : null

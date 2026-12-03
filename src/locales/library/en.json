@@ -110,6 +110,7 @@
   "hist.newest": "Newest first",
   "hist.oldest": "Oldest first",
   "hist.batch": "Select",
+  "hist.batchTip": "Batch: drag a box to pick several results",
   "hist.rate": "Rate",
   "hist.unrate": "Clear rating",
   "hist.save": "Save to assets",

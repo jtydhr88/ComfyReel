@@ -294,7 +294,7 @@ export function moveClip(tl: Timeline, id: string, start: number, target: { zInd
     if (c.type === 'video') {
       next = { ...tl, videoTrackCount: tl.videoTrackCount + 1, clips: tl.clips.map((x) => (x.zIndex >= zIndex ? { ...x, zIndex: x.zIndex + 1 } : x)) }
     } else {
-      zIndex = next.videoTrackCount + audioTrackCount(next)
+      next = { ...tl, clips: tl.clips.map((x) => (x.type === 'audio' && x.zIndex >= zIndex ? { ...x, zIndex: x.zIndex + 1 } : x)) }
     }
   }
   const moving = next.clips.find((x) => x.id === id)!

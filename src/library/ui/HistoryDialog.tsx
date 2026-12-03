@@ -16,6 +16,7 @@ import { IconGrid, IconGrid9, IconStarFilled } from '../../generation/ui/icons'
 import { IconCheck, IconChevron, IconClose, IconDownload, IconFrame, IconPlus, IconTrash, KIND_ICONS } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 import { useUi } from '../../canvas/ui/uiState'
+import { useMarquee } from './useMarquee'
 import '../../styles/library.css'
 import { ask } from '../../ui/ask'
 
@@ -79,6 +80,7 @@ export function HistoryDialog() {
   }, [entries, kind])
   const [batch, setBatch] = useState(false)
   const [picked, setPicked] = useState<string[]>([])
+  const marquee = useMarquee(batch, picked, setPicked)
   const [pop, setPop] = useState<'rating' | 'rate' | null>(null)
   const ratingRef = useRef<HTMLButtonElement>(null)
   const rateRef = useRef<HTMLButtonElement>(null)
@@ -189,9 +191,10 @@ export function HistoryDialog() {
           <span className="cr-gen-fill" />
           <button ref={ratingRef} className="cr-hist-btn" onClick={() => setPop(pop === 'rating' ? null : 'rating')}>{ratingName(rating)}<IconChevron size={10} /></button>
           <button className="cr-hist-btn" onClick={() => setOldest(!oldest)}>⇅ {t(oldest ? 'hist.oldest' : 'hist.newest')}</button>
-          <button className={`cr-hist-btn${batch ? ' is-active' : ''}`} onClick={() => { setBatch(!batch); setPicked([]) }}><IconListView size={14} />{t('hist.batch')}</button>
+          <button className={`cr-hist-btn${batch ? ' is-active' : ''}`} title={t('hist.batchTip')} onClick={() => { setBatch(!batch); setPicked([]) }}><IconListView size={14} />{t('hist.batch')}</button>
         </div>
-        <div className="cr-hist-body" style={{ ['--cell' as string]: `${SIZES[size]}px` }}>
+        <div className="cr-hist-body" style={{ ['--cell' as string]: `${SIZES[size]}px` }} {...marquee.handlers}>
+          {marquee.box && <div className="cr-hist-marquee" style={marquee.box} />}
           {items.length === 0 && <div className="cr-side-empty">{t('side.noHistory')}</div>}
           {groups.map(([label, list]) => {
             const srcs = list.map((e) => e.src)
@@ -207,6 +210,7 @@ export function HistoryDialog() {
                   {list.map((e) => (
                     <div
                       key={e.src}
+                      data-src={e.src}
                       role="button"
                       tabIndex={0}
                       className={`cr-hist-cell${picked.includes(e.src) ? ' is-picked' : ''}`}

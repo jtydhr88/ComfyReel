@@ -110,6 +110,7 @@
   "hist.newest": "时间倒序",
   "hist.oldest": "时间正序",
   "hist.batch": "批量操作",
+  "hist.batchTip": "批量操作，可拖动框选多个结果",
   "hist.rate": "评级",
   "hist.unrate": "取消评级",
   "hist.save": "保存到资产",

@@ -190,6 +190,16 @@ describe('moveClip', () => {
     expect(clipOf(next, 'b')).toMatchObject({ zIndex: 0, startTime: 1 })
     expect(clipOf(next, 'a')).toMatchObject({ zIndex: 1, startTime: 0 })
   })
+
+  it('opens a new audio track above another one', () => {
+    const base = make([video('v', 10), audio('x', 4), audio('y', 4)])
+    const v = base.videoTrackCount
+    expect([clipOf(base, 'x').zIndex, clipOf(base, 'y').zIndex]).toEqual([v, v])
+    const next = moveClip(base, clipOf(base, 'y').id, 0, { zIndex: v, insertTrack: true })
+    expect([clipOf(next, 'y').zIndex, clipOf(next, 'x').zIndex]).toEqual([v, v + 1])
+    const below = moveClip(base, clipOf(base, 'y').id, 0, { zIndex: v + 1, insertTrack: true })
+    expect([clipOf(below, 'x').zIndex, clipOf(below, 'y').zIndex]).toEqual([v, v + 1])
+  })
 })
 
 describe('normalizeTracks', () => {

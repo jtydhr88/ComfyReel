@@ -64,7 +64,6 @@ export function CanvasControls() {
   const tidyRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const tidied = useTidy((s) => !!s.before)
-  const act = (fn: () => unknown) => { void fn(); setOpen(false) }
   const [typed, setTyped] = useState<string | null>(null)
   const applyZoom = () => {
     const v = Number(typed)
@@ -99,13 +98,13 @@ export function CanvasControls() {
           onBlur={applyZoom}
           onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
         />
-        <button onClick={() => act(() => rf.zoomIn({ duration: 200 }))}>{t('zoom.in')}<kbd>Ctrl +</kbd></button>
-        <button onClick={() => act(() => rf.zoomOut({ duration: 200 }))}>{t('zoom.out')}<kbd>Ctrl -</kbd></button>
-        <button onClick={() => act(() => rf.zoomTo(0.5, { duration: 200 }))}>{t('zoom.to', 50)}</button>
-        <button onClick={() => act(() => rf.zoomTo(1, { duration: 200 }))}>{t('zoom.actual')}<kbd>Ctrl 1</kbd></button>
-        <button onClick={() => act(() => rf.zoomTo(2, { duration: 200 }))}>{t('zoom.to', 200)}</button>
-        <button onClick={() => act(() => rf.zoomTo(8, { duration: 200 }))}>{t('zoom.to', 800)}</button>
-        <button onClick={() => act(() => fitMain(rf.fitView))}>{t('zoom.fit')}<kbd>Ctrl 0</kbd></button>
+        <button onClick={() => void (rf.zoomIn({ duration: 200 }))}>{t('zoom.in')}<kbd>Ctrl +</kbd></button>
+        <button onClick={() => void (rf.zoomOut({ duration: 200 }))}>{t('zoom.out')}<kbd>Ctrl -</kbd></button>
+        <button onClick={() => void (rf.zoomTo(0.5, { duration: 200 }))}>{t('zoom.to', 50)}</button>
+        <button onClick={() => void (rf.zoomTo(1, { duration: 200 }))}>{t('zoom.actual')}<kbd>Ctrl 1</kbd></button>
+        <button onClick={() => void (rf.zoomTo(2, { duration: 200 }))}>{t('zoom.to', 200)}</button>
+        <button onClick={() => void (rf.zoomTo(8, { duration: 200 }))}>{t('zoom.to', 800)}</button>
+        <button onClick={() => fitMain(rf.fitView)}>{t('zoom.fit')}<kbd>Ctrl 0</kbd></button>
       </Popover>
     </div>
   )
