@@ -3,7 +3,7 @@ import { create } from 'zustand'
 
 import { t } from '../platform/i18n'
 import { nodeSize } from './layout'
-import { edgeId, newNodeId, useReel, withData, type ReelNode } from './store'
+import { edgeId, isKind, newNodeId, type ReelNode, useReel, withData } from './store'
 import { admitLink } from '../generation/refs'
 import { defaultSettings } from '../generation/settings'
 
@@ -72,7 +72,11 @@ function topBounds(list: ReelNode[], nodes: ReelNode[]) {
 
 export function duplicate(at?: XYPosition) {
   const picked = withChildren(selectedNodes())
-  if (!picked.length) return
+  if (!picked.length) {
+    const live = new Set(useReel.getState().nodes.map((n) => n.id))
+    if (at && copied.nodes.some((n) => live.has(n.id))) pasteAt(at)
+    return
+  }
   const box = topBounds(picked, useReel.getState().nodes)
   const offset = at ? { x: at.x - (box.x + box.r) / 2, y: at.y - (box.y + box.b) / 2 } : { x: 0, y: box.b - box.y + 60 }
   const { copies, extra } = copySelected(offset, true)
@@ -230,7 +234,13 @@ export function groupSelection() {
   const { nodes } = useReel.getState()
   const taken = nodes.filter((n) => n.type === 'group').map((n) => Number(n.data.name.startsWith(`${t('node.group')} `) ? n.data.name.slice(t('node.group').length + 1) : NaN))
   const count = Math.max(0, ...taken.filter(Number.isInteger)) + 1
-  const id = groupNodes(nodes.filter((n) => n.selected && !n.parentId && n.type !== 'group').map((n) => n.id), `${t('node.group')} ${count}`)
+  const merged = new Set(nodes.filter((n) => n.selected && isKind(n, 'group') && !n.data.board && !n.data.scriptRef).map((n) => n.id))
+  const loose = nodes.filter((n) => (n.selected && !n.parentId && n.type !== 'group') || (n.parentId && merged.has(n.parentId)))
+  if (merged.size && loose.length > 1) {
+    useReel.setState({ nodes: nodes.map((n) => ({ ...n, selected: merged.has(n.id) })) })
+    ungroupSelection()
+  }
+  const id = groupNodes(loose.map((n) => n.id), `${t('node.group')} ${count}`)
   if (!id) return
   const { nodes: next, edges, setGraph } = useReel.getState()
   setGraph(next.map((n) => ({ ...n, selected: n.id === id })), edges)

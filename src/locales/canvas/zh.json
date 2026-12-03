@@ -172,6 +172,8 @@
   "board.name": "分镜组（{0}）",
   "board.item": "分镜 #{0}",
   "board.cell": "分镜单元格",
+  "canvas.noneInView": "当前视窗没有节点",
+  "canvas.backToNodes": "返回节点",
   "paste.empty": "剪贴板里没有可粘贴的内容",
   "paste.useShortcut": "浏览器不允许读取剪贴板，请按 Ctrl+V 粘贴",
   "board.images": "分镜组支持图像内容",

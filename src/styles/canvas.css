@@ -119,6 +119,9 @@
 .cr-canvas.is-linking .react-flow__node:hover .cr-node-surface { border-color: #478eff; box-shadow: 0 0 0 2px rgba(71, 142, 255, 0.35), 0 0 24px rgba(71, 142, 255, 0.3); }
 .cr-canvas.is-linking .react-flow__node:has(.connectingto:not(.valid)) .cr-node-surface { border-color: #f66567; box-shadow: 0 0 0 2px rgba(246, 101, 103, 0.35), 0 0 24px rgba(246, 101, 103, 0.3); }
 .cr-canvas.is-linking .react-flow__node:has(.connectingfrom) .cr-node-surface { border-color: var(--border); box-shadow: none; }
+.cr-view-hint { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: var(--space-lg); height: 36px; padding: 0 6px 0 14px; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+.cr-view-hint button { height: 26px; padding: 0 10px; border-radius: var(--radius-md); background: var(--chip); color: var(--fg); font-size: 13px; }
+.cr-view-hint button:hover { background: var(--chip-hover); }
 .cr-align-guides { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 1001; }
 .cr-align-guides path { fill: none; stroke: #478eff; stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
 .cr-tb-menu {

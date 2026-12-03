@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import { node } from '../__tests__/graph'
-import { copyNodes, pasteAt } from './commands'
+import { copyNodes, groupSelection, pasteAt } from './commands'
 import { edgeId, useReel, type ReelNode } from './store'
 
 const at = (id: string, x: number): ReelNode => ({ ...node('image', { name: id }), id, position: { x, y: 0 } })
@@ -54,5 +54,20 @@ describe('paste', () => {
     useReel.setState({ nodes: [], edges: [] })
     pasteAt({ x: 0, y: 0 })
     expect(useReel.getState().nodes.some((n) => n.data.name.startsWith('old'))).toBe(false)
+  })
+})
+
+describe('groupSelection', () => {
+  it('makes one group from a selected group and a loose node, dissolving the old group', () => {
+    const frame = { ...node('group', { name: 'old' }), id: 'g-old', position: { x: 0, y: 0 }, style: { width: 600, height: 400 }, selected: true } as ReelNode
+    const inside = { ...node('image', { name: 'inside' }), parentId: 'g-old', position: { x: 40, y: 80 } } as ReelNode
+    const loose = { ...node('image', { name: 'loose' }), position: { x: 900, y: 0 }, selected: true } as ReelNode
+    useReel.setState({ nodes: [frame, inside, loose], edges: [] })
+    groupSelection()
+    const { nodes } = useReel.getState()
+    const groups = nodes.filter((n) => n.type === 'group')
+    expect(groups.map((g) => g.id)).not.toContain('g-old')
+    expect(groups).toHaveLength(1)
+    expect(nodes.filter((n) => n.parentId === groups[0].id).map((n) => n.data.name).sort()).toEqual(['inside', 'loose'])
   })
 })

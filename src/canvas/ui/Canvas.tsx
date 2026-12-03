@@ -101,6 +101,7 @@ const CONTROLS = 'button, a[href], select, [role="button"], [role="tab"], [role=
 const onControl = (e: KeyboardEvent) => !!(e.target as HTMLElement).closest?.(CONTROLS)
 
 const FOCUS_MARGIN = 160
+const LOOK_MS = 250
 const NO_FOCUS = ['group', 'script', 'memo', 'director3d']
 const FOCUS_IGNORE = 'a, button, input, select, textarea, [contenteditable="true"], [role="button"], .react-flow__node-toolbar, .cr-node-title, .cr-group-title'
 
@@ -121,6 +122,8 @@ export function Canvas() {
   const [context, setContext] = useState<ContextTarget | null>(null)
   const [hand, setHand] = useState(false)
   const [linking, setLinking] = useState(false)
+  const [lost, setLost] = useState(false)
+  const looking = useRef<ReturnType<typeof setTimeout>>(undefined)
   const [space, setSpace] = useState(false)
   const pointer = useRef({ x: innerWidth / 2, y: innerHeight / 2 })
   const clicked = useRef<{ x: number; y: number } | null>(null)
@@ -157,10 +160,11 @@ export function Canvas() {
         document.dispatchEvent(new MouseEvent('mouseup', { clientX: pointer.current.x, clientY: pointer.current.y }))
         return
       }
-      if (typing(e) || useEdit.getState().nodeId) return
       const mod = e.ctrlKey || e.metaKey
       const key = e.key.toLowerCase()
       const handled = () => { e.preventDefault(); e.stopPropagation() }
+      if (mod && key === 'd' && !e.shiftKey && !useEdit.getState().nodeId) { handled(); return duplicate(flowAtPointer()) }
+      if (typing(e) || useEdit.getState().nodeId) return
       if (gestureKey(e, rf, flowAtPointer)) return handled()
       if ((key === ' ' || key === 'tab') && onControl(e)) return
       if (key === ' ' && !e.repeat) { setSpace(true); return handled() }
@@ -168,7 +172,6 @@ export function Canvas() {
       if (mod && key === 'y') { handled(); return redo() }
       if (mod && e.altKey && key === 'g') { handled(); return mergeSelected() }
       if ((mod || e.altKey) && key === 'g') { handled(); return e.shiftKey ? ungroupSelection() : groupSelection() }
-      if (mod && key === 'd') { handled(); return duplicate(flowAtPointer()) }
       if (mod && key === 'l') { handled(); const r = connectSelection(); return toast(t(`parity.connect.${r}`), r !== 'connected') }
       if (mod && key === 'a') { handled(); return selectAll() }
       if (mod && key === 'f') {
@@ -310,6 +313,7 @@ export function Canvas() {
 
   const onDrop = (e: DragEvent) => {
     e.preventDefault()
+    if (hand) return
     const at = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY })
     const preset = useTemplates.getState().list.find((tpl) => tpl.id === e.dataTransfer.getData(PRESET_MIME))
     if (preset) return void applyTemplate(preset, at)
@@ -353,17 +357,24 @@ export function Canvas() {
 
   const onNodeContextMenu = (e: MouseEvent, node: Node) => {
     e.preventDefault()
-    if (editing) return
+    if (editing || hand) return
     if (!node.selected) useReel.getState().setGraph(useReel.getState().nodes.map((n) => ({ ...n, selected: n.id === node.id })), useReel.getState().edges)
     setContext({ at: { x: e.clientX, y: e.clientY }, node: node as ReelNode })
   }
 
   const onPaneContextMenu = (e: MouseEvent | globalThis.MouseEvent) => {
     e.preventDefault()
-    if (editing) return
+    if (editing || hand) return
     setContext({ at: { x: e.clientX, y: e.clientY }, flow: rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }) })
   }
 
+  const lookAround = () => {
+    const box = root.current?.getBoundingClientRect()
+    if (!box) return
+    const { x, y, zoom } = rf.getViewport()
+    const view = { x: -x / zoom, y: -y / zoom, width: box.width / zoom, height: box.height / zoom }
+    setLost(useReel.getState().nodes.length > 0 && rf.getIntersectingNodes(view).length === 0)
+  }
   const panning = hand || space
   const gestures = useGestures(root, { editing: !!editing, panning, space })
 
@@ -395,11 +406,11 @@ export function Canvas() {
         onPaneContextMenu={onPaneContextMenu}
         onEdgeContextMenu={(e, edge) => { e.preventDefault(); if (!editing) setContext({ at: { x: e.clientX, y: e.clientY }, edge }) }}
         defaultViewport={viewport}
-        onMoveEnd={(_, v) => setViewport(v)}
+        onMoveEnd={(_, v) => { setViewport(v); clearTimeout(looking.current); looking.current = setTimeout(lookAround, LOOK_MS) }}
         zoomOnDoubleClick={false}
-        nodesDraggable={!editing}
-        nodesConnectable={!editing}
-        elementsSelectable={!editing}
+        nodesDraggable={!editing && !hand}
+        nodesConnectable={!editing && !hand}
+        elementsSelectable={!editing && !hand}
         zoomOnPinch={!editing}
         panOnScrollSpeed={1}
         {...gestures.flow}
@@ -407,7 +418,7 @@ export function Canvas() {
         snapGrid={[12, 12]}
         minZoom={MIN_ZOOM}
         maxZoom={8}
-        deleteKeyCode={editing ? null : ['Backspace', 'Delete']}
+        deleteKeyCode={editing || hand ? null : ['Backspace', 'Delete']}
         multiSelectionKeyCode={['Shift', 'Meta', 'Control']}
         disableKeyboardA11y
         proOptions={{ hideAttribution: true }}
@@ -430,6 +441,12 @@ export function Canvas() {
         )}
         <SelectionOverlays editing={editing} />
       </Flow>
+      {lost && !editing && (
+        <div className="cr-view-hint">
+          <span>{t('canvas.noneInView')}</span>
+          <button onClick={() => { setLost(false); void rf.fitView({ duration: 300, padding: 0.15 }) }}>{t('canvas.backToNodes')}</button>
+        </div>
+      )}
       {empty && (
         <div className="cr-empty-canvas">
           <div className="cr-empty-hint"><IconTap />{t('canvas.doubleClickHint')}</div>
