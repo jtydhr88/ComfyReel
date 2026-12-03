@@ -1,5 +1,4 @@
 import type { Edge, XYPosition } from '@xyflow/react'
-import { create } from 'zustand'
 
 import { t } from '../platform/i18n'
 import { nodeSize } from './layout'
@@ -10,8 +9,6 @@ import { defaultSettings } from '../generation/settings'
 const NODE_GAP = 100
 const GROUP_PAD = 40
 const GROUP_TOP = 80
-const COL_GAP = 160
-const ROW_GAP = 80
 
 export const size = (n: ReelNode): [number, number] => {
   if (n.measured?.width && n.measured.height) return [n.measured.width, n.measured.height]
@@ -274,47 +271,4 @@ export function connectSelection(): 'invalid' | 'linked' | 'connected' {
 export function selectAll() {
   const { nodes, edges, setGraph } = useReel.getState()
   setGraph(nodes.map((n) => ({ ...n, selected: true })), edges)
-}
-
-export function tidy() {
-  const { nodes, edges, setGraph } = useReel.getState()
-  const top = nodes.filter((n) => !n.parentId)
-  const owner = (id: string) => nodes.find((n) => n.id === id)?.parentId ?? id
-  const links = edges.map((e) => [owner(e.source), owner(e.target)]).filter(([a, b]) => a !== b)
-  const depth = new Map(top.map((n) => [n.id, 0]))
-  for (let i = 0; i < top.length; i++) {
-    let changed = false
-    for (const [a, b] of links) {
-      const d = (depth.get(a) ?? 0) + 1
-      if (depth.has(b) && d > depth.get(b)! && d < top.length) { depth.set(b, d); changed = true }
-    }
-    if (!changed) break
-  }
-  const cols = new Map<number, ReelNode[]>()
-  for (const n of top) cols.set(depth.get(n.id)!, [...(cols.get(depth.get(n.id)!) ?? []), n])
-  const origin = { x: Math.min(...top.map((n) => n.position.x)), y: Math.min(...top.map((n) => n.position.y)) }
-  const placed = new Map<string, XYPosition>()
-  let x = origin.x
-  for (const d of [...cols.keys()].sort((a, b) => a - b)) {
-    const col = cols.get(d)!.sort((a, b) => a.position.y - b.position.y)
-    let y = origin.y
-    for (const n of col) {
-      placed.set(n.id, { x, y })
-      y += size(n)[1] + ROW_GAP
-    }
-    x += Math.max(...col.map((n) => size(n)[0])) + COL_GAP
-  }
-  if (top.every((n) => n.position.x === placed.get(n.id)!.x && n.position.y === placed.get(n.id)!.y)) return false
-  useTidy.setState({ before: new Map(top.map((n) => [n.id, n.position])) })
-  setGraph(nodes.map((n) => (placed.has(n.id) ? { ...n, position: placed.get(n.id)! } : n)), edges)
-  return true
-}
-
-export const useTidy = create<{ before: Map<string, XYPosition> | null }>(() => ({ before: null }))
-
-export function revertTidy() {
-  const { before } = useTidy.getState()
-  const { nodes, edges, setGraph } = useReel.getState()
-  if (before) setGraph(nodes.map((n) => (before.has(n.id) ? { ...n, position: before.get(n.id)! } : n)), edges)
-  useTidy.setState({ before: null })
 }

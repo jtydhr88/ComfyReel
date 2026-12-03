@@ -2,7 +2,8 @@ import { useReactFlow, type Edge, type XYPosition } from '@xyflow/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-import { copyNodes, duplicate, duplicateNode, groupSelection, markCopied, selectAll, tidy, ungroupSelection } from '../commands'
+import { copyNodes, duplicate, duplicateNode, groupSelection, markCopied, selectAll, ungroupSelection } from '../commands'
+import { tidyCanvas, tidyWorkflow } from '../tidy'
 import { pasteSystem } from '../paste'
 import { download } from '../../platform/download'
 import { canGenerate } from '../../generation/generate'
@@ -24,7 +25,7 @@ import '../../styles/canvas.css'
 
 type At = { x: number; y: number }
 
-export type ContextTarget = { at: At; node: ReelNode } | { at: At; flow: XYPosition } | { at: At; edge: Edge }
+export type ContextTarget = { at: At; node: ReelNode } | { at: At; flow: XYPosition } | { at: At; edge: Edge } | { at: At; field: HTMLElement }
 
 const MARGIN = 12
 
@@ -46,6 +47,12 @@ interface Props {
 export function ContextMenu({ target, onClose, onAdd }: Props) {
   const rf = useReactFlow()
   const centre = () => rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 })
+  const tidyNode = (node: ReelNode) => {
+    const done = tidyWorkflow(node.id)
+    if (!done) return toast(t('arrange.cannotTidy'), true)
+    setTimeout(() => void rf.fitView({ nodes: done.ids.map((id) => ({ id })), duration: 300, padding: 0.15 }), 50)
+    toast(t(done.changed ? 'arrange.workflowTidied' : 'arrange.noChange'))
+  }
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
 
@@ -71,8 +78,20 @@ export function ContextMenu({ target, onClose, onAdd }: Props) {
     </button>
   )
 
+  const fieldItem = (label: string, act: () => void) => (
+    <button className="cr-menu-item" onMouseDown={(e) => e.preventDefault()} onClick={() => { onClose(); act() }}><span>{label}</span></button>
+  )
+
   let body
-  if ('edge' in target) body = <EdgeItems edge={target.edge} item={item} />
+  if ('field' in target) {
+    const field = target.field
+    body = (
+      <>
+        {fieldItem(t('context.copy'), () => { field.focus(); document.execCommand('copy') })}
+        {fieldItem(t('context.paste'), () => { field.focus(); void navigator.clipboard.readText().then((text) => document.execCommand('insertText', false, text)) })}
+      </>
+    )
+  } else if ('edge' in target) body = <EdgeItems edge={target.edge} item={item} />
   else if ('node' in target) {
     const picked = useReel.getState().nodes.filter((n) => n.selected)
     const node = target.node
@@ -102,7 +121,7 @@ export function ContextMenu({ target, onClose, onAdd }: Props) {
         )}
         {image && item(t('menu.panorama'), () => usePano.setState({ node, src: image }), undefined, panorama ? undefined : t('menu.panoramaHint'), busy || !panorama)}
         {image && item(t('context.saveSubject'), () => void addSubject({ name: node.data.name, kind: 'character', description: node.data.prompt, image }).then(() => toast(t('subj.created'))), undefined, undefined, busy)}
-        {item(t('menu.tidy'), tidy, 'Alt Shift F', undefined, busy)}
+        {item(t('menu.tidy'), () => tidyNode(node), undefined, undefined, busy)}
         {many && item(t(node.type === 'image' ? 'parity.expandImages' : 'parity.expandVideos'), () => expandOutputs(node), undefined, undefined, busy)}
         {many && item(t(node.type === 'image' ? 'parity.deleteOtherImages' : 'parity.deleteOtherVideos'), () => keepFirstOutput(node), undefined, undefined, busy)}
         <div className="cr-menu-sep" />
@@ -137,7 +156,7 @@ export function ContextMenu({ target, onClose, onAdd }: Props) {
         <div className="cr-menu-sep" />
         {item(t('context.paste'), () => void pasteSystem(flow, centre()), 'Ctrl V')}
         {item(t('context.selectAll'), selectAll, 'Ctrl A')}
-        {item(t('controls.tidy'), tidy, 'Alt Shift F')}
+        {item(t('controls.tidy'), () => { if (!tidyCanvas(rf.fitView)) toast(t('arrange.noChange')) }, 'Alt Shift F')}
       </>
     )
   }

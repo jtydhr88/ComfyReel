@@ -4,7 +4,8 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { startBot, useBot } from '../../agent/bot'
 import { registerCommandBus } from '../../agent/botCommands'
-import { CLIP_MARK, connectSelection, copySelection, duplicate, groupNodes, groupSelection, pasteAt, selectAll, stamp, tidy, ungroupSelection } from '../commands'
+import { CLIP_MARK, connectSelection, copySelection, duplicate, groupNodes, groupSelection, pasteAt, selectAll, stamp, ungroupSelection } from '../commands'
+import { tidyCanvas } from '../tidy'
 import { openDirector } from '../../agent/modes'
 import { startPrefs } from '../../agent/prefs'
 import { Director3dHost } from '../../director3d/Host'
@@ -188,7 +189,7 @@ export function Canvas() {
         for (const n of useReel.getState().nodes) if (n.selected && !n.data.job && canGenerate(n)) void confirmRegenerate(n).then((ok) => ok && run(n.id))
         return
       }
-      if (e.altKey && e.shiftKey && key === 'f') { handled(); tidy(); return }
+      if (e.altKey && e.shiftKey && key === 'f') { handled(); if (!tidyCanvas(rf.fitView)) toast(t('arrange.noChange')); return }
       if (mod || e.altKey) return
       if (key === 'tab') {
         handled()
@@ -366,6 +367,8 @@ export function Canvas() {
 
   const onNodeContextMenu = (e: MouseEvent, node: Node) => {
     e.preventDefault()
+    const field = (e.target as HTMLElement).closest<HTMLElement>('[contenteditable="true"], input, textarea')
+    if (field) return setContext({ at: { x: e.clientX, y: e.clientY }, field })
     if (editing || hand) return
     if (!node.selected) useReel.getState().setGraph(useReel.getState().nodes.map((n) => ({ ...n, selected: n.id === node.id })), useReel.getState().edges)
     setContext({ at: { x: e.clientX, y: e.clientY }, node: node as ReelNode })

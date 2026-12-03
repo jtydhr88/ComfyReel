@@ -77,7 +77,7 @@ export function TextNode(props: NodeProps<NodeOf<'text'>>) {
 
   return (
     <NodeShell node={node} width={w} height={h}>
-      <div className={`cr-text-node${writing ? ' nodrag nopan nowheel' : ''}`} style={{ background: node.data.bg }} onDoubleClick={(e) => { if (!writing) write(e) }} onContextMenu={(e) => { if (writing) e.stopPropagation() }}>
+      <div className={`cr-text-node${writing ? ' nodrag nopan nowheel' : ''}`} style={{ background: node.data.bg }} onDoubleClick={(e) => { if (!writing) write(e) }}>
         {writing
           ? <RichText value={node.data.text} editor={editor} onChange={(text) => patch(node.id, { text })} />
           : <div className="cr-rich cr-text-view" dangerouslySetInnerHTML={{ __html: toHtml(node.data.text) }} />}

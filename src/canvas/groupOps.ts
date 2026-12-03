@@ -1,8 +1,8 @@
 import { t } from '../platform/i18n'
 import { emptyTimeline, syncSources, type Source } from '../timeline/model'
 import { probe } from '../timeline/sources'
-import { capacity, cellsOf, relayout } from './board'
-import { absolute, fitGroup, size } from './commands'
+import { capacity, cellsOf, makeBoard, relayout } from './board'
+import { absolute, fitGroup, groupNodes, size } from './commands'
 import { BASE, EDIT_WIDTH } from './layout'
 import { freeSpot } from './placement'
 import { currentOutput, editData, isEdit, isKind, useReel, type NodeOf, type ReelNode } from './store'
@@ -15,6 +15,24 @@ const byPlace = (a: ReelNode, b: ReelNode) => (Math.abs(a.position.y - b.positio
 const groupsOf = (nodes: ReelNode[], ids: string[]) => nodes.filter((n): n is NodeOf<'group'> => ids.includes(n.id) && isKind(n, 'group')).sort(byPlace)
 
 export const selectedGroups = (nodes = useReel.getState().nodes) => groupsOf(nodes, nodes.filter((n) => n.selected).map((n) => n.id))
+
+const BOARD_MAX = 25
+
+export const boardable = (nodes: ReelNode[]) => {
+  const loose = nodes.filter((n) => n.selected && !n.parentId && n.type !== 'group')
+  return loose.length >= 2 && loose.length <= BOARD_MAX && loose.every((n) => n.type === 'image') ? loose : null
+}
+
+export function boardSelection(): string | null {
+  const { nodes } = useReel.getState()
+  const loose = boardable(nodes)
+  const id = loose && groupNodes(loose.sort(byPlace).map((n) => n.id), t('board.name', loose.length))
+  if (!id) return null
+  makeBoard(id)
+  const { nodes: next, edges, setGraph } = useReel.getState()
+  setGraph(next.map((n) => ({ ...n, selected: n.id === id })), edges)
+  return id
+}
 
 export function mergeGroups(ids = selectedGroups().map((g) => g.id)): string | null {
   const { nodes, edges, setGraph } = useReel.getState()
