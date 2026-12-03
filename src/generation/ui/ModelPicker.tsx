@@ -6,7 +6,8 @@ import { useWorkflowConfig } from '../customWorkflows'
 import { actionModels, customModels, modelOf, MODELS, useModelsChecked } from '../models'
 import { useActions } from '../../actions/store'
 import { switchModel } from '../modelSwitch'
-import type { ReelNode } from '../../canvas/store'
+import { modelBlock } from '../refs'
+import { useReel, type ReelNode } from '../../canvas/store'
 import { IconChevron, IconSpark } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 
@@ -17,6 +18,7 @@ export function ModelPicker({ node }: { node: ReelNode }) {
   const [open, setOpen] = useState(false)
   useWorkflowConfig((s) => s.config)
   useActions((s) => s.list)
+  useReel((s) => s.edges)
   const checked = useModelsChecked()
   const model = modelOf(node.data.model)
   const list = [...MODELS.filter((m) => m.kind === node.type), ...customModels(node.type), ...actionModels(node.type)]
@@ -28,12 +30,13 @@ export function ModelPicker({ node }: { node: ReelNode }) {
       <Popover anchor={ref.current} open={open} onClose={() => setOpen(false)} className="cr-model-menu">
         {list.map((m) => {
           const missing = notInstalled(node, m.id)
+          const blocked = modelBlock(node, m.id)
           return (
             <button
               key={m.id}
               className={`cr-model-item${m.id === node.data.model ? ' is-active' : ''}`}
-              disabled={!!missing.length}
-              title={missing.join('\n')}
+              disabled={!!missing.length || !!blocked}
+              title={blocked ?? missing.join('\n')}
               onClick={() => {
                 switchModel(node, m.id)
                 setOpen(false)
@@ -44,6 +47,7 @@ export function ModelPicker({ node }: { node: ReelNode }) {
                 <b>{m.label}</b><small>{m.desc}</small>
                 {!checked && <small className="cr-model-missing">{t('models.checking')}</small>}
                 {missing.length > 0 && <small className="cr-model-missing">{t('models.notInstalled', missing[0])}</small>}
+                {blocked && !missing.length && <small className="cr-model-missing">{blocked}</small>}
               </span>
               {m.eta > 0 && <span className="cr-model-eta">{eta(m.eta)}</span>}
             </button>

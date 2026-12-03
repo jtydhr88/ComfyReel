@@ -29,6 +29,7 @@ import { OptimizeButton } from './Optimize'
 import { CharCount, FillerChip, PauseChip, TotalCount, TranslateButton } from './PromptTools'
 import { PromptLibraryButton } from './PromptLibrary'
 import { PickBanner, RefPicker, RefThumbs } from './RefPicker'
+import { usePick } from './pick'
 import { SettingsPicker } from './SettingsPicker'
 import { TextModelPicker } from './TextModelPicker'
 import { VoiceButton } from '../../audio/ui/VoiceDialog'
@@ -121,7 +122,8 @@ export function GenPanel({ node }: { node: ReelNode }) {
   const running = !!node.data.job
   const cancelling = useCancelling((st) => !!st[node.id])
   const checked = useModelsChecked()
-  const ready = canGenerate(node) && checked
+  const picking = usePick((s) => s.target === node.id)
+  const ready = canGenerate(node) && checked && !picking
   const submit = () => (running ? attempt(stopJob(node)) : ready && !cancelling && void confirmRegenerate(node).then((ok) => ok && run(node.id)))
   const { op } = node.data
   const speech = node.type === 'audio' && SPEECH_MODELS.includes(likeOf(node.data.model))
@@ -165,7 +167,7 @@ export function GenPanel({ node }: { node: ReelNode }) {
           className={`cr-gen-go${running ? ' is-running' : ''}`}
           disabled={!running && (!ready || cancelling)}
           onClick={submit}
-          title={running ? t('gen.stop') : cancelling ? t('job.cancelling') : !checked ? t('models.checking') : notInstalled(node).length ? t('models.notInstalled', notInstalled(node)[0]) : needText(node) || t('gen.generate')}
+          title={running ? t('gen.stop') : cancelling ? t('job.cancelling') : !checked ? t('models.checking') : picking ? t('ref.pickBlocksSend') : notInstalled(node).length ? t('models.notInstalled', notInstalled(node)[0]) : needText(node) || t('gen.generate')}
         >
           {running ? <IconStop /> : checked ? <IconArrowUp /> : <span className="cr-spinner cr-spinner-xs" />}
         </button>

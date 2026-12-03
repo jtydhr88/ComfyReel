@@ -24,14 +24,12 @@ const writerSees = () => useBot.getState().providers.find((p) => p.id === defaul
 
 const checked = (node: ReelNode) => !node.data.op && node.type !== 'group'
 
-const scored = (node: ReelNode) => node.type === 'audio' && SCORED.includes(likeOf(node.data.model))
-
-function refLimit(node: ReelNode, kind: RefKind): number {
+function refLimit(node: ReelNode, kind: RefKind, model = node.data.model): number {
   if (node.type === 'director3d') return kind === 'image' ? 1 : 0
   if ((node.type === 'script' || node.type === 'text') && kind === 'video') return writerSees() ? 1 : 0
   if (node.type === 'text' || node.type === 'script') return kind === 'image' && writerSees() ? WRITER_IMAGES : 0
-  if (kind === 'image' && scored(node)) return writerSees() ? 1 : 0
-  return modelOf(node.data.model)?.refs?.[kind] ?? 0
+  if (kind === 'image' && node.type === 'audio' && SCORED.includes(likeOf(model))) return writerSees() ? 1 : 0
+  return modelOf(model)?.refs?.[kind] ?? 0
 }
 
 export function altModel(node: ReelNode, kind: RefKind): ModelDef | undefined {
@@ -120,9 +118,15 @@ export function admitLink(source: string, target: string): boolean {
   return ok
 }
 
-export function unusedRefs(node: ReelNode): { kind: RefKind; count: number; limit: number }[] {
+export function unusedRefs(node: ReelNode, model = node.data.model): { kind: RefKind; count: number; limit: number }[] {
   if (!checked(node)) return []
   const ups = upstream(node.id)
-  return REF_KINDS.map((kind) => ({ kind, count: ups.filter((n) => asRef(n, kind) && currentOutput(n)).length, limit: refLimit(node, kind) }))
+  return REF_KINDS.map((kind) => ({ kind, count: ups.filter((n) => asRef(n, kind) && currentOutput(n)).length, limit: refLimit(node, kind, model) }))
     .filter(({ count, limit }) => count > limit)
+}
+
+export function modelBlock(node: ReelNode, model: string): string | null {
+  const over = unusedRefs(node, model)
+  if (!over.length) return null
+  return node.type === 'audio' ? t('refs.modelBlocked') : t('refs.modelUnsupported', over.map((o) => t(`refs.kind.${o.kind}`)).join(t('refs.kindJoin')))
 }

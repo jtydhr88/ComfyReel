@@ -53,6 +53,10 @@
   display: inline-flex; align-items: center; gap: var(--space-xs); height: 24px; margin: 0 2px; padding: 0 4px; vertical-align: middle;
   border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 13px; line-height: 1; white-space: nowrap; user-select: none; color: var(--fg);
 }
+.cr-pchip-mention { position: relative; cursor: grab; }
+.cr-pchip-swap { position: absolute; top: -7px; right: -7px; width: 14px; height: 14px; border-radius: 50%; display: none; align-items: center; justify-content: center; background: var(--black-60); color: var(--white); cursor: pointer; }
+.cr-pchip-swap svg { width: 9px; height: 9px; }
+.cr-pchip-mention:hover .cr-pchip-swap { display: flex; }
 .cr-pchip-code { color: #05a3c5; border-color: transparent; background: var(--chip-hover); padding: 0 8px; font-size: 12px; }
 .cr-pchip-camera { cursor: pointer; }
 .cr-pchip-camera:hover { background: var(--chip-hover); }
