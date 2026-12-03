@@ -6,7 +6,7 @@ import { coverGroup, fitGroup } from '../canvas/commands'
 import { childrenOf } from '../canvas/derived'
 import { t } from '../platform/i18n'
 import { groupKind } from '../script/scriptBatch'
-import { useReel, type NodeOf } from '../canvas/store'
+import { useReel, type NodeOf, type ReelNode } from '../canvas/store'
 import { pickFiles, type Picked } from '../ui/files'
 import { loadHistory, useHistory } from '../library/library'
 import { Popover } from '../ui/Popover'
@@ -26,9 +26,11 @@ function useRefit(id: string, on: boolean) {
   }, [id, sizes, on])
 }
 
+const dragsInto = (n: ReelNode, id: string) => !!n.dragging && (n.parentId === id || (!n.parentId && n.type === 'image'))
+
 function useLiveOrder(id: string) {
   const drag = useReel((s) => {
-    const cell = childrenOf(s.nodes, id).find((n) => n.dragging)
+    const cell = s.nodes.find((n) => dragsInto(n, id))
     return cell ? `${cell.id}@${Math.round(cell.position.x)},${Math.round(cell.position.y)}` : ''
   })
   const last = useRef<{ cell: string; at: { x: number; y: number } } | null>(null)
@@ -36,7 +38,11 @@ function useLiveOrder(id: string) {
     const { nodes, edges, setGraph } = useReel.getState()
     if (drag) {
       const live = liveOrder(nodes, id)
-      if (!live) return
+      if (!live) {
+        if (last.current) relayout(id)
+        last.current = null
+        return
+      }
       last.current = { cell: live.cell, at: live.at }
       if (live.nodes.some((n, i) => n.position !== nodes[i].position && (n.position.x !== nodes[i].position.x || n.position.y !== nodes[i].position.y))) setGraph(live.nodes, edges)
       return
@@ -53,7 +59,7 @@ function Slots({ id, board }: { id: string; board: Board }) {
   useLiveOrder(id)
   const key = useReel((s) => {
     const cells = childrenOf(s.nodes, id)
-    return cells.some((n) => n.dragging) ? null : cells.map((n) => `${n.id}@${Math.round(n.position.x)},${Math.round(n.position.y)}`).sort().join(' ')
+    return s.nodes.some((n) => dragsInto(n, id)) ? null : cells.map((n) => `${n.id}@${Math.round(n.position.x)},${Math.round(n.position.y)}`).sort().join(' ')
   })
   const count = useReel((s) => childrenOf(s.nodes, id).length)
   const { cols, rows } = gridOf(count, board)

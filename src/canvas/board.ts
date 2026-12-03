@@ -41,14 +41,23 @@ export const slotAt = (i: number, cols: number, board: Board) => {
 }
 
 export function liveOrder(nodes: ReelNode[], id: string): { nodes: ReelNode[]; cell: string; at: { x: number; y: number } } | null {
-  const board = groupOf(nodes, id)?.data.board
+  const group = groupOf(nodes, id)
+  const board = group?.data.board
+  if (!group || !board || board.free) return null
   const cells = cellsOf(nodes, id)
-  const dragged = cells.find((n) => n.dragging)
-  if (!board || board.free || !dragged) return null
-  const { cols } = gridOf(cells.length, board)
   const [w, h] = sizeFor(ratioOf(board.ratio))
-  const col = Math.min(cols - 1, Math.max(0, Math.floor((dragged.position.x + w / 2 - INSET) / (w + GAP))))
-  const row = Math.max(0, Math.floor((dragged.position.y + h / 2 - INSET) / (h + GAP)))
+  const member = cells.find((n) => n.dragging)
+  const [gw, gh] = [Number(group.style?.width ?? group.width ?? 0), Number(group.style?.height ?? group.height ?? 0)]
+  const over = (n: ReelNode) => {
+    const [cx, cy] = [n.position.x + w / 2 - group.position.x, n.position.y + h / 2 - group.position.y]
+    return cx >= 0 && cy >= 0 && cx <= gw && cy <= gh
+  }
+  const dragged = member ?? (cells.length < capacity(board) ? nodes.find((n) => n.dragging && !n.parentId && n.type === 'image' && over(n)) : undefined)
+  if (!dragged) return null
+  const at = member ? dragged.position : { x: dragged.position.x - group.position.x, y: dragged.position.y - group.position.y }
+  const { cols } = gridOf(member ? cells.length : cells.length + 1, board)
+  const col = Math.min(cols - 1, Math.max(0, Math.floor((at.x + w / 2 - INSET) / (w + GAP))))
+  const row = Math.max(0, Math.floor((at.y + h / 2 - INSET) / (h + GAP)))
   const order = cells.filter((n) => n !== dragged)
   const slot = Math.min(row * cols + col, order.length)
   order.splice(slot, 0, dragged)

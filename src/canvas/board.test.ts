@@ -37,4 +37,15 @@ describe('live order while dragging a cell', () => {
     expect(at('c0')).toEqual({ x: slotAt(1, 2, board).x, y: slotAt(1, 2, board).y })
     expect(at('c1')).toEqual({ x: slotAt(2, 2, board).x, y: slotAt(2, 2, board).y })
   })
+
+  it('makes room for a loose picture dragged over the group, and ignores one outside it', () => {
+    useReel.setState({ nodes: [group('g'), cell(0), cell(1)], edges: [] })
+    makeBoard('g')
+    const loose = (x: number, y: number): ReelNode => ({ ...node('image', { outputs: [media('z')] }), id: 'z', position: { x, y }, dragging: true })
+    const board = { cols: 2, rows: 2, ratio: '16:9' }
+    const live = liveOrder([...useReel.getState().nodes, loose(slotAt(0, 2, board).x, slotAt(0, 2, board).y)], 'g')!
+    expect(live.cell).toBe('z')
+    expect(live.nodes.find((n) => n.id === 'c0')!.position).toEqual({ x: slotAt(1, 2, board).x, y: slotAt(1, 2, board).y })
+    expect(liveOrder([...useReel.getState().nodes, loose(5000, 5000)], 'g')).toBeNull()
+  })
 })
