@@ -96,6 +96,12 @@
 .cr-tl-clip-name { position: absolute; left: 6px; top: 2px; right: 6px; font-size: 11px; color: var(--white); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 .cr-tl-clip-name svg { margin-left: 4px; vertical-align: -2px; }
 .cr-tl-text .cr-tl-clip-name { top: 50%; transform: translateY(-50%); }
+.cr-tl-volband { position: absolute; left: 0; right: 0; top: 4px; bottom: 4px; pointer-events: none; }
+.cr-tl-volband.is-strip { top: auto; bottom: 0; height: 14px; }
+.cr-tl-volband i { position: absolute; left: 0; right: 0; height: 7px; margin-bottom: -3px; cursor: ns-resize; pointer-events: auto; background: linear-gradient(transparent 3px, rgba(255, 255, 255, 0.75) 3px, rgba(255, 255, 255, 0.75) 4px, transparent 4px); }
+.cr-tl-volband i:hover { background: linear-gradient(transparent 2px, var(--white) 2px, var(--white) 5px, transparent 5px); }
+.cr-tl-menu-mask { position: fixed; inset: 0; z-index: 2100; }
+.cr-tl-cutmenu { position: fixed; z-index: 2101; }
 .cr-tl-edge { position: absolute; top: 0; bottom: 0; width: var(--edge, 8px); cursor: ew-resize; }
 .cr-tl-edge.is-left { left: 0; }
 .cr-tl-edge.is-right { right: 0; }

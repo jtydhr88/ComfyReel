@@ -8,6 +8,8 @@
   "edit.muteVideoTrack": "静音视频原声",
   "edit.hideTrack": "隐藏/显示视频轨",
   "edit.muteAudioTrack": "静音音频轨 {0}",
+  "edit.changeTransition": "修改效果",
+  "edit.removeTransition": "删除转场",
   "edit.addTransition": "添加转场",
   "edit.transition.fade": "淡入淡出",
   "edit.transition.fadeblack": "黑场过渡",

@@ -8,6 +8,8 @@
   "edit.muteVideoTrack": "Mute video audio",
   "edit.hideTrack": "Hide or show track",
   "edit.muteAudioTrack": "Mute audio track {0}",
+  "edit.changeTransition": "Change effect",
+  "edit.removeTransition": "Remove transition",
   "edit.addTransition": "Add transition",
   "edit.transition.fade": "Crossfade",
   "edit.transition.fadeblack": "Dip to black",
