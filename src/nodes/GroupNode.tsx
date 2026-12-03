@@ -1,5 +1,5 @@
 import { NodeResizer, type NodeProps } from '@xyflow/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { capacity, fillSlot, gridOf, relayout, slotAt, type Board } from '../canvas/board'
 import { fitGroup } from '../canvas/commands'
@@ -9,6 +9,7 @@ import { groupKind } from '../script/scriptBatch'
 import { useReel, type NodeOf } from '../canvas/store'
 import { pickFiles } from '../ui/files'
 import { IconPlus } from '../ui/icons'
+import { NodeName } from './NodeName'
 import { attempt, toast } from '../ui/Toast'
 import '../styles/canvas.css'
 
@@ -70,8 +71,6 @@ function VideoStatus({ id }: { id: string }) {
 
 export function GroupNode(props: NodeProps<NodeOf<'group'>>) {
   const node = props as unknown as NodeOf<'group'>
-  const patch = useReel((s) => s.patch)
-  const [editing, setEditing] = useState(false)
   const board = node.data.board
   useRefit(node.id, !board)
   return (
@@ -79,17 +78,7 @@ export function GroupNode(props: NodeProps<NodeOf<'group'>>) {
       <NodeResizer isVisible={!!node.selected && !board} minWidth={200} minHeight={120} lineClassName="cr-group-line" handleClassName="cr-group-handle" />
       {board && <Slots id={node.id} board={board} />}
       <div className="cr-group-title">
-        {editing ? (
-          <input
-            className="cr-node-title-input nodrag"
-            autoFocus
-            defaultValue={node.data.name}
-            onBlur={(e) => { patch(node.id, { name: e.target.value.trim() || node.data.name }); setEditing(false) }}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur() }}
-          />
-        ) : (
-          <span onDoubleClick={() => setEditing(true)}>{node.data.name}</span>
-        )}
+        <NodeName node={node} />
         {groupKind(node.data.scriptRef) === 'videos' && <VideoStatus id={node.id} />}
       </div>
     </div>
