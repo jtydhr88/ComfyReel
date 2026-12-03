@@ -29,6 +29,7 @@
   "pano.capture": "截取当前视角",
   "pano.capture4": "截取 4 个视角",
   "pano.capture12": "截取 12 个视角",
+  "crop.original": "原图比例",
   "crop.free": "自由",
   "crop.focus": "聚焦特写",
   "crop.apply": "裁剪",

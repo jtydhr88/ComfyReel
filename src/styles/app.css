@@ -132,6 +132,11 @@ input, textarea { font: inherit; color: inherit; }
   display: flex; align-items: center; justify-content: center; padding: 48px;
 }
 .cr-lightbox img, .cr-lightbox video { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--radius-md); }
+.cr-lightbox { overflow: hidden; overscroll-behavior: contain; }
+.cr-lightbox img { cursor: grab; touch-action: none; user-select: none; }
+.cr-lightbox img:active { cursor: grabbing; }
+.cr-lightbox-step { position: absolute; right: 20px; top: 50%; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%; background: var(--white-10); display: flex; align-items: center; justify-content: center; }
+.cr-lightbox-step.is-prev { right: auto; left: 20px; transform: rotate(180deg); }
 .cr-lightbox-close { position: absolute; right: 20px; top: 20px; width: 40px; height: 40px; border-radius: 50%; background: var(--white-10); display: flex; align-items: center; justify-content: center; }
 
 /* popovers & menus */
@@ -363,8 +368,22 @@ kbd { font: inherit; font-size: 12px; color: var(--muted); }
 .cr-effects span { font-size: 12px; line-height: 1.2; }
 
 
-.cr-crop { cursor: crosshair; touch-action: none; }
-.cr-crop-box { position: absolute; border: 2px solid var(--white); box-shadow: 0 0 0 9999px var(--black-55); cursor: move; pointer-events: none; }
+.cr-crop { touch-action: none; }
+.cr-crop-box {
+  position: absolute; border: 2px solid var(--white); box-shadow: 0 0 0 9999px var(--black-55); cursor: move;
+  background: linear-gradient(to right, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.35) calc(33.33% - 0.5px), rgba(255, 255, 255, 0.35) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgba(255, 255, 255, 0.35) calc(66.66% - 0.5px), rgba(255, 255, 255, 0.35) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px)), linear-gradient(to bottom, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.35) calc(33.33% - 0.5px), rgba(255, 255, 255, 0.35) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgba(255, 255, 255, 0.35) calc(66.66% - 0.5px), rgba(255, 255, 255, 0.35) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px));
+}
+.cr-crop-grip { position: absolute; width: 12px; height: 12px; margin: -7px; border-radius: 50%; background: var(--white); box-shadow: 0 0 0 1px var(--black-35); }
+.cr-crop-grip:is(.is-nw, .is-n, .is-ne) { top: 0; }
+.cr-crop-grip:is(.is-sw, .is-s, .is-se) { top: 100%; }
+.cr-crop-grip:is(.is-w, .is-e) { top: 50%; }
+.cr-crop-grip:is(.is-nw, .is-w, .is-sw) { left: 0; }
+.cr-crop-grip:is(.is-ne, .is-e, .is-se) { left: 100%; }
+.cr-crop-grip:is(.is-n, .is-s) { left: 50%; }
+.cr-crop-grip:is(.is-nw, .is-se) { cursor: nwse-resize; }
+.cr-crop-grip:is(.is-ne, .is-sw) { cursor: nesw-resize; }
+.cr-crop-grip:is(.is-n, .is-s) { cursor: ns-resize; }
+.cr-crop-grip:is(.is-w, .is-e) { cursor: ew-resize; }
 .cr-crop { overflow: hidden; border-radius: var(--radius-md); }
 
 .cr-gen-lyrics { width: 100%; min-height: 96px; resize: vertical; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--white-04); padding: var(--space-md); outline: none; font-size: 13px; }

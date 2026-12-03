@@ -4,7 +4,7 @@ export const useRange = create<{ range: [number, number] | null }>(() => ({ rang
 
 export const stamp = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
-const TRIM_MIN = 0.5
+export const TRIM_MIN = 0.5
 
 const shortest = (length: number) => Math.min(length, TRIM_MIN)
 

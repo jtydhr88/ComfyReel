@@ -71,7 +71,7 @@ Characters carry their own voice and tone, one per character state, and script v
 
 | Tool | What it does |
 |---|---|
-| **Trim** | Drag a range on the waveform (it starts on the first third, at least 0.5 s) and keep it as a new node named `<name>_trim`. |
+| **Trim** | Drag the handles at either end of the range to adjust it, or its middle to move it (it starts on the first third, at least 0.5 s); playback stays inside the range and keep it as a new node named `<name>_trim`. |
 | **Speed** | 0.1× to 4×, saved as `<name>_<rate>x`. Applying at 1× just closes the bar. |
 | **Smart split** | **Smart split** cuts at speech pauses and beats; **Custom split** follows an instruction such as "cut at 5s and 12s" (written by the default agent). Both create one **Audio generator** node that holds every clip, stacked. |
 | **Extract vocals** | **Extract vocals** or **Extract background** with the bundled **ComfyReel Stem Separation** node, or **Extract sound effects**: describe a sound such as "dog barking" and SAM-Audio pulls it out, optionally keeping the rest as a second clip (**Also keep the rest**). |

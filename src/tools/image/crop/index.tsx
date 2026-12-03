@@ -11,7 +11,7 @@ export default {
     bar: 'image', slot: 'edit', order: 5, primary: true, vector: true,
     item: (c) => ({
       icon: <IconCrop />, label: t('tools.crop'), ...block(undefined),
-      act: () => c.show(<CropEditor src={c.src} onClose={() => c.show(null)} onApply={(box, focus) => { c.show(null); attempt(cropBox(c.node, c.src, box, focus)) }} />),
+      act: () => c.show(<CropEditor src={c.src} whole onClose={() => c.show(null)} onApply={(box, focus) => { c.show(null); attempt(cropBox(c.node, c.src, box, focus)) }} />),
     }),
   }],
 } satisfies ToolDef

@@ -1,0 +1,1 @@
+import{t as e}from"./react-DLBzuPNh.js";var t=e(()=>({range:null})),n=e=>`${String(Math.floor(e/60)).padStart(2,`0`)}:${String(Math.floor(e%60)).padStart(2,`0`)}`,r=.5,i=e=>Math.min(e,r),a=e=>[0,Math.min(e,Math.max(r,e/3))];function o([e,t],n){let r=i(n);return t-e>=r?[e,t]:e+r<=n?[e,e+r]:[Math.max(0,n-r),n]}export{t as a,n as i,o as n,a as r,r as t};

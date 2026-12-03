@@ -84,7 +84,7 @@ export function Toolbar({ node, src }: { node: ReelNode; src: string }) {
           : <Btn key={`${s.slot}${e.order}`} icon={item.icon} label={item.label} title={item.title} disabled={item.disabled} onClick={item.act} />))
       })}
       <IconBtn icon={<IconDownload />} title={t('tools.download')} onClick={() => download(src)} />
-      {kind !== 'audio' && <IconBtn icon={<IconExpand />} title={t('tools.fullscreen')} onClick={() => show(<Lightbox src={src} kind={kind} onClose={() => show(null)} />)} />}
+      {kind !== 'audio' && <IconBtn icon={<IconExpand />} title={t('tools.fullscreen')} onClick={() => show(<Lightbox src={src} kind={kind} list={node.data.outputs} onClose={() => show(null)} />)} />}
       <IconBtn icon={<IconCustomize />} title={t('tbc.title')} onClick={() => show(<CustomizeBar kind={kind} onClose={() => show(null)} />)} />
       {overlay}
     </>
