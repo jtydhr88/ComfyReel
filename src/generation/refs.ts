@@ -8,6 +8,7 @@ import { STYLE_TARGETS } from './styleNode'
 import { SCORED } from './linkMedia'
 import { outKind } from '../actions/kinds'
 import { slotsFor } from '../actions/node'
+import { toast } from '../ui/Toast'
 
 export type RefKind = 'image' | 'video' | 'audio'
 
@@ -83,10 +84,30 @@ function admitStyle(to: ReelNode | undefined): boolean {
   return ok
 }
 
+export function loops(source: string, target: string): boolean {
+  const { nodes, edges } = useReel.getState()
+  if (edges.some((e) => e.source === target && e.target === source)) return true
+  if (nodes.find((n) => n.id === source)?.type === 'memo') return false
+  const seen = new Set<string>()
+  const todo = [target]
+  while (todo.length) {
+    const id = todo.pop()!
+    if (id === source) return true
+    if (seen.has(id)) continue
+    seen.add(id)
+    for (const e of edges) if (e.source === id) todo.push(e.target)
+  }
+  return false
+}
+
 export function admitLink(source: string, target: string): boolean {
   const { nodes, edges, setGraph } = useReel.getState()
   const from = nodes.find((n) => n.id === source)
   const to = nodes.find((n) => n.id === target)
+  if (loops(source, target)) {
+    toast(t('refs.loop'), true)
+    return false
+  }
   if (to?.type === 'style') return false
   if (from?.type === 'style') return admitStyle(to)
   if (!from || !to || edges.some((e) => e.source === source && e.target === target)) return true

@@ -1,4 +1,4 @@
-import { Background, BackgroundVariant, MiniMap, useReactFlow, useStoreApi, type FinalConnectionState, type Node, type XYPosition } from '@xyflow/react'
+import { Background, BackgroundVariant, MiniMap, SelectionMode, useReactFlow, useStoreApi, type FinalConnectionState, type Node, type XYPosition } from '@xyflow/react'
 import { useCallback, useEffect, useRef, useState, type ComponentType, type DragEvent, type MouseEvent } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
@@ -41,7 +41,8 @@ import { ContextMenu, type ContextTarget } from './ContextMenu'
 import { mergeSelected } from './MenuExtras'
 import { pickFiles, uploadAll, type Picked } from '../../ui/files'
 import { FlowEdge } from './FlowEdge'
-import { admitLink } from '../../generation/refs'
+import { admitLink, loops } from '../../generation/refs'
+import { settleDrag } from '../groupOps'
 import { GpuNotice } from '../../three/GpuGate'
 import { IconScissors, IconTap, KIND_ICONS } from '../../ui/icons'
 import { insertSubject } from '../../library/ui/LibraryPanels'
@@ -98,6 +99,10 @@ const CONTROLS = 'button, a[href], select, [role="button"], [role="tab"], [role=
 
 const onControl = (e: KeyboardEvent) => !!(e.target as HTMLElement).closest?.(CONTROLS)
 
+const FOCUS_MARGIN = 160
+const NO_FOCUS = ['group', 'script', 'memo', 'director3d']
+const FOCUS_IGNORE = 'a, button, input, select, textarea, [contenteditable="true"], [role="button"], .react-flow__node-toolbar, .cr-node-title, .cr-group-title'
+
 export function Canvas() {
   const { onConnect, setViewport, addNode, link } = useReel(useShallow((s) => ({
     onConnect: s.onConnect,
@@ -114,6 +119,7 @@ export function Canvas() {
   const [menu, setMenu] = useState<Menu | null>(null)
   const [context, setContext] = useState<ContextTarget | null>(null)
   const [hand, setHand] = useState(false)
+  const [linking, setLinking] = useState(false)
   const [space, setSpace] = useState(false)
   const pointer = useRef({ x: innerWidth / 2, y: innerHeight / 2 })
   const root = useRef<HTMLDivElement>(null)
@@ -262,19 +268,28 @@ export function Canvas() {
   }), [rf])
 
   const onConnectEnd = useCallback((e: globalThis.MouseEvent | TouchEvent, state: FinalConnectionState) => {
+    setLinking(false)
     if (dropped.current) {
       dropped.current = false
       return
     }
     if (state.isValid || !state.fromNode) return
     const p = 'changedTouches' in e ? e.changedTouches[0] : e
+    const from = state.fromNode
+    const over = rf.getIntersectingNodes({ ...rf.screenToFlowPosition({ x: p.clientX, y: p.clientY }), width: 1, height: 1 })
+      .filter((n) => n.id !== from.id && n.type !== 'group' && n.id !== from.parentId).pop()
+    if (over) {
+      const [source, target] = state.fromHandle?.type === 'source' ? [from.id, over.id] : [over.id, from.id]
+      if (admitLink(source, target)) link(source, target)
+      return
+    }
     setMenu({
       at: { x: p.clientX, y: p.clientY },
       anchor: 'point',
       flow: rf.screenToFlowPosition({ x: p.clientX, y: p.clientY }),
       from: { id: state.fromNode.id, source: state.fromHandle?.type === 'source' },
     })
-  }, [rf])
+  }, [rf, link])
 
   const emptyMediaAt = (at: XYPosition) => rf.getIntersectingNodes({ x: at.x, y: at.y, width: 1, height: 1 })
     .map((n) => nodeById(n.id))
@@ -306,6 +321,23 @@ export function Canvas() {
     stamp(e.ctrlKey || e.metaKey)
   }
 
+  const onNodeDragStop = (_: unknown, __: Node, dragged: Node[]) => {
+    const refused = settleDrag(dragged.map((n) => n.id))
+    if (refused) toast(t(`board.${refused}`), true)
+  }
+
+  const onNodeDoubleClick = (e: MouseEvent, node: Node) => {
+    const kept = nodeById(node.id)
+    if (editing || !kept || NO_FOCUS.includes(kept.type!) || isEdit(kept) || (e.target as HTMLElement).closest(FOCUS_IGNORE)) return
+    const card = (e.currentTarget as HTMLElement).querySelector('.cr-node-surface') ?? (e.currentTarget as HTMLElement)
+    const box = root.current!.getBoundingClientRect()
+    const r = card.getBoundingClientRect()
+    const from = rf.screenToFlowPosition({ x: r.left, y: r.top })
+    const to = rf.screenToFlowPosition({ x: r.right, y: r.bottom })
+    const zoom = Math.max(MIN_ZOOM, Math.min((box.width - FOCUS_MARGIN) / (to.x - from.x), (box.height - FOCUS_MARGIN) / (to.y - from.y), 2))
+    void rf.setViewport({ x: box.width / 2 - ((from.x + to.x) / 2) * zoom, y: box.height / 2 - ((from.y + to.y) / 2) * zoom, zoom }, { duration: 300 })
+  }
+
   const onNodeContextMenu = (e: MouseEvent, node: Node) => {
     e.preventDefault()
     if (editing) return
@@ -325,7 +357,7 @@ export function Canvas() {
   return (
     <div
       ref={root}
-      className={`cr-canvas${panning ? ' is-hand' : ''}`}
+      className={`cr-canvas${panning ? ' is-hand' : ''}${linking ? ' is-linking' : ''}`}
       onPointerDownCapture={gestures.onPointerDownCapture}
       onDoubleClick={onDoubleClick}
       onDragOver={(e) => e.preventDefault()}
@@ -337,8 +369,14 @@ export function Canvas() {
         edgeTypes={edgeTypes}
         onBeforeDelete={({ nodes }) => confirmKeyDelete(nodes)}
         onConnect={(c) => { if (!dropped.current && admitLink(c.source, c.target)) onConnect(c) }}
+        onConnectStart={() => setLinking(true)}
         onConnectEnd={onConnectEnd}
         onNodeDragStart={onNodeDragStart}
+        onNodeDragStop={onNodeDragStop}
+        onNodeDoubleClick={onNodeDoubleClick}
+        isValidConnection={(c) => c.source !== c.target && !loops(c.source, c.target)}
+        connectionRadius={80}
+        selectionMode={SelectionMode.Partial}
         onNodeContextMenu={onNodeContextMenu}
         onPaneContextMenu={onPaneContextMenu}
         onEdgeContextMenu={(e, edge) => { e.preventDefault(); if (!editing) setContext({ at: { x: e.clientX, y: e.clientY }, edge }) }}

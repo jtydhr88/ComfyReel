@@ -214,6 +214,7 @@
   "models.needsRequirements": "Run pip install -r ComfyReel/requirements.txt in ComfyUI's Python environment, then restart ComfyUI",
   "models.checking": "Checking…",
   "refs.unsupported": "The current model does not support this asset as a reference",
+  "refs.loop": "Cannot connect",
   "refs.limit": "You can add up to {0} references",
   "refs.switched": "Switched to {0} to use this reference",
   "refs.ignored": "{0} does not use the {1} linked {2}",

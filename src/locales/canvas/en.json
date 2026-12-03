@@ -172,6 +172,7 @@
   "board.name": "Storyboard group ({0})",
   "board.item": "Storyboard #{0}",
   "board.cell": "Storyboard cell",
+  "board.images": "A storyboard group takes pictures",
   "board.full": "The storyboard grid is full",
   "board.added": "Added to the storyboard group",
   "board.grid": "Grid {0}×{1}",

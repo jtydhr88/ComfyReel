@@ -112,9 +112,9 @@ export function useGestures(root: RefObject<HTMLDivElement | null>, { editing, p
       panOnDrag: editing ? false : panning ? true : select ? [1] : [0, 1],
       onSelectionEnd: () => {
         const { ids, mode } = before.current
-        if (!on || !mode) return
         const { nodes, edges, setGraph } = useReel.getState()
-        const keep = boxSelection(ids, selectedIds(nodes), mode)
+        const boxed = nodes.filter((n) => n.selected && !n.parentId).map((n) => n.id)
+        const keep = on && mode ? boxSelection(ids, boxed, mode) : new Set(boxed)
         setGraph(nodes.map((n) => (!!n.selected === keep.has(n.id) ? n : { ...n, selected: keep.has(n.id) })), edges)
       },
     },

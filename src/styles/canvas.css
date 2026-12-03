@@ -116,6 +116,9 @@
 .cr-tb-split .cr-tb-split-more svg { width: 12px; height: 12px; }
 /* an open split menu sits above the generation panel and other toolbars, which are later in the same layer */
 .react-flow__node-toolbar:has(.cr-tb-menu) { z-index: 2000 !important; }
+.cr-canvas.is-linking .react-flow__node:hover .cr-node-surface { border-color: #478eff; box-shadow: 0 0 0 2px rgba(71, 142, 255, 0.35), 0 0 24px rgba(71, 142, 255, 0.3); }
+.cr-canvas.is-linking .react-flow__node:has(.connectingto:not(.valid)) .cr-node-surface { border-color: #f66567; box-shadow: 0 0 0 2px rgba(246, 101, 103, 0.35), 0 0 24px rgba(246, 101, 103, 0.3); }
+.cr-canvas.is-linking .react-flow__node:has(.connectingfrom) .cr-node-surface { border-color: var(--border); box-shadow: none; }
 .cr-align-guides { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 1001; }
 .cr-align-guides path { fill: none; stroke: #478eff; stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
 .cr-tb-menu {

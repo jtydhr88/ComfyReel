@@ -15,7 +15,7 @@ A ComfyReel project is an infinite node canvas. Each node holds one piece of the
   <img src="/images/add-menu.webp" alt="The Add node menu" />
 </Frame>
 
-Add a node from the **+** button in the bottom toolbar, by pressing **Tab**, by double-clicking the canvas, from the quick buttons on an empty canvas, or by dragging a link from a node's handle into empty space (the new node is linked to it); **Esc** drops a link you are dragging. The **Search** button at the top of the menu filters it by name.
+Add a node from the **+** button in the bottom toolbar, by pressing **Tab**, by double-clicking the canvas, from the quick buttons on an empty canvas, or by dragging a link from a node's handle into empty space (the new node is linked to it); **Esc** drops a link you are dragging. Release a link anywhere on another node to connect to it; the node under the link lights up blue. A link that would close a loop (the reverse of an existing link, or one that leads back around) is refused with **Cannot connect**. The **Search** button at the top of the menu filters it by name.
 
 Every node and group has a name above it. Double-click the name to rename it: **Enter** or a click elsewhere saves, **Esc** cancels; `@` mentions of it in the prompts it feeds follow the new name.
 
@@ -48,10 +48,10 @@ An empty canvas offers quick buttons (**Image generation**, **Video generation**
 
 ## Selection and groups
 
-- Drag on empty canvas to box-select, Shift- or Ctrl-click to add to the selection. Pan with the scroll wheel, Space + drag or the **Hand tool** (H); **Move** (V) selects. Ctrl+wheel zooms.
+- Drag on empty canvas to box-select: every node the box touches is selected (a group is selected as a whole, its members are not), and Shift- or Ctrl-click adds to the selection. Double-click a node to zoom in and centre the view on it. Pan with the scroll wheel, Space + drag or the **Hand tool** (H); **Move** (V) selects. Ctrl+wheel zooms.
 - **Copy** (Ctrl+C) and **Paste** (Ctrl+V) keep the links between the copied nodes and drop the copy centred on the pointer. **Duplicate with links** (Ctrl+D) places the copy at the pointer, together with its incoming links. Alt-drag copies a node, Ctrl+Alt-drag copies it with its links. Undo and redo work across all edits.
 - **Connect** (Ctrl+L) links exactly two selected nodes in the order you clicked them, or the other way round if only that direction is allowed.
-- **Group** (Ctrl+G) puts two or more top-level nodes in a named frame. Its toolbar can run all its generation nodes (**Run group**, or **Regenerate** once they have results), **Stop**, **Arrange** them as a grid, row or column, **Optimize prompts in batches**, **Add to my presets** for reuse (**Open toolbox** under **Materials**), show **Numbers**, **Ungroup** (Ctrl+Shift+G) and **Batch download**.
+- **Group** (Ctrl+G) puts two or more top-level nodes in a named frame. Drag a single node fully into a group to add it, and fully out to release it; a storyboard group takes pictures only, up to its grid size. Its toolbar can run all its generation nodes (**Run group**, or **Regenerate** once they have results), **Stop**, **Arrange** them as a grid, row or column, **Optimize prompts in batches**, **Add to my presets** for reuse (**Open toolbox** under **Materials**), show **Numbers**, **Ungroup** (Ctrl+Shift+G) and **Batch download**.
 
 <Frame>
   <img src="/images/group-toolbar.webp" alt="The toolbar of a selected group of shot images" />

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../timeline/sources', () => ({ probe: async (url: string) => ({ duration: url.includes('long') ? 6 : 4, width: 1280, height: 720 }) }))
 
 import { media, node } from '../__tests__/graph'
-import { concatGroup, mergeGroups, moveInGroup, placeInGroup } from './groupOps'
+import { concatGroup, mergeGroups, moveInGroup, placeInGroup, settleDrag } from './groupOps'
 import { isEdit, useReel, type ReelNode } from './store'
 
 const child = (kind: 'image' | 'video', parent: string, x: number, y: number, url: string): ReelNode => ({ ...node(kind, { outputs: [media(url)], name: url }), parentId: parent, position: { x, y } })
@@ -64,5 +64,37 @@ describe('group operations', () => {
     expect(moveInGroup(b.id, -1)).toBe(true)
     expect(placeInGroup(b.id)).toEqual({ index: 0, count: 2 })
     expect(moveInGroup(b.id, -1)).toBe(false)
+  })
+
+  it('takes a node dropped fully inside a group and releases one dragged fully out', () => {
+    const loose = { ...node('image', { name: 'loose' }), position: { x: 150, y: 150 }, style: { width: 100, height: 100 } } as ReelNode
+    useReel.setState({ nodes: [loose, group('g1', 100, 100)], edges: [] })
+    expect(settleDrag([loose.id])).toBe(null)
+    const { nodes } = useReel.getState()
+    const joined = nodes.find((n) => n.id === loose.id)!
+    expect([joined.parentId, joined.position]).toEqual(['g1', { x: 50, y: 50 }])
+    expect(nodes.findIndex((n) => n.id === 'g1')).toBeLessThan(nodes.indexOf(joined))
+    useReel.setState({ nodes: nodes.map((n) => (n.id === loose.id ? { ...n, position: { x: 900, y: 0 } } : n)) })
+    settleDrag([loose.id])
+    const left = useReel.getState().nodes.find((n) => n.id === loose.id)!
+    expect([left.parentId, left.position]).toEqual([undefined, { x: 1000, y: 100 }])
+  })
+
+  it('leaves a node that only overlaps a group edge where it is', () => {
+    const loose = { ...node('image', { name: 'loose' }), position: { x: 60, y: 150 }, style: { width: 100, height: 100 } } as ReelNode
+    const member = { ...child('image', 'g1', 750, 50, 'a'), style: { width: 100, height: 100 } } as ReelNode
+    useReel.setState({ nodes: [group('g1', 100, 100), loose, member], edges: [] })
+    settleDrag([loose.id])
+    settleDrag([member.id])
+    expect(useReel.getState().nodes.map((n) => n.parentId)).toEqual([undefined, undefined, 'g1'])
+  })
+
+  it('lets a storyboard group take pictures only, up to its capacity', () => {
+    const at = (kind: 'image' | 'video', name: string) => ({ ...node(kind, { name }), position: { x: 20, y: 20 }, style: { width: 100, height: 100 } }) as ReelNode
+    const [clip, one, two, three] = [at('video', 'clip'), at('image', 'one'), at('image', 'two'), at('image', 'three')]
+    useReel.setState({ nodes: [group('g1', 0, 0, true), clip, one, two, three], edges: [] })
+    expect(settleDrag([clip.id])).toBe('images')
+    expect(settleDrag([one.id, two.id, three.id])).toBe('full')
+    expect(kids('g1').map((n) => n.data.name)).toEqual(['one', 'two'])
   })
 })

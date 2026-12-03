@@ -214,6 +214,7 @@
   "models.needsRequirements": "请在 ComfyUI 的 Python 环境里运行 pip install -r ComfyReel/requirements.txt，然后重启 ComfyUI",
   "models.checking": "检测中…",
   "refs.unsupported": "当前模型不支持该素材作为参考",
+  "refs.loop": "无法连接",
   "refs.limit": "最多支持添加 {0} 个参考",
   "refs.switched": "已切换到 {0} 以使用该参考",
   "refs.ignored": "{0} 不会使用已连入的 {1} 个{2}",
