@@ -63,7 +63,7 @@ type MediaData = { subject?: SubjectLink; key?: boolean | Role }
 type EditData = { timeline?: Timeline; aiEdit?: Partial<AiEditParams>; agentEditing?: AgentEditing; agentAsked?: string; exported?: string }
 
 type KindData = {
-  text: { versions?: string[]; bg?: string }
+  text: { versions?: string[]; bg?: string; size?: [number, number] }
   image: MediaData
   video: MediaData & { opening?: Opening; long?: [string, string][] }
   audio: MediaData & { clips?: boolean }

@@ -27,6 +27,7 @@ import { AudioWave } from './AudioWave'
 import { Failure, Running, Stale } from './JobStatus'
 import { NodeShell } from './NodeShell'
 import { Pager } from './Pager'
+import { ResultStack } from './ResultStack'
 import { VideoPlayer } from './VideoPlayer'
 import '../styles/audio.css'
 import '../styles/canvas.css'
@@ -132,7 +133,7 @@ export function MediaNode(props: NodeProps<NodeOf<'image' | 'video' | 'audio'>>)
       {src && node.type === 'image' && <MarkLayer node={node} />}
       {src && !node.data.job && !node.data.op && <ReplaceButton node={node} />}
       <Running node={node} />
-      {!(node.type === 'audio' && node.data.clips) && <Pager node={node} />}
+      {node.type === 'audio' ? !node.data.clips && <Pager node={node} /> : <ResultStack node={node as NodeOf<'image' | 'video'>} />}
       <Failure node={node} covered={!!src} />
       {node.type === 'video' && node.data.long && <LongProcessButton node={node} />}
       <Stale node={node} />

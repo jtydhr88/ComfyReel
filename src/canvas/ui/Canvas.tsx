@@ -103,7 +103,7 @@ const onControl = (e: KeyboardEvent) => !!(e.target as HTMLElement).closest?.(CO
 
 const FOCUS_MARGIN = 160
 const LOOK_MS = 250
-const NO_FOCUS = ['group', 'script', 'memo', 'director3d']
+const NO_FOCUS = ['group', 'script', 'memo', 'text', 'director3d']
 const FOCUS_IGNORE = 'a, button, input, select, textarea, [contenteditable="true"], [role="button"], .react-flow__node-toolbar, .cr-node-title, .cr-group-title'
 
 export function Canvas() {
