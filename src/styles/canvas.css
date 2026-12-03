@@ -478,4 +478,11 @@
 .cr-empty-canvas .cr-starter:hover { opacity: 1; background: var(--surface); }
 .cr-starter-flow { display: flex; align-items: center; gap: 4px; color: var(--muted); }
 .cr-starter strong { font-size: 14px; font-weight: 500; color: var(--fg); }
-.cr-starter small { font-size: 12px; line-height: 17px; color: var(--muted); }
+.cr-starter small { font-size: 12px; line-height: 17px; color: var(--muted); }.cr-sel-frame { position: absolute; left: 0; top: 0; border: 1px dashed var(--white-20); border-radius: var(--radius-lg); cursor: move; pointer-events: all; }
+.cr-sel-plus { position: absolute; right: 0; top: 50%; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--surface); border: 1px solid var(--border); color: var(--fg); cursor: crosshair; }
+.cr-sel-plus:hover { background: var(--chip-hover); }
+.cr-sel-lines { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.cr-sel-lines path { fill: none; stroke: var(--white-50); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.cr-sel-spot { position: fixed; width: 1px; height: 1px; pointer-events: none; }
+.cr-pending-link { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.cr-pending-link path { fill: none; stroke: var(--white-50); stroke-width: 2; vector-effect: non-scaling-stroke; }

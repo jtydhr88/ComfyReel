@@ -42,7 +42,7 @@ import { AgentPanel } from '../../agent/ui/AgentPanel'
 import { ContextMenu, type ContextTarget } from './ContextMenu'
 import { mergeSelected } from './MenuExtras'
 import { pickFiles, uploadAll } from '../../ui/files'
-import { FlowEdge } from './FlowEdge'
+import { FlowEdge, PendingLink } from './FlowEdge'
 import { admitLink, loops } from '../../generation/refs'
 import { settleDrag } from '../groupOps'
 import { pastesAsText, pasteText, placeFiles } from '../paste'
@@ -91,7 +91,7 @@ const edgeTypes = { default: FlowEdge }
 
 const QUICK: AddChoice[] = ['image', 'video', 'audio', 'script', 'edit']
 
-interface Menu { at: { x: number; y: number }; anchor: 'above' | 'point'; flow: XYPosition; from?: { id: string; source: boolean } }
+interface Menu { at: { x: number; y: number }; anchor: 'above' | 'point'; flow: XYPosition; from?: { id: string; source: boolean }; dropped?: boolean }
 
 const typing = (e: KeyboardEvent) => {
   const el = e.target as HTMLElement
@@ -306,6 +306,7 @@ export function Canvas() {
       anchor: 'point',
       flow: rf.screenToFlowPosition({ x: p.clientX, y: p.clientY }),
       from: { id: state.fromNode.id, source: state.fromHandle?.type === 'source' },
+      dropped: true,
     })
   }, [rf, link])
 
@@ -452,6 +453,7 @@ export function Canvas() {
           />
         )}
         <SelectionOverlays editing={editing} />
+        {menu?.dropped && menu.from && <PendingLink id={menu.from.id} source={menu.from.source} to={menu.flow} />}
       </Flow>
       {lost && !editing && (
         <div className="cr-view-hint">

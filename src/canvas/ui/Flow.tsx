@@ -10,6 +10,7 @@ import { AlignGuides, useAlignedDrag } from './AlignGuides'
 import { GroupToolbar } from './GroupTools'
 import { NodeTools } from './NodeTools'
 import { promptable } from './promptable'
+import { SelectionFrame } from './SelectionFrame'
 import { SelectionToolbar } from './SelectionToolbar'
 import { useUi } from './uiState'
 import { useCameraMotion } from './useCameraMotion'
@@ -52,7 +53,7 @@ function SingleTools({ id, editing }: { id: string; editing: string | null }) {
 
 function ManyTools() {
   const selected = useReel(useShallow((s) => s.nodes.filter((n) => n.selected)))
-  return <SelectionToolbar nodes={selected} />
+  return <><SelectionToolbar nodes={selected} /><SelectionFrame nodes={selected} /></>
 }
 
 function useRevealSingle(focusId: string | null) {

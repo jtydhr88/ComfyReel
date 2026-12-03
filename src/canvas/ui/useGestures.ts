@@ -61,12 +61,30 @@ export function gestureKey(e: KeyboardEvent, rf: ReactFlowInstance, at: () => XY
 
 interface Held { editing: boolean; panning: boolean; space: boolean }
 
+const SAMPLES = 20
+
+function crossed(a: XYPosition, b: XYPosition): Set<string> {
+  const [x0, x1, y0, y1] = [Math.min(a.x, b.x), Math.max(a.x, b.x), Math.min(a.y, b.y), Math.max(a.y, b.y)]
+  const hit = new Set<string>()
+  for (const el of document.querySelectorAll<SVGGElement>('.react-flow__edge')) {
+    const path = el.querySelector<SVGPathElement>('.react-flow__edge-path')
+    const id = el.dataset.id
+    if (!path || !id) continue
+    const length = path.getTotalLength()
+    for (let i = 0; i <= SAMPLES; i++) {
+      const p = path.getPointAtLength((length * i) / SAMPLES)
+      if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1) { hit.add(id); break }
+    }
+  }
+  return hit
+}
+
 export function useGestures(root: RefObject<HTMLDivElement | null>, { editing, panning, space }: Held) {
   const nav = useActiveGestures()
   const ctrl = useKeyPress(nav ? ['Control', 'Meta'] : null)
   const rf = useReactFlow()
   const flowStore = useStoreApi()
-  const before = useRef<{ ids: string[]; mode: 'add' | 'subtract' | null }>({ ids: [], mode: null })
+  const before = useRef<{ ids: string[]; mode: 'add' | 'subtract' | null; x: number; y: number }>({ ids: [], mode: null, x: 0, y: 0 })
   const on = !!nav
 
   useEffect(() => {
@@ -110,16 +128,20 @@ export function useGestures(root: RefObject<HTMLDivElement | null>, { editing, p
       zoomOnScroll: !editing && !zooms,
       selectionOnDrag: !panning && !editing && select,
       panOnDrag: editing ? false : panning ? true : select ? [1] : [0, 1],
-      onSelectionEnd: () => {
-        const { ids, mode } = before.current
+      onSelectionEnd: (e: { clientX: number; clientY: number }) => {
+        const { ids, mode, x, y } = before.current
         const { nodes, edges, setGraph } = useReel.getState()
         const boxed = nodes.filter((n) => n.selected && !n.parentId).map((n) => n.id)
         const keep = on && mode ? boxSelection(ids, boxed, mode) : new Set(boxed)
-        setGraph(nodes.map((n) => (!!n.selected === keep.has(n.id) ? n : { ...n, selected: keep.has(n.id) })), edges)
+        const links = keep.size ? new Set<string>() : crossed(rf.screenToFlowPosition({ x, y }), rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }))
+        setGraph(
+          nodes.map((n) => (!!n.selected === keep.has(n.id) ? n : { ...n, selected: keep.has(n.id) })),
+          links.size ? edges.map((ed) => ({ ...ed, selected: links.has(ed.id) })) : edges,
+        )
       },
     },
     onPointerDownCapture: (e: PointerEvent) => {
-      before.current = { ids: selectedIds(useReel.getState().nodes), mode: e.altKey ? 'subtract' : e.shiftKey ? 'add' : null }
+      before.current = { ids: selectedIds(useReel.getState().nodes), mode: e.altKey ? 'subtract' : e.shiftKey ? 'add' : null, x: e.clientX, y: e.clientY }
     },
   }
 }
