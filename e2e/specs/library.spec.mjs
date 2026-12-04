@@ -1,6 +1,6 @@
 import { T } from '../lib/env.mjs'
 import { expect, test } from '../lib/fixtures.mjs'
-import { pruneItems, readItems } from '../lib/reel.mjs'
+import { comfy, pruneItems, readItems } from '../lib/reel.mjs'
 
 const tip = (root, text) => root.locator(`[title="${text}"], [data-tip="${text}"]`).first()
 
@@ -87,7 +87,8 @@ test('assets drawer: folders, tag filter and batch actions', async ({ reel, page
   await dropSubjects(reel.tag)
   await page.flushCoverage()
   await page.goto('about:blank')
-  await pruneItems('asset-folders', (f) => !f.name.includes(reel.tag) && f.name !== T('lib.uncategorized'))
+  const made = (await comfy('/api/comfyreel/folders?scope=subjects')).folders.filter((f) => f.name.includes(reel.tag) || f.name === T('lib.uncategorized'))
+  for (const f of made) await comfy(`/api/comfyreel/folders/${f.id}`, { method: 'DELETE' })
 })
 
 test('character library and generation history panels', async ({ reel, page }) => {

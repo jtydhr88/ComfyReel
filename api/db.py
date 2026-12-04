@@ -18,6 +18,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from ._common import app_path
+from .db_migrations import migrate_folders
 
 
 class Base(DeclarativeBase):
@@ -126,9 +127,27 @@ class _Item:
 class Subject(_Item, Base):
     __tablename__ = "comfyreel_subjects"
 
+    kind:   Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    folder: Mapped[Optional[str]] = mapped_column(String, nullable=True)
 
-class AssetFolder(_Item, Base):
-    __tablename__ = "comfyreel_asset_folders"
+
+class Folder(Base):
+    """A folder of one library (its scope). It sits under another folder (parent), under one of the library's built-in roots (root), or at the top."""
+    __tablename__ = "comfyreel_folders"
+    __table_args__ = (
+        ForeignKeyConstraint(["user", "parent"], ["comfyreel_folders.user", "comfyreel_folders.id"]),
+        Index("ix_comfyreel_folders_user_scope", "user", "scope", "pos"),
+    )
+
+    user:    Mapped[str] = mapped_column(String, primary_key=True)
+    id:      Mapped[str] = mapped_column(String, primary_key=True)
+    scope:   Mapped[str] = mapped_column(String)
+    root:    Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    parent:  Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    name:    Mapped[str] = mapped_column(String, default="")
+    pos:     Mapped[int] = mapped_column(Integer)
+    created: Mapped[int] = mapped_column(Integer)
+    updated: Mapped[int] = mapped_column(Integer)
 
 
 class Palette(_Item, Base):
@@ -225,6 +244,7 @@ def _engine() -> Engine:
                 cur.close()
 
             Base.metadata.create_all(engine)
+            migrate_folders(engine, path)
             _engines[path] = engine
         return engine
 
