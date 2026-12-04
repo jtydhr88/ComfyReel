@@ -5,15 +5,13 @@ import { t } from '../../platform/i18n'
 import { ask } from '../../platform/llm'
 import { fill } from '../../platform/prompt'
 import { FILLERS } from '../../audio/speech'
-import { carriesText, textOf } from '../../actions/kinds'
-import { upstream, useReel, type ReelNode } from '../../canvas/store'
-import { plainText } from '../plainText'
+import { useReel, type ReelNode } from '../../canvas/store'
 import { Popover } from '../../ui/Popover'
 import { toast } from '../../ui/Toast'
 import { toastLlmError } from '../../ui/agentSettings'
 import translatePrompt from '../prompts/translate.md?raw'
 import { IconTranslate } from './icons'
-import { insertAtCaret, promptMax } from './PromptBox'
+import { insertAtCaret } from './PromptBox'
 
 const HAN = /[一-鿿]/
 export const TRANSLATE_SYSTEM = fill(translatePrompt)
@@ -91,23 +89,5 @@ export function FillerChip({ node, area }: { node: ReelNode; area: RefObject<HTM
         {Object.keys(FILLERS).map((k) => <button key={k} onMouseDown={(e) => e.preventDefault()} onClick={() => insert(k)}>{t(`filler.${k}`)}</button>)}
       </Popover>
     </>
-  )
-}
-
-export function CharCount({ node }: { node: ReelNode }) {
-  return <span className="cr-gen-count">{`${node.data.prompt.length}/${promptMax(node)}`}</span>
-}
-
-export function TotalCount({ node }: { node: ReelNode }) {
-  useReel((s) => s.nodes)
-  const max = promptMax(node)!
-  const linked = upstream(node.id).filter(carriesText).reduce((sum, n) => sum + plainText(textOf(n)).length, 0)
-  const total = node.data.prompt.length + linked
-  return (
-    <div className={`cr-gen-total${total > max ? ' is-over' : ''}`}>
-      <span>{t('gen.totalChars', total, max)}</span>
-      {linked > 0 && <span>{t('gen.linkedChars', linked)}</span>}
-      {total > max && <span>{t('gen.overChars', total - max)}</span>}
-    </div>
   )
 }

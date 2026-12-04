@@ -18,11 +18,6 @@ import '../../styles/generation.css'
 
 const CHIP_MIME = 'application/x-reel-chip'
 
-export function promptMax(node: ReelNode): number | undefined {
-  if (node.type === 'video') return 2000
-  if (node.type === 'audio') return SPEECH_MODELS.includes(likeOf(node.data.model)) ? 50000 : 4000
-}
-
 function placeholder(node: ReelNode): string {
   const preset = presetOf(node.data.op)
   if (preset) return t(`preset.hint.${preset}`)
@@ -71,7 +66,6 @@ function PromptArea({ node, area, className, onSubmit, hint, disabled }: AreaPro
   const ups = new Set(upstream(node.id).map((n) => n.id))
   const hits = linking && !mention && (node.type === 'image' || node.type === 'video') ? autoLinks(node) : []
   const value = node.data.prompt
-  const max = promptMax(node)
   const ctx = context(node)
   const key = `${value}\u0000${JSON.stringify(ctx)}`
   useEffect(() => { void loadCameraPresets() }, [])
@@ -93,7 +87,6 @@ function PromptArea({ node, area, className, onSubmit, hint, disabled }: AreaPro
     commit(value.slice(0, from) + text + value.slice(to), from + text.length)
     move(from + text.length)
   }
-  const fit = (text: string, from: number, to: number) => (max ? text.slice(0, Math.max(0, max - value.length + to - from)) : text)
   const restore = (step?: Step) => {
     if (!step) return
     shown.current = null
@@ -103,11 +96,8 @@ function PromptArea({ node, area, className, onSubmit, hint, disabled }: AreaPro
   const edited = () => {
     const el = area.current!
     const raw = readPrompt(el)
-    let at = selectionOf(el)?.[0] ?? raw.length
-    const text = raw[at - 1] === '＠' ? `${raw.slice(0, at - 1)}@${raw.slice(at)}` : raw
-    const over = max ? Math.min(at, Math.max(0, text.length - max)) : 0
-    const next = (text.slice(0, at - over) + text.slice(at)).slice(0, max)
-    at -= over
+    const at = selectionOf(el)?.[0] ?? raw.length
+    const next = raw[at - 1] === '＠' ? `${raw.slice(0, at - 1)}@${raw.slice(at)}` : raw
     if (node.type === 'image' && !node.data.op && next === '/') {
       shown.current = null
       setPrompt(node, '')
@@ -174,7 +164,7 @@ function PromptArea({ node, area, className, onSubmit, hint, disabled }: AreaPro
         onPaste={(e) => {
           e.preventDefault()
           const [from, to] = selection()
-          replace(from, to, fit(e.clipboardData.getData('text/plain'), from, to))
+          replace(from, to, e.clipboardData.getData('text/plain'))
         }}
         onDragStart={(e) => {
           const chip = (e.target as HTMLElement).closest?.<HTMLElement>('.cr-pchip-mention')
@@ -210,7 +200,7 @@ function PromptArea({ node, area, className, onSubmit, hint, disabled }: AreaPro
           const text = e.dataTransfer.getData('text/plain')
           if (!text) return
           e.stopPropagation()
-          replace(at, at, fit(text, at, at))
+          replace(at, at, text)
         }}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing) return

@@ -351,9 +351,6 @@
 .cr-gen-pick svg:last-child { transition: transform 0.15s; }
 .cr-gen-pick.is-open svg:last-child { transform: rotate(180deg); }
 .cr-gen-icon.is-on { background: var(--chip-hover); color: var(--white); }
-.cr-gen-total { display: flex; gap: var(--space-md); font-size: 12px; color: var(--muted); }
-.cr-gen-total.is-over { color: #f66567; }
-.cr-gen-count { font-size: 13px; color: var(--muted); padding: 0 4px; white-space: nowrap; }
 .cr-gen .cr-chip { font-size: 12px; color: var(--muted); }
 .cr-gen .cr-chip.is-open { background: var(--chip-hover); color: var(--fg); }
 .cr-gen .cr-chip-op { color: var(--accent); }
