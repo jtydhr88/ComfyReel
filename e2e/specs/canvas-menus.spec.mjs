@@ -58,7 +58,7 @@ test('add menu resources: upload, history, subject library, director and materia
   await addItem(page, 'add.upload').click()
   await (await chooser).setFiles(input('image.png'))
   await expect.poll(() => types(reel)).toEqual(['image'])
-  expect((await reel.canvas()).nodes[0].output).toMatch(/\/api\/view/)
+  await expect.poll(async () => (await reel.canvas()).nodes[0].output ?? '').toMatch(/\/api\/view/)
   await open()
   await addItem(page, 'add.history').click()
   await expect(page.locator('.cr-hist')).toBeVisible()

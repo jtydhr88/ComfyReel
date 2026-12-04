@@ -158,6 +158,8 @@ function unmention(nodes: ReelNode[], edges: Edge[], gone: Edge[]): ReelNode[] {
   })
 }
 
+export const GROUP_Z = -1001
+
 export const edgeId =(source: string, target: string) => `e-${source}-${target}`
 
 export const useReel = create<State>((set, get) => ({

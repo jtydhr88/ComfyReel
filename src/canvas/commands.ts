@@ -2,7 +2,7 @@ import type { Edge, XYPosition } from '@xyflow/react'
 
 import { t } from '../platform/i18n'
 import { nodeSize } from './layout'
-import { edgeId, isKind, newNodeId, type ReelNode, useReel, withData } from './store'
+import { edgeId, GROUP_Z, isKind, newNodeId, type ReelNode, useReel, withData } from './store'
 import { admitLink } from '../generation/refs'
 import { defaultSettings } from '../generation/settings'
 
@@ -183,7 +183,7 @@ export function groupNodes(ids: string[], name: string, scriptRef?: string, min 
   const h = Math.max(...boxes.map((b) => b.y + b.h)) + GROUP_PAD - y
   const id = old?.id ?? newNodeId('group')
   const group: ReelNode = {
-    id, type: 'group', position: { x, y }, style: { width: w, height: h }, selected: false,
+    id, type: 'group', zIndex: GROUP_Z, position: { x, y }, style: { width: w, height: h }, selected: false,
     data: { name, prompt: '', model: '', settings: defaultSettings('group'), outputs: [], current: 0, text: '', job: null, error: '', scriptRef },
   }
   const rest = nodes.filter((n) => n.id !== old?.id).map((n): ReelNode => {

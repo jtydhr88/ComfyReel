@@ -173,3 +173,19 @@ test('convert to storyboard is refused for a mixed group', async ({ reel, page }
   await btn(page, 'groups.toBoard').evaluate((el) => el.click())
   await expect(bar(page).locator('.cr-nt-btn', { hasText: T('board.clear') })).toHaveCount(0)
 })
+
+test('a link between grouped nodes stays under a node it crosses', async ({ reel, page }) => {
+  await reel.start()
+  const a = (await reel.media('image', { x: 0, y: 0 })).id
+  const c = await reel.add('image', { prompt: `c ${reel.tag}`, x: 1500, y: 0, inputs: [a] })
+  const b = (await reel.media('image', { x: 760, y: 40, name: `mid-${reel.tag}` })).id
+  await reel.mcp('focus', { ids: [a, b, c] })
+  await selectMany(reel, [a, c])
+  await bar(page).locator('.cr-nt-btn', { hasText: T('context.group') }).click()
+  await expect.poll(() => types(reel)).toContain('group')
+  const zs = () => page.evaluate((b) => [document.querySelector(`.react-flow__node[data-id="${b}"]`).style.zIndex, ...[...document.querySelectorAll('.react-flow__edges svg')].map((s) => s.style.zIndex)], b)
+  await page.keyboard.press('Escape')
+  await expect.poll(zs).toEqual(['0', '0'])
+  await reel.select((await groupOf(reel)).id)
+  await expect.poll(zs).toEqual(['0', '0'])
+})
