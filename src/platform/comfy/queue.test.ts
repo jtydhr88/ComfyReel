@@ -78,4 +78,13 @@ describe('queuePrompt', () => {
     await queuePrompt(GRAPH)
     expect(sent.filter((s) => s.path === '/api/comfyreel/settings')).toHaveLength(1)
   })
+
+  it('hands the progress a LAN machine reports for a running job to the watcher', async () => {
+    vi.resetModules()
+    vi.mocked(fetch).mockImplementation(async () => Response.json({ 'srv:spark1:abc': { status: { completed: false, status_str: 'running', messages: [], progress: 0.25 }, outputs: {} } }))
+    const { waitForFiles } = await import('./queue')
+    const seen: (number | undefined)[] = []
+    await waitForFiles('srv:spark1:abc', 's9', (queue) => { seen.push(queue.progress); return false }).catch(() => null)
+    expect(seen).toEqual([0.25])
+  })
 })

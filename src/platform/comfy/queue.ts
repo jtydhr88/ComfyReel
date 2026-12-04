@@ -100,7 +100,7 @@ export async function untilStopped(ids: string[]) {
   }
 }
 
-export interface QueueState { running: string[]; pending: string[] }
+export interface QueueState { running: string[]; pending: string[]; progress?: number }
 
 /** Polls in a row that a LAN job's instance did not answer before the job shows as waiting for that machine. */
 const UNREACHABLE_AFTER = 3
@@ -157,7 +157,8 @@ async function snapshot(promptId: string, alive: Alive): Promise<{ queue: QueueS
   }
   const hist = await promptHistory(promptId, alive)
   const ahead = hist?.status?.status_str === 'pending' ? Number(hist.status.ahead ?? 0) : -1
-  return { queue: { running: [], pending: ahead < 0 ? [] : [...Array<string>(ahead).fill(''), promptId] }, hist, queued: false }
+  const progress = typeof hist?.status?.progress === 'number' ? hist.status.progress as number : undefined
+  return { queue: { running: [], pending: ahead < 0 ? [] : [...Array<string>(ahead).fill(''), promptId], progress }, hist, queued: false }
 }
 
 export async function waitForOutput<T>(promptId: string, pick: (outputs: Record<string, any>) => T | null, watch: (queue: QueueState) => boolean, alive: Alive): Promise<T> {

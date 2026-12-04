@@ -114,6 +114,7 @@ function place(key: string, promptId: string, queue: QueueState) {
   const prev = usePhase.getState()[key]
   if (at >= 0) usePhase.setState({ [key]: { ahead: queue.running.length + at } })
   else if (!prev || 'ahead' in prev) usePhase.setState({ [key]: { since: Date.now() } })
+  if (queue.progress !== undefined && useReel.getState().progress[promptId] === undefined) useReel.getState().setProgress(promptId, queue.progress)
 }
 
 function track(nodeId: string, promptId: string, queue: QueueState): boolean {
