@@ -15,6 +15,7 @@ interface UiState extends Prefs {
   assetSearch: boolean
   shortcuts: boolean
   instances: boolean
+  settings: boolean
   view: 'canvas' | 'storyboard'
   setView: (view: 'canvas' | 'storyboard') => void
   toggle: (key: keyof Prefs) => void
@@ -34,6 +35,7 @@ export const useUi = create<UiState>((set, get) => ({
   assetSearch: false,
   shortcuts: false,
   instances: false,
+  settings: false,
   view: 'canvas',
   setView: (view) => set({ view }),
   toggle: (key) => {

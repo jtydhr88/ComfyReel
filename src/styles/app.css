@@ -318,6 +318,11 @@ kbd { font: inherit; font-size: 12px; color: var(--muted); }
 .cr-chat-row small { color: var(--muted); font-size: 11px; }
 .cr-bot-settings { width: 520px; }
 .cr-form { display: flex; flex-direction: column; gap: var(--space-md); padding: 0 16px 16px; }
+.cr-settings { width: 440px; }
+.cr-settings .cr-menu-title { padding: 8px 0 0; font-size: 14px; }
+.cr-settings .cr-menu-seg { padding: 0; gap: 4px; }
+.cr-settings .cr-menu-seg button { flex: 1; height: 32px; border-radius: var(--radius-md); background: var(--chip-hover); font-size: 13px; color: var(--fg-2); }
+.cr-settings .cr-menu-seg button.is-active { background: var(--white); color: var(--gray-14); }
 .cr-form h4 { margin: 8px 0 0; font-size: 13px; color: var(--fg-2); font-weight: 500; }
 .cr-form-row { display: flex; justify-content: space-between; gap: var(--space-xl); font-size: 13px; padding: 2px 10px; }
 .cr-form-row small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 300px; }

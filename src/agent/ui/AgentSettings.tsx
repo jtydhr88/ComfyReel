@@ -8,6 +8,7 @@ import { notifySupported, setPrefs, usePrefs, type Autonomy } from '../prefs'
 import { t } from '../../platform/i18n'
 import { closeAgentSettings, useAgentSettings } from '../../ui/agentSettings'
 import { IconClose } from '../../ui/icons'
+import { PrefSwitch } from '../../ui/PrefSwitch'
 import '../../styles/agent.css'
 
 const SWITCHES = ['enable-mcp', 'enable-bot', 'bot-enable-comfy-mcp', 'bot-web-search', 'bot-external-runs']
@@ -17,15 +18,6 @@ const AUTONOMY: Autonomy[] = ['low', 'balanced', 'high']
 export async function enableNotify(on: boolean) {
   if (on && Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') return setPrefs({ notifyTip: false })
   setPrefs({ notify: on, notifyTip: false })
-}
-
-function Switch({ title, desc, checked, disabled, onChange }: { title: string; desc: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
-  return (
-    <label className={`cr-pref${disabled ? ' is-disabled' : ''}`}>
-      <span><b>{title}</b><small>{desc}</small></span>
-      <span className="cr-switch"><input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} /><span /></span>
-    </label>
-  )
 }
 
 /** Global Agent settings dialog, mounted once in App; open it with openAgentSettings(). */
@@ -61,7 +53,7 @@ export function BotSettingsDialog() {
         <header><b>{t('director.settingsTitle')}</b><button onClick={close}><IconClose size={16} /></button></header>
         <div className="cr-form">
           <h4>{t('director.collab')}</h4>
-          <Switch title={t('director.autoRun')} desc={t('director.autoRunDesc')} checked={prefs.runMode === 'auto'} onChange={(on) => setPrefs({ runMode: on ? 'auto' : 'ask' })} />
+          <PrefSwitch title={t('director.autoRun')} desc={t('director.autoRunDesc')} checked={prefs.runMode === 'auto'} onChange={(on) => setPrefs({ runMode: on ? 'auto' : 'ask' })} />
           <h4>{t('agent.autonomy.title')}</h4>
           <small className="cr-autonomy-desc">{t('agent.autonomy.desc')}</small>
           <div className="cr-autonomy" role="radiogroup" aria-label={t('agent.autonomy.select')}>
@@ -72,14 +64,14 @@ export function BotSettingsDialog() {
             ))}
           </div>
           <h4>{t('director.notifications')}</h4>
-          <Switch
+          <PrefSwitch
             title={t('director.browserNotify')}
             desc={!notifySupported() ? t('director.notifyUnsupported') : denied ? t('director.notifyDenied') : prefs.notify ? t('director.notifyOn') : t('director.notifyAsk')}
             checked={prefs.notify}
             disabled={!notifySupported() || denied}
             onChange={(on) => void enableNotify(on)}
           />
-          <Switch title={t('director.sound')} desc={t('director.soundDesc')} checked={prefs.sound} onChange={(on) => setPrefs({ sound: on })} />
+          <PrefSwitch title={t('director.sound')} desc={t('director.soundDesc')} checked={prefs.sound} onChange={(on) => setPrefs({ sound: on })} />
           <h4>{t('bot.agents')}</h4>
           {SWITCHES.map((key) => (
             <label key={key} className="cr-check"><input type="checkbox" checked={!!draft[key]} onChange={(e) => edit(key, e.target.checked)} />{t(`bot.setting.${key}`)}</label>

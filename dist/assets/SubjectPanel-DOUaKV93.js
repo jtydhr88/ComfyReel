@@ -1,1 +1,0 @@
-export{n as SubjectPanel}from"./SubjectPanel-BN7_C7ra.js";

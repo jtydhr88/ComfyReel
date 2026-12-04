@@ -57,6 +57,7 @@ import { closeEditor } from '../../opening/store'
 import { OpeningHost } from '../../opening/ui/Editor'
 import { PanoramaHost } from '../../tools/image/ui/PanoramaHost'
 import { InstancesDialog } from './InstancesDialog'
+import { SettingsDialog } from './SettingsDialog'
 import { WorkflowsDialog } from '../../generation/ui/WorkflowsDialog'
 import { ActionsDialog } from '../../actions/ui/ActionsDialog'
 import { ShortcutsDialog } from './ShortcutsDialog'
@@ -477,6 +478,7 @@ export function Canvas() {
       {view === 'canvas' && <CanvasControls />}
       <ShortcutsDialog />
       <InstancesDialog />
+      <SettingsDialog />
       <WorkflowsDialog />
       <ActionsDialog />
       <Toast />

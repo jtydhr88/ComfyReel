@@ -6,7 +6,7 @@ import { fitMain, revertTidy, tidyCanvas, useTidy } from '../tidy'
 import { t } from '../../platform/i18n'
 import { MIN_ZOOM } from '../layout'
 import { IconCharacter } from '../../ui/assetIcons'
-import { IconAgent, IconClose, IconHistory, IconKeyboard, IconLinks, IconMagnet, IconMap, IconMouse, IconPanel, IconPlay, IconPlus, IconTidy } from '../../ui/icons'
+import { IconAgent, IconClose, IconHistory, IconKeyboard, IconLinks, IconMagnet, IconMap, IconPanel, IconPlus, IconTidy } from '../../ui/icons'
 import { OutlierNotice } from './OutlierNotice'
 import { Popover } from '../../ui/Popover'
 import { toast } from '../../ui/Toast'
@@ -88,8 +88,6 @@ export function CanvasControls() {
       <button className={`cr-ctl${ui.minimap ? ' is-active' : ''}`} title={t('controls.minimap')} onClick={() => ui.toggle('minimap')}><IconMap /></button>
       <button className={`cr-ctl${ui.hideEdges ? ' is-active' : ''}`} title={t('controls.hideEdges')} onClick={() => ui.toggle('hideEdges')}><IconLinks /></button>
       <button className={`cr-ctl${ui.snap ? ' is-active' : ''}`} title={t('controls.snap')} onClick={() => ui.toggle('snap')}><IconMagnet /></button>
-      <button className={`cr-ctl${ui.comfyGestures ? ' is-active' : ''}`} title={t('controls.comfyGestures')} onClick={() => ui.toggle('comfyGestures')}><IconMouse size={16} /></button>
-      <button className={`cr-ctl${ui.hoverPlay ? ' is-active' : ''}`} title={t('controls.hoverPlay')} onClick={() => ui.toggle('hoverPlay')}><IconPlay size={16} /></button>
       <button ref={ref} className="cr-zoom-btn" onClick={() => setOpen(!open)}>{Math.round(zoom * 100)}%</button>
       <Popover anchor={ref.current} open={open} onClose={() => { applyZoom(); setOpen(false) }} className="cr-zoom-menu">
         <input

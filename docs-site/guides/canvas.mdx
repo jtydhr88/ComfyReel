@@ -87,7 +87,7 @@ Right-click the canvas for **Upload**, **Add node**, **Undo**, **Redo**, **Paste
 
 ## Canvas controls
 
-The bottom-left bar opens **Assets**, the **Minimap**, **Hide links**, **Snap to grid**, **Play videos on hover** and the zoom menu (**Fit canvas** is Ctrl+0); the menu stays open while you click its zoom steps, and a zoom typed in the box applies on Enter or when you click away. **Fit canvas** in the menu frames the main cluster when some nodes sit far away and then shows the far-node notice. **Tidy up canvas** (Alt+Shift+F) lays out each connected workflow as its own block, left to right, places the blocks in rows in reading order (a row wraps at about 3200 px), frames the result and asks whether to **Keep** or **Revert** it. Zoomed out below 20 % on a large canvas, nodes show as flat tiles coloured by kind so panning stays smooth; the selected node keeps its full view, and zooming back in past 24 % brings every node back. A video node plays while the pointer rests on it or while it is the only selected node; turn **Play videos on hover** off to keep videos still as the pointer passes over them.
+The bottom-left bar opens **Assets**, the **Minimap**, **Hide links**, **Snap to grid** and the zoom menu (**Fit canvas** is Ctrl+0); the menu stays open while you click its zoom steps, and a zoom typed in the box applies on Enter or when you click away. **Fit canvas** in the menu frames the main cluster when some nodes sit far away and then shows the far-node notice. **Tidy up canvas** (Alt+Shift+F) lays out each connected workflow as its own block, left to right, places the blocks in rows in reading order (a row wraps at about 3200 px), frames the result and asks whether to **Keep** or **Revert** it. Zoomed out below 20 % on a large canvas, nodes show as flat tiles coloured by kind so panning stays smooth; the selected node keeps its full view, and zooming back in past 24 % brings every node back.
 
 The bottom toolbar holds **Add node**, **Move** / **Hand tool**, **Materials** (**Style library**, **Effects library**, **Open toolbox**), **Character studio**, **Generation history**, **Keyboard shortcuts** and **Tutorial**, next to the **ComfyReel Agent** button. The logo menu at the top left holds version history, ComfyUI instances, custom workflows and the default resolutions; see [Home and projects](/guides/home#inside-a-canvas).
 
@@ -95,9 +95,15 @@ The bottom toolbar holds **Add node**, **Move** / **Hand tool**, **Materials** (
   <img src="/images/shortcuts.webp" alt="The keyboard shortcuts dialog" />
 </Frame>
 
+### Settings
+
+**Settings** in the logo menu (top left) holds the options of this app: **Use ComfyUI gestures**, **Play videos on hover**, the default image and video resolution, and the language.
+
+A video node plays while the pointer rests on it or while it is the only selected node. Turn **Play videos on hover** off to keep videos still as the pointer passes over them.
+
 ### ComfyUI gestures
 
-**Use ComfyUI gestures** in the bottom-left bar makes the canvas navigate the way your ComfyUI does. It follows the **Left Mouse Click Behavior** and **Mouse Wheel Scroll** settings of your ComfyUI (Settings › Canvas Navigation) and picks up a change when you come back to the ComfyReel tab.
+**Use ComfyUI gestures** in **Settings** makes the canvas navigate the way your ComfyUI does. It follows the **Left Mouse Click Behavior** and **Mouse Wheel Scroll** settings of your ComfyUI (Settings › Canvas Navigation) and picks up a change when you come back to the ComfyReel tab.
 
 - **Left button set to Panning**: drag empty canvas to pan, Ctrl-drag to box-select. **Set to Select**: drag empty canvas to box-select.
 - **Wheel set to Zoom in/out**: the wheel zooms at the pointer, over nodes too; text boxes and lists under the pointer scroll as usual. **Set to Panning**: the wheel pans, Shift+wheel pans sideways, Ctrl+wheel zooms.

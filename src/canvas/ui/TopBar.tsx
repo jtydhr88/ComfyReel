@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { DefaultResolution } from '../../generation/ui/DefaultResolution'
 
 import { shortId } from '../../platform/id'
 import { t } from '../../platform/i18n'
@@ -13,7 +12,6 @@ import { IconEdit } from '../../ui/assetIcons'
 import { IconBoard, IconCheck, IconChevron, IconExpand, IconFlow, IconLogo, IconPlus, IconTrash } from '../../ui/icons'
 import { ask } from '../../ui/ask'
 import { Popover } from '../../ui/Popover'
-import { LanguageChoices } from '../../ui/LanguageMenu'
 import { useUi } from './uiState'
 import '../../styles/canvas.css'
 
@@ -107,10 +105,7 @@ export function LogoMenu() {
         <button onClick={() => { setOpen(false); useUi.setState({ instances: true }) }}>{t('instances.menu')}</button>
         <button onClick={() => { setOpen(false); useWorkflowConfig.setState({ open: true }) }}>{t('customWorkflows.menu')}</button>
         <button onClick={() => { setOpen(false); useActions.setState({ open: true }) }}>{t('actions.menu')}</button>
-        <div className="cr-menu-sep" />
-        <DefaultResolution />
-        <div className="cr-menu-sep" />
-        <LanguageChoices />
+        <button onClick={() => { setOpen(false); useUi.setState({ settings: true }) }}>{t('settings.title')}</button>
         <div className="cr-menu-sep" />
         <button onClick={() => { setOpen(false); void backToComfyUI(flush) }}>{t('home.backToComfyUI')}</button>
         <button
