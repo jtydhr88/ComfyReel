@@ -40,6 +40,9 @@ export const within = (id: string, ancestor: string): boolean => {
   return !!parent && within(parent, ancestor)
 }
 
+export const countIn = (id: string, subjects: Subject[]): number => subjects.filter((s) => locationOf(s) === id).length
+  + useFolders.getState().folders.filter((f) => f.parent === id).reduce((sum, f) => sum + countIn(f.id, subjects), 0)
+
 export async function addFolder(name: string, parent?: string) {
   const id = shortId()
   await save({ folders: [...useFolders.getState().folders, { id, name, parent }] })

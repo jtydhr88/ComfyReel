@@ -2,7 +2,7 @@ import { useReactFlow } from '@xyflow/react'
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
-import { addFolder, depthOf, KIND_FOLDERS, loadFolders, locationOf, moveFolder, moveSubjects, renameFolder, useFolders, within } from '../assetFolders'
+import { addFolder, countIn, depthOf, KIND_FOLDERS, loadFolders, locationOf, moveFolder, moveSubjects, renameFolder, useFolders, within } from '../assetFolders'
 import { t } from '../../platform/i18n'
 import { dragSubject, FOLDER_MIME, SUBJECT_MIME } from '../../canvas/refDrag'
 import { loadSubjects, updateSubject, useLibrary, type Subject } from '../library'
@@ -140,7 +140,6 @@ export function AssetLibrary() {
   const folder = (id: string, name: string, depth: number, builtin: boolean): ReactNode => {
     if (filtering && !has(id)) return null
     const expanded = open.includes(id) || filtering
-    const count = subjects.filter((s) => locationOf(s) === id).length
     return (
       <div key={id}>
         <div
@@ -156,7 +155,7 @@ export function AssetLibrary() {
           <button className="cr-tree-main" onClick={() => later(() => toggle(id))}>
             <span className="cr-tree-folder"><IconFolder size={22} /></span>
             {builtin ? <span className="cr-tree-name">{name}</span> : nameField(id, name, (next) => renameFolder(id, next))}
-            <small>{count}</small>
+            <small>{countIn(id, subjects)}</small>
           </button>
           {more({ folder: id, name })}
           {!builtin && check(id)}
