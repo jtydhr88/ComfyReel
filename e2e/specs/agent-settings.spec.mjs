@@ -88,3 +88,20 @@ test('the notification tip can be dismissed for good', async ({ reel, page }) =>
   await openAgent(page)
   await expect(tip).toHaveCount(0)
 })
+
+test('the model of the default agent is picked in settings and shown by the chat picker', async ({ reel, page }) => {
+  await reel.start()
+  await openAgent(page)
+  const d = await openSettings(page)
+  const model = d.locator('.cr-form-field', { hasText: T('director.model') }).locator('select')
+  await expect(model.locator('option')).toHaveText([T('bot.defaultModel'), 'fake-llm'])
+  await model.selectOption('fake-llm')
+  await d.locator('.cr-nt-apply').click()
+  await expect(dialog(page)).toHaveCount(0)
+  try {
+    expect((await comfy('/comfyreel/settings'))['bot-model-local-llm']).toBe('fake-llm')
+    await expect(page.locator('.cr-agent-picked')).toHaveText('fake-llm')
+  } finally {
+    await comfy('/comfyreel/settings', { method: 'PUT', body: { 'bot-model-local-llm': '' } })
+  }
+})

@@ -46,6 +46,9 @@ export function BotSettingsDialog() {
   const save = () => void saveSettings(draft).then(saved).then(refreshBot).then(close).catch((e) => setError(e instanceof Error ? e.message : String(e)))
   const chosen = String(draft['bot-provider'] ?? '')
   const current = providers.find((p) => p.id === chosen && p.available)?.id ?? providers.find((p) => p.available)?.id
+  const provider = providers.find((p) => p.id === current)
+  const models = provider?.model_options ?? provider?.models.map((m) => ({ value: m, label: m, group: '' })) ?? []
+  const modelKey = `bot-model-${current}`
   const denied = notifySupported() && Notification.permission === 'denied'
   return createPortal(
     <div className="cr-dialog-mask" onClick={close}>
@@ -85,6 +88,15 @@ export function BotSettingsDialog() {
               <small title={providerDetail(p)}>{p.available ? p.version || t('bot.available') : providerDetail(p) || t('bot.unavailable')}</small>
             </label>
           ))}
+          {models.length > 0 && (
+            <label className="cr-form-field">
+              <span>{t('director.model')}</span>
+              <select className="cr-side-search" value={String(draft[modelKey] ?? '')} onChange={(e) => edit(modelKey, e.target.value)}>
+                <option value="">{t('bot.defaultModel')}</option>
+                {models.map((m) => <option key={m.value} value={m.value}>{m.group ? `${m.label} · ${m.group}` : m.label}</option>)}
+              </select>
+            </label>
+          )}
           {FIELDS.map((key) => (
             <label key={key} className="cr-form-field">
               <span>{t(`bot.setting.${key}`)}</span>
