@@ -124,7 +124,7 @@ export function revertTidy() {
 export function fitMain(fitView: (options: FitViewOptions) => unknown) {
   const { nodes } = useReel.getState()
   const far = new Set(outliers(nodes, MIN_ZOOM).map((n) => n.id))
-  void fitView({ duration: 300, padding: 0.15, nodes: far.size ? nodes.filter((n) => !n.parentId && !far.has(n.id)).map((n) => ({ id: n.id })) : undefined })
+  void fitView({ duration: 300, nodes: far.size ? nodes.filter((n) => !n.parentId && !far.has(n.id)).map((n) => ({ id: n.id })) : undefined })
   if (far.size) useOutlierCheck.setState((s) => ({ round: s.round + 1 }))
 }
 

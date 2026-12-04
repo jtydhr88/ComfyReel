@@ -63,7 +63,6 @@
   "toolbar.add": "Add node",
   "zoom.in": "Zoom in",
   "zoom.out": "Zoom out",
-  "zoom.actual": "Zoom to 100%",
   "zoom.fit": "Fit canvas",
   "node.imageCount": "{0} images",
   "node.videoCount": "{0} videos",

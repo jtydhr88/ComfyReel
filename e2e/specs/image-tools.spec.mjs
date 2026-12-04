@@ -10,6 +10,15 @@ async function source(reel, kind = 'image') {
   return { src, before: (await reel.canvas()).nodes }
 }
 
+async function panUp(page) {
+  await page.keyboard.down(' ')
+  await page.mouse.move(200, 600)
+  await page.mouse.down()
+  await page.mouse.move(200, 300, { steps: 6 })
+  await page.mouse.up()
+  await page.keyboard.up(' ')
+}
+
 test('upscale from the toolbar, factor 4x on the card', async ({ reel, page }) => {
   const { src, before } = await source(reel)
   await reel.tool(T('tools.upscale'))
@@ -63,6 +72,7 @@ test('outpaint with the frame bar', async ({ reel, page }) => {
 test('angles panel applies a preset view', async ({ reel, page }) => {
   const { src } = await source(reel)
   await reel.tool(T('tools.angles'))
+  await panUp(page)
   const panel = page.locator('.cr-tp-angles')
   await panel.locator('.cr-tp-nudge.is-right').click()
   await panel.locator('.cr-tp-go').click()
@@ -73,6 +83,7 @@ test('angles panel applies a preset view', async ({ reel, page }) => {
 test('relight panel with a direction and the smart prompt', async ({ reel, page }) => {
   const { src } = await source(reel)
   await reel.tool(T('tools.relight'))
+  await panUp(page)
   const panel = page.locator('.cr-rl')
   await panel.getByRole('button', { name: T('relight.dir.left'), exact: true }).first().click()
   await panel.locator('.cr-tp-go').click()
@@ -116,6 +127,7 @@ test('element edit: click a thing, describe the change, generate', async ({ reel
 test('layers: split into layers', async ({ reel, page }) => {
   const { src, before } = await source(reel)
   await reel.tool(T('tools.layers'))
+  await panUp(page)
   await page.locator('.cr-me-go', { hasText: T('p2.layers.split') }).click()
   const node = await reel.added(before)
   await reel.generate(node.id)

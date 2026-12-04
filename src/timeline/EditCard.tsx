@@ -21,6 +21,7 @@ function useFollow(id: string, on: boolean) {
   const rf = useReactFlow()
   useEffect(() => {
     if (!on) return
+    const before = rf.getViewport()
     const frame = requestAnimationFrame(() => {
       const node = rf.getInternalNode(id)
       const box = document.querySelector('.cr-edit-follow')?.getBoundingClientRect()
@@ -33,7 +34,10 @@ function useFollow(id: string, on: boolean) {
       const h = box.height / zoom
       void rf.setViewport({ x: pane.width / 2 - x - w / 2, y: (dock.top - pane.top) / 2 - y - h / 2, zoom: 1 }, { duration: 300 })
     })
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(frame)
+      void rf.setViewport(before, { duration: 300 })
+    }
   }, [id, on, rf])
 }
 

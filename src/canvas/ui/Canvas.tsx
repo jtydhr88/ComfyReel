@@ -5,7 +5,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { startBot, useBot } from '../../agent/bot'
 import { registerCommandBus } from '../../agent/botCommands'
 import { CLIP_MARK, connectSelection, copySelection, duplicate, groupNodes, groupSelection, pasteAt, selectAll, stamp, ungroupSelection } from '../commands'
-import { tidyCanvas } from '../tidy'
+import { fitMain, tidyCanvas } from '../tidy'
 import { openDirector } from '../../agent/modes'
 import { startPrefs } from '../../agent/prefs'
 import { Director3dHost } from '../../director3d/Host'
@@ -51,7 +51,7 @@ import { GpuNotice } from '../../three/GpuGate'
 import { IconScissors, IconTap, KIND_ICONS } from '../../ui/icons'
 import { insertSubject } from '../../library/ui/LibraryPanels'
 import { Flow, SelectionOverlays } from './Flow'
-import { glideTo, noneInView, zoomToCard } from './viewMoves'
+import { focusNodes, glideTo, noneInView, zoomToCard } from './viewMoves'
 import { confirmKeyDelete } from './nodeActions'
 import { closeEditor } from '../../opening/store'
 import { OpeningHost } from '../../opening/ui/Editor'
@@ -141,7 +141,7 @@ export function Canvas() {
     setFocusHandler((ids) => {
       const { nodes: all, edges: links, setGraph } = useReel.getState()
       setGraph(all.map((n) => ({ ...n, selected: ids.includes(n.id) })), links)
-      setTimeout(() => void rf.fitView({ nodes: ids.map((id) => ({ id })), duration: 300, padding: 0.3, maxZoom: 1 }), 50)
+      setTimeout(() => focusNodes(rf, ids), 50)
     })
     const stopBot = startBot(useReel.getState().id)
     const stopPrefs = startPrefs()
@@ -185,8 +185,7 @@ export function Canvas() {
       }
       if (mod && (key === '=' || key === '+')) { handled(); return void rf.zoomIn({ duration: 200 }) }
       if (mod && key === '-') { handled(); return void rf.zoomOut({ duration: 200 }) }
-      if (mod && key === '0') { handled(); return void rf.fitView({ duration: 300, padding: 0.15 }) }
-      if (mod && key === '1') { handled(); return void rf.zoomTo(1, { duration: 200 }) }
+      if (mod && key === '0') { handled(); return void rf.fitView({ duration: 300 }) }
       if (mod && key === 'enter') {
         handled()
         for (const n of useReel.getState().nodes) if (n.selected && !n.data.job && canGenerate(n)) void confirmRegenerate(n).then((ok) => ok && run(n.id))
@@ -456,7 +455,7 @@ export function Canvas() {
       {lost && !editing && (
         <div className="cr-view-hint">
           <span>{t('canvas.noneInView')}</span>
-          <button onClick={() => { setLost(false); void rf.fitView({ duration: 300, padding: 0.15 }) }}>{t('canvas.backToNodes')}</button>
+          <button onClick={() => { setLost(false); fitMain(rf.fitView) }}>{t('canvas.backToNodes')}</button>
         </div>
       )}
       {empty && (

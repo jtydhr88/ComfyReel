@@ -9,6 +9,7 @@ import { loadHistory, loadSubjects, subjectLink, useHistory, useLibrary } from '
 import { loadCast, useCast } from '../../library/builtinCast'
 import { outKind } from '../../actions/kinds'
 import { currentOutput, isKind, upstream, useReel, type ReelNode } from '../../canvas/store'
+import { focusNodes } from '../../canvas/ui/viewMoves'
 import { pickFiles } from '../../ui/files'
 import { IconClose, IconPlus, IconUpload, KIND_ICONS, stroke } from '../../ui/icons'
 import { plannedCounts } from '../generate'
@@ -151,7 +152,7 @@ export function PickBanner({ node }: { node: ReelNode }) {
   return createPortal(
     <div className="cr-pick-banner">
       <IconCanvas size={18} /><b>{t('ref.pickTitle')}</b>
-      <button onClick={() => void rf.fitView({ nodes: [{ id: node.id }], duration: 300, padding: 0.4, maxZoom: 1 })}>{t('ref.backToNode')}</button>
+      <button onClick={() => focusNodes(rf, [node.id])}>{t('ref.backToNode')}</button>
       <button className="cr-pick-x" title={t('ref.exit')} onClick={stopPick}><IconClose size={16} /></button>
     </div>,
     document.body,

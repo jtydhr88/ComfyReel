@@ -63,7 +63,6 @@
   "toolbar.add": "添加节点",
   "zoom.in": "放大",
   "zoom.out": "缩小",
-  "zoom.actual": "缩放至 100%",
   "zoom.fit": "适合屏幕",
   "node.imageCount": "{0}张",
   "node.videoCount": "{0}个",

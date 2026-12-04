@@ -94,8 +94,21 @@ export class Reel {
     return this.page.locator(`.react-flow__node[data-id="${id}"]`)
   }
 
+  async settled() {
+    const read = () => this.page.locator('.react-flow__viewport').evaluate((el) => el.style.transform)
+    await this.page.waitForTimeout(80)
+    let last = await read()
+    await expect.poll(async () => {
+      const now = await read()
+      const same = now === last
+      last = now
+      return same
+    }, { intervals: [120] }).toBe(true)
+  }
+
   async select(id) {
     await this.mcp('focus', { ids: [id] })
+    await this.settled()
     const node = this.node(id)
     await expect(node).toBeVisible()
     await node.click({ position: { x: 12, y: 12 } })

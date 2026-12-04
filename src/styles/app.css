@@ -214,6 +214,7 @@ input, textarea { font: inherit; color: inherit; }
 .cr-zoom-menu { width: 160px; display: flex; flex-direction: column; }
 .cr-zoom-menu button { height: 32px; padding: 0 10px; text-align: left; border-radius: var(--radius-md); font-size: 13px; }
 .cr-zoom-menu button:hover, .cr-zoom-menu button.is-active { background: var(--surface-hover); }
+.cr-zoom-menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--border); }
 .cr-canvas-menu { width: 240px; max-height: 60vh; overflow: auto; }
 .cr-canvas-menu button span { display: inline-flex; align-items: center; gap: var(--space-sm); }
 

@@ -100,11 +100,11 @@ export function CanvasControls() {
         />
         <button onClick={() => void (rf.zoomIn({ duration: 200 }))}>{t('zoom.in')}<kbd>Ctrl +</kbd></button>
         <button onClick={() => void (rf.zoomOut({ duration: 200 }))}>{t('zoom.out')}<kbd>Ctrl -</kbd></button>
-        <button onClick={() => void (rf.zoomTo(0.5, { duration: 200 }))}>{t('zoom.to', 50)}</button>
-        <button onClick={() => void (rf.zoomTo(1, { duration: 200 }))}>{t('zoom.actual')}<kbd>Ctrl 1</kbd></button>
-        <button onClick={() => void (rf.zoomTo(2, { duration: 200 }))}>{t('zoom.to', 200)}</button>
-        <button onClick={() => void (rf.zoomTo(8, { duration: 200 }))}>{t('zoom.to', 800)}</button>
         <button onClick={() => fitMain(rf.fitView)}>{t('zoom.fit')}<kbd>Ctrl 0</kbd></button>
+        <hr />
+        <button onClick={() => void (rf.zoomTo(0.5, { duration: 200 }))}>{t('zoom.to', 50)}</button>
+        <button onClick={() => void (rf.zoomTo(1, { duration: 200 }))}>{t('zoom.to', 100)}</button>
+        <button onClick={() => void (rf.zoomTo(8, { duration: 200 }))}>{t('zoom.to', 800)}</button>
       </Popover>
     </div>
   )

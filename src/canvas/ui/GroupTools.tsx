@@ -20,6 +20,7 @@ import { IconChevron, IconDownload, IconPlay, IconRefresh, IconScissors, IconSto
 import { attempt } from '../../ui/Toast'
 import { groupClips } from '../groupOps'
 import { joinGroup } from './MenuExtras'
+import { focusNodes } from './viewMoves'
 import { PresetDialog } from '../../generation/ui/PresetDialog'
 
 const GROUP_COLORS = ['#f66567', '#ff9f43', '#ffd166', '#5bd68a', '#4ecdc4', '#478eff', '#9b7bff', '#f78fb3']
@@ -61,7 +62,7 @@ function GroupTools({ node }: { node: NodeOf<'group'> }) {
   const toBoard = () => {
     if (!images) return
     makeBoard(node.id)
-    setTimeout(() => void rf.fitView({ nodes: [{ id: node.id }], duration: 300, padding: 0.2 }), 50)
+    setTimeout(() => focusNodes(rf, [node.id]), 50)
   }
   return (
     <>

@@ -1,12 +1,13 @@
 import { useReactFlow } from '@xyflow/react'
 import { useRef, useState, type ReactNode } from 'react'
 
-import { absolute, duplicate } from '../../canvas/commands'
+import { duplicate } from '../../canvas/commands'
 import { t } from '../../platform/i18n'
 import { ratingOf } from '../../canvas/rating'
 import { isViewUrl, previewUrl } from '../../canvas/thumbs'
 import { renameNode } from '../../canvas/rename'
 import { currentOutput, kindOf, useReel, type ReelNode } from '../../canvas/store'
+import { focusNodes } from '../../canvas/ui/viewMoves'
 import { IconCollapseAll, IconCollapseLeft, IconExpandAll, IconFolder, IconListView, IconLocate } from '../../ui/assetIcons'
 import { AssetLibrary } from './AssetLibrary'
 import { useEscape } from '../../ui/escape'
@@ -32,10 +33,7 @@ export function useFocusNode() {
   return (node: ReelNode) => {
     const { nodes, edges, setGraph } = useReel.getState()
     setGraph(nodes.map((n) => ({ ...n, selected: n.id === node.id })), edges)
-    const p = absolute(node, nodes)
-    const w = node.measured?.width ?? node.width ?? 350
-    const h = node.measured?.height ?? node.height ?? 350
-    void rf.setCenter(p.x + w / 2, p.y + h / 2 + 100, { zoom: Math.max(rf.getZoom(), 0.6), duration: 300 })
+    focusNodes(rf, [node.id])
   }
 }
 

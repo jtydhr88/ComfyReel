@@ -143,12 +143,10 @@ test('zoom menu: presets, typed value and fit', async ({ reel, page }) => {
   await reel.add('text', { text: 'z' })
   const btn = page.locator('.cr-zoom-btn')
   const menu = page.locator('.cr-zoom-menu')
-  const go = async (label) => { await btn.click(); await menu.locator('button', { hasText: label }).click() }
-  await go(T('zoom.to', 200))
-  await expect(btn).toHaveText('200%')
+  const go = async (label) => { if (!(await menu.isVisible())) await btn.click(); await menu.locator('button', { hasText: label }).click() }
   await go(T('zoom.to', 50))
   await expect(btn).toHaveText('50%')
-  await go(T('zoom.actual'))
+  await go(T('zoom.to', 100))
   await expect(btn).toHaveText('100%')
   await go(T('zoom.in'))
   await expect(btn).not.toHaveText('100%')
