@@ -15,6 +15,7 @@
   "controls.hideEdges": "隐藏节点连线",
   "controls.snap": "网格吸附",
   "controls.comfyGestures": "使用 ComfyUI 的操作方式",
+  "controls.hoverPlay": "悬停时播放视频",
   "side.history": "生成历史",
   "side.count": "共 {0} 个节点",
   "side.noHistory": "还没有生成结果",

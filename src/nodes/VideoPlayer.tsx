@@ -6,6 +6,7 @@ import { sizeOf } from '../canvas/mediaSize'
 import { selectedCount } from '../canvas/derived'
 import { nodeById, useReel } from '../canvas/store'
 import { isViewUrl, previewUrl } from '../canvas/thumbs'
+import { useUi } from '../canvas/ui/uiState'
 import { IconPause, IconPlay, IconSound, IconSoundOff } from '../ui/icons'
 import { attempt, toast } from '../ui/Toast'
 import { Menu } from '../tools/ui/Bar'
@@ -44,6 +45,7 @@ export function VideoPlayer({ id, src, selected, onMeta, bar = true }: { id: str
   const video = useRef<HTMLVideoElement>(null)
   const [hover, setHover] = useState(false)
   const [rested, setRested] = useState(false)
+  const hoverPlay = useUi((s) => s.hoverPlay)
   const alone = useReel((s) => selected && selectedCount(s.nodes) === 1)
   const [wanted, setWanted] = useState(false)
   const [playing, setPlaying] = useState(false)
@@ -65,10 +67,10 @@ export function VideoPlayer({ id, src, selected, onMeta, bar = true }: { id: str
     return () => { on = false }
   }, [live, src])
   useEffect(() => {
-    if (!hover) return setRested(false)
+    if (!hover || !hoverPlay) return setRested(false)
     const timer = setTimeout(() => setRested(true), REST_MS)
     return () => clearTimeout(timer)
-  }, [hover])
+  }, [hover, hoverPlay])
   useEffect(() => {
     const v = video.current
     if (!v) return

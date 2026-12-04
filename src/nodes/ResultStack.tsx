@@ -5,6 +5,7 @@ import { useReel, type NodeOf } from '../canvas/store'
 import { isViewUrl, previewUrl } from '../canvas/thumbs'
 import { download } from '../platform/download'
 import { t } from '../platform/i18n'
+import { useUi } from '../canvas/ui/uiState'
 import { IconDownload } from '../ui/icons'
 import '../styles/canvas.css'
 
@@ -45,7 +46,7 @@ export function ResultStack({ node }: { node: NodeOf<'image' | 'video'> }) {
             {outputs.map((src, i) => (
               <figure key={src} className={i === current ? 'is-primary' : ''}>
                 {film
-                  ? <video src={src} muted loop playsInline preload="metadata" onMouseEnter={(e) => void e.currentTarget.play().catch(() => {})} onMouseLeave={(e) => e.currentTarget.pause()} />
+                  ? <video src={src} muted loop playsInline preload="metadata" onMouseEnter={(e) => { if (useUi.getState().hoverPlay) void e.currentTarget.play().catch(() => {}) }} onMouseLeave={(e) => e.currentTarget.pause()} />
                   : <img src={isViewUrl(src) ? previewUrl(src, CELL_PX, 1, devicePixelRatio) : src} draggable={false} />}
                 <figcaption>
                   <button title={t('tools.download')} onClick={() => download(src)}><IconDownload size={14} /></button>
