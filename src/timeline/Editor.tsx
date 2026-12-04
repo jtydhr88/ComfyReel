@@ -44,7 +44,7 @@ import {
   type Clip,
   type Timeline,
 } from './model'
-import { ClipPanel, TransitionPanel } from './Panels'
+import { ClipPanel, TransitionLibrary, TransitionPanel } from './Panels'
 import { TextPanel } from './TextPanel'
 import { Preview } from './Preview'
 import { SfxDialog } from './SfxDialog'
@@ -78,7 +78,7 @@ const END_SLACK = 0.05
 export function Editor() {
   const state = useEdit()
   const { nodeId, tl, time, playing, selected, selectedText, selectedCut, panel, snap, expanded } = state
-  const { commit, undo, redo, seek, setPlaying, select, selectText, selectCut, setPanel, toggleSnap, toggleExpanded, close, notify } = state
+  const { commit, undo, redo, seek, setPlaying, select, selectText, setPanel, toggleSnap, toggleExpanded, close, notify } = state
   const [menu, setMenu] = useState<{ at: { x: number; y: number }; clip: Clip } | null>(null)
   const [exporting, setExporting] = useState(false)
   const clipboard = useRef<Clip | null>(null)
@@ -152,11 +152,8 @@ export function Editor() {
   }
 
   const addTransition = () => {
-    const main = mainClips(tl)
-    const sel = main.find((c) => c.id === selected[0]) ?? main.find((c) => c.startTime <= time && time < endOf(c))
-    const pick = sel && main.indexOf(sel) === 0 ? main[1] : sel
-    if (pick) selectCut(pick.id)
-    else useEdit.setState({ panel: 'transition' })
+    if (panel !== 'transition' && !expanded) toggleExpanded()
+    setPanel('transition')
   }
 
   const copyClip = () => {
@@ -245,6 +242,15 @@ export function Editor() {
         </header>
       )}
       <div className="cr-tl-main">
+        {panel === 'transition' && (
+          <aside className="cr-tl-side is-library">
+            <header>
+              <b>{t('edit.transitionLibrary')}</b>
+              <button title={t('edit.closePanel')} onClick={() => setPanel(null)}><IconClose size={14} /></button>
+            </header>
+            <TransitionLibrary />
+          </aside>
+        )}
         {expanded ? <div className="cr-tl-stage"><Preview /></div> : <span className="cr-gen-fill" />}
         {panel && (
           <aside className="cr-tl-side">
@@ -253,7 +259,7 @@ export function Editor() {
                 <b>{t(`edit.panel.${panel === 'clip' && tl.clips.find((c) => c.id === selected[0])?.type === 'audio' ? 'audio' : panel}`)}</b>
                 <span className="cr-gen-fill" />
                 {panel === 'text' && selectedText && <button title={t('home.delete')} onClick={deleteSelection}><IconTrash size={14} /></button>}
-                <button title={t('edit.closePanel')} onClick={() => setPanel(null)}><IconClose size={14} /></button>
+                {panel !== 'transition' && <button title={t('edit.closePanel')} onClick={() => setPanel(null)}><IconClose size={14} /></button>}
               </header>
             )}
             {panel === 'clip' && <ClipPanel />}
@@ -330,7 +336,6 @@ export function Editor() {
       {menu && (
         <div className="cr-tl-menu-back" onPointerDown={() => setMenu(null)}>
           <div className="cr-zoom-menu cr-tl-menu" style={{ left: menu.at.x, top: menu.at.y }} onPointerDown={(e) => e.stopPropagation()}>
-            <button onClick={() => { useEdit.setState({ panel: 'clip' }); setMenu(null) }}>{t('edit.properties')}</button>
             {menu.clip.type === 'video' && !menu.clip.embedAudioMuted && (
               <>
                 <div className="cr-tl-sub">
@@ -340,7 +345,7 @@ export function Editor() {
                     <button disabled={!!noSfx} title={noSfx} onClick={() => { setSfxClip(menu.clip); setMenu(null) }}>{t('edit.keep.sfx')}</button>
                   </div>
                 </div>
-                <button onClick={() => { commit(detachAudio(tl, menu.clip.id)); setMenu(null) }}>{t('edit.detachAudio')}<small>Ctrl Shift S</small></button>
+                <button onClick={() => { commit(detachAudio(tl, menu.clip.id)); setMenu(null) }}>{t('edit.detachAudio')}</button>
               </>
             )}
             <button

@@ -24,7 +24,7 @@ import { MODES } from '../tools/ui/tools'
 import { ReplaceButton } from '../tools/image/ui/Replace'
 import { CompareOriginal } from './CompareOriginal'
 import { useUploads } from '../canvas/paste'
-import { EditCard } from '../timeline/EditCard'
+import { EditCard, FOLLOW_WIDTH, useFollowHeight } from '../timeline/EditCard'
 import { AudioWave } from './AudioWave'
 import { Failure, Running, Stale } from './JobStatus'
 import { NodeShell } from './NodeShell'
@@ -128,8 +128,9 @@ export function MediaNode(props: NodeProps<NodeOf<'image' | 'video' | 'audio'>>)
   const [w, h] = nodeSize(node, src ? node.data.aspect ?? null : null)
   const [dims, setDims] = useState<{ src: string; size: string } | null>(null)
   const local = useUploads((s) => s[node.id])
+  const follow = useFollowHeight(node.id)
   if (isEdit(node)) {
-    const [ew, eh] = nodeSize(node, null)
+    const [ew, eh] = follow ? [FOLLOW_WIDTH, follow] : nodeSize(node, null)
     return (
       <NodeShell node={node} width={ew} height={eh}>
         <EditCard node={node} />
