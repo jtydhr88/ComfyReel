@@ -1,5 +1,5 @@
-import { ReactFlow, useReactFlow, type ReactFlowProps } from '@xyflow/react'
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { ReactFlow, type ReactFlowProps } from '@xyflow/react'
+import { useMemo, type ReactNode } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 
 import { selectedIds } from '../derived'
@@ -16,8 +16,6 @@ import { useUi } from './uiState'
 import { useCameraMotion } from './useCameraMotion'
 import { useCulling } from './useCulling'
 import { useZoomStepSync } from './useZoomStep'
-
-const TOOLBAR_ROOM = 140
 
 type Props = Omit<ReactFlowProps<ReelNode>, 'nodes' | 'edges' | 'onNodesChange' | 'onEdgesChange'> & { children?: ReactNode }
 
@@ -56,28 +54,8 @@ function ManyTools() {
   return <><SelectionToolbar nodes={selected} /><SelectionFrame nodes={selected} /></>
 }
 
-function useRevealSingle(focusId: string | null) {
-  const rf = useReactFlow()
-  useEffect(() => {
-    if (!focusId) return
-    const timer = setTimeout(() => {
-      const node = rf.getInternalNode(focusId)
-      if (!node?.measured.width || !node.measured.height) return
-      const { x, y, zoom } = rf.getViewport()
-      const { x: nx, y: ny } = node.internals.positionAbsolute
-      const [w, h] = [node.measured.width, node.measured.height]
-      const left = nx * zoom + x
-      const top = ny * zoom + y
-      if (left >= 0 && top >= TOOLBAR_ROOM && left + w * zoom <= innerWidth && top + h * zoom <= innerHeight) return
-      void rf.setCenter(nx + w / 2, ny + h / 2 + 120 / zoom, { zoom, duration: 300 })
-    }, 60)
-    return () => clearTimeout(timer)
-  }, [focusId, rf])
-}
-
 export function SelectionOverlays({ editing }: { editing: string | null }) {
   const ids = useReel(useShallow((s) => selectedIds(s.nodes)))
-  useRevealSingle(ids.length === 1 ? ids[0] : null)
   if (ids.length === 1) return <SingleTools id={ids[0]} editing={editing} />
   if (ids.length > 1 && !editing) return <ManyTools />
   return null

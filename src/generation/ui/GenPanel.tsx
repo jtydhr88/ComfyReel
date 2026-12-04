@@ -38,7 +38,6 @@ import { accepted } from '../refs'
 import { ModelWarning, RefNotice, StyleWarning, UnusedRefs } from './Warnings'
 import { IconArrowUp, IconClose, IconSpark, IconStop } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
-import { usePanElementIntoView } from '../../ui/panIntoView'
 import { attempt, toast } from '../../ui/Toast'
 import { ScriptPresetChip } from '../../script/ui/ScriptPresetChip'
 import { confirmRegenerate } from '../../script/ui/confirm'
@@ -118,9 +117,6 @@ const idleTitle = (node: ReelNode) => (notInstalled(node).length ? t('models.not
 export function GenPanel({ node }: { node: ReelNode }) {
   useReel((s) => s.edges)
   const area = useRef<HTMLDivElement>(null)
-  const [marker, setMarker] = useState<HTMLSpanElement | null>(null)
-  // a node that just got selected (a new one in a free spot often sits low) shows its whole panel above the bottom toolbar
-  usePanElementIntoView(marker?.parentElement, true)
   const [advanced, setAdvanced] = useState(false)
   const running = !!node.data.job
   const cancelling = useCancelling((st) => !!st[node.id])
@@ -182,7 +178,6 @@ export function GenPanel({ node }: { node: ReelNode }) {
   if (expanded) return <ExpandedPanel node={node}>{body}</ExpandedPanel>
   return (
     <NodeToolbar nodeId={node.id} position={Position.Bottom} offset={20} isVisible className="cr-gen nodrag nopan nowheel">
-      <span ref={setMarker} hidden />
       {body}
     </NodeToolbar>
   )

@@ -32,9 +32,3 @@ export function usePanIntoView(ref: RefObject<HTMLElement | null>, on: boolean) 
   const flow = useReactFlow()
   useEffect(() => (on && ref.current ? keepInView(ref.current, flow) : undefined), [ref, on, flow])
 }
-
-/** The same for an element that mounts after its owner (the node toolbar of a newly selected node), given once it exists. */
-export function usePanElementIntoView(el: Element | null | undefined, on: boolean) {
-  const flow = useReactFlow()
-  useEffect(() => (on && el ? keepInView(el, flow) : undefined), [el, on, flow])
-}
