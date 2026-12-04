@@ -1,5 +1,5 @@
 import { useReactFlow } from '@xyflow/react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 
 import { absolute, duplicate } from '../../canvas/commands'
 import { t } from '../../platform/i18n'
@@ -26,8 +26,6 @@ import '../../styles/library.css'
 
 const KINDS = ['all', 'text', 'image', 'video', 'edit', 'audio', 'script'] as const
 type KindFilter = (typeof KINDS)[number]
-
-const DRAWER_W = 320
 
 export function useFocusNode() {
   const rf = useReactFlow()
@@ -70,12 +68,6 @@ export function AssetsDrawer() {
   const kindRef = useRef<HTMLButtonElement>(null)
   const ratingRef = useRef<HTMLButtonElement>(null)
   const viewRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    const shift = (dx: number) => { const vp = rf.getViewport(); void rf.setViewport({ ...vp, x: vp.x + dx }) }
-    shift(DRAWER_W)
-    return () => shift(-DRAWER_W)
-  }, [rf])
 
   const q = query.trim().toLowerCase()
   const filtering = kind !== 'all' || ratings.length > 0 || !!q || favs
