@@ -71,6 +71,7 @@ input, textarea { font: inherit; color: inherit; }
 }
 .cr-handle-left .cr-handle-hit { right: 0; }
 .cr-handle-right .cr-handle-hit { left: 0; }
+.react-flow__nodes:has(.cr-node:hover) .cr-node:not(:hover) .cr-handle-hit { pointer-events: none; }
 .cr-handle-left .cr-handle-dot { transform: translateX(25px); }
 .cr-handle-right .cr-handle-dot { transform: translateX(-25px); }
 .cr-handle-dot { opacity: 0; transition: opacity 0.15s, transform 0.15s; pointer-events: none; }

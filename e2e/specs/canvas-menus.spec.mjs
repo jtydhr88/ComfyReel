@@ -232,6 +232,31 @@ test('keyboard: select all, group, ungroup, duplicate, connect, undo and redo', 
   await expect(page.locator('.react-flow__edge')).toHaveCount(1)
 })
 
+test('a link pulled from between two close nodes starts at the node the pointer came from', async ({ reel, page }) => {
+  await reel.start()
+  const a = await reel.media('image')
+  const b = await reel.add('image', { prompt: 'room' })
+  await expect.poll(() => reel.node(a.id).locator('img').evaluate((img) => img.naturalWidth)).toBeGreaterThan(0)
+  await reel.mcp('focus', { ids: [a.id, b] })
+  await reel.settled()
+  let from = await reel.node(a.id).boundingBox()
+  let still = 0
+  await expect.poll(async () => {
+    const was = from
+    from = await reel.node(a.id).boundingBox()
+    still = from.x === was.x && from.width === was.width ? still + 1 : 0
+    return still
+  }, { intervals: [200] }).toBeGreaterThanOrEqual(3)
+  const to = await reel.node(b).boundingBox()
+  const gap = { x: (from.x + from.width + to.x) / 2, y: from.y + from.height / 2 }
+  await page.mouse.move(from.x + from.width / 2, gap.y)
+  await page.mouse.move(gap.x, gap.y, { steps: 6 })
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height - 20, { steps: 8 })
+  await page.mouse.up()
+  await expect.poll(async () => (await reel.canvas()).links).toEqual([{ source: a.id, target: b }])
+})
+
 test('keyboard: Delete asks before removing a script, Ctrl+Enter generates the selection', async ({ reel, page }) => {
   await reel.start()
   const script = await reel.add('script', { prompt: 'a fox' })
