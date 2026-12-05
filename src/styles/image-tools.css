@@ -288,3 +288,4 @@ textarea.cr-tp-input { height: auto; resize: none; padding: 6px 10px; line-heigh
 .cr-mockup-add:hover { color: var(--white); }
 .cr-crop-layer { position: absolute; inset: 0; z-index: 5; }
 .cr-tb-btn.is-active { background: var(--white-20); }
+.cr-tb-btn.cr-nt-apply, .cr-tb-btn.cr-nt-apply:hover:not(:disabled) { padding: 0 12px; background: var(--white); color: var(--gray-14); }
