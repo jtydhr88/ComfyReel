@@ -7,7 +7,7 @@ import { startFake } from '../tools/fake-comfy/server.mjs'
 import { CDP, COMFY, FAKE, FAKE_LABEL, FAKE_PORT, OUT } from './lib/env.mjs'
 import { llmRules } from './lib/fake.mjs'
 import { guardLocal } from './lib/guard.mjs'
-import { comfy } from './lib/reel.mjs'
+import { comfy, readPref, writePref } from './lib/reel.mjs'
 
 const INPUTS = {
   'image.png': { kind: 'image', w: 1280, h: 720 },
@@ -46,6 +46,7 @@ async function areaRules() {
 
 async function configure() {
   const before = await comfy('/comfyreel/settings')
+  const picks = await readPref('toolbar-picks', {})
   const { instances } = await comfy('/comfyreel/instances')
   let fake = instances.find((i) => i.host === '127.0.0.1' && Number(i.port) === FAKE_PORT)
   const added = !fake
@@ -58,6 +59,7 @@ async function configure() {
   return async () => {
     const keys = ['generation-target', 'enable-mcp', 'enable-bot', 'bot-provider', 'bot-local-llm-url', 'bot-model-local-llm']
     await comfy('/comfyreel/settings', { method: 'PUT', body: Object.fromEntries(keys.map((k) => [k, before[k]])) }).catch(() => {})
+    await writePref('toolbar-picks', picks).catch(() => {})
     if (added) await comfy(`/comfyreel/instances/${fake.id}`, { method: 'DELETE' }).catch(() => {})
   }
 }

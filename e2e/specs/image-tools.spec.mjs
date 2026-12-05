@@ -10,15 +10,6 @@ async function source(reel, kind = 'image') {
   return { src, before: (await reel.canvas()).nodes }
 }
 
-async function panUp(page) {
-  await page.keyboard.down(' ')
-  await page.mouse.move(200, 600)
-  await page.mouse.down()
-  await page.mouse.move(200, 300, { steps: 6 })
-  await page.mouse.up()
-  await page.keyboard.up(' ')
-}
-
 test('upscale from the toolbar, factor 4x on the card', async ({ reel, page }) => {
   const { src, before } = await source(reel)
   await reel.tool(T('tools.upscale'))
@@ -40,7 +31,7 @@ test('cutout, scene completion and portrait from the menus', async ({ reel }) =>
   await reel.select(src.id)
   await reel.menu(T('pt.portrait'))
   const nodes = await reel.added(before, 3)
-  for (const n of nodes) await reel.generate(n.id)
+  for (const n of nodes.filter((n) => n.tool.type !== 'cutout')) await reel.generate(n.id)
   const jobs = await waitJob(src.token, { count: 3 })
   expect(jobs.flatMap((j) => j.classes)).toContain('RemoveBackground')
   for (const n of nodes) await reel.done(n.id)
@@ -72,7 +63,7 @@ test('outpaint with the frame bar', async ({ reel, page }) => {
 test('angles panel applies a preset view', async ({ reel, page }) => {
   const { src } = await source(reel)
   await reel.tool(T('tools.angles'))
-  await panUp(page)
+  await reel.panUp()
   const panel = page.locator('.cr-tp-angles')
   await panel.locator('.cr-tp-nudge.is-right').click()
   await panel.locator('.cr-tp-go').click()
@@ -83,7 +74,7 @@ test('angles panel applies a preset view', async ({ reel, page }) => {
 test('relight panel with a direction and the smart prompt', async ({ reel, page }) => {
   const { src } = await source(reel)
   await reel.tool(T('tools.relight'))
-  await panUp(page)
+  await reel.panUp()
   const panel = page.locator('.cr-rl')
   await panel.getByRole('button', { name: T('relight.dir.left'), exact: true }).first().click()
   await panel.locator('.cr-tp-go').click()
@@ -127,7 +118,7 @@ test('element edit: click a thing, describe the change, generate', async ({ reel
 test('layers: split into layers', async ({ reel, page }) => {
   const { src, before } = await source(reel)
   await reel.tool(T('tools.layers'))
-  await panUp(page)
+  await reel.panUp()
   await page.locator('.cr-me-go', { hasText: T('p2.layers.split') }).click()
   const node = await reel.added(before)
   await reel.generate(node.id)
@@ -140,7 +131,7 @@ test('crop editor makes a cropped copy on the canvas', async ({ reel, page }) =>
   const { before } = await source(reel)
   await reel.menu(T('tools.crop'))
   await page.getByRole('button', { name: '1:1', exact: true }).click()
-  await page.locator('.cr-mask-apply').click()
+  await reel.bar().locator('.cr-nt-apply').click()
   const node = await reel.added(before)
   expect(node.output).toMatch(/\/api\/view/)
 })

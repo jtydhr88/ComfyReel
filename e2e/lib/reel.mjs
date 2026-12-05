@@ -46,6 +46,7 @@ export class Reel {
   }
 
   async newProject(name = this.slug) {
+    await writePref('toolbar-picks', {})
     await comfy(`/comfyreel/projects/${this.project}`, { method: 'PUT', body: { base: 0, project: { name, nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 0.6 } } } })
     return this.project
   }
@@ -185,7 +186,15 @@ export class Reel {
     await this.select(id)
     const go = this.page.locator('.cr-gen .cr-gen-go')
     await expect(go).toBeEnabled()
+    const box = await go.boundingBox()
+    if (box.y + box.height > this.page.viewportSize().height - 80) await this.panUp()
     await go.click()
+  }
+
+  async panUp() {
+    await this.page.mouse.move(200, 150)
+    await this.page.mouse.wheel(0, 300)
+    await this.settled()
   }
 
   async cleanup() {
