@@ -71,8 +71,8 @@ const graph = (tag) => ({
 
 test('custom workflows: reject a graph without markers, upload a t2i graph, use it as a model, remove it', async ({ reel, page }) => {
   const name = `cw-${reel.tag}`
-  const config = 'workflow-config'
-  const saved = await readPref(config, {})
+  const tools = 'tool-workflows'
+  const saved = await readPref(tools, {})
   try {
     await reel.start()
     await openLogo(page, 'customWorkflows.menu')
@@ -81,7 +81,7 @@ test('custom workflows: reject a graph without markers, upload a t2i graph, use 
     const row = dialog.locator('.cr-workflows-row', { hasText: T('customWorkflows.action.generate') }).first()
     const upload = async (file, body) => {
       const chooser = page.waitForEvent('filechooser')
-      await row.locator('button').first().click()
+      await row.locator(`button[title="${T('customWorkflows.upload')}"]`).click()
       await (await chooser).setFiles({ name: file, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(body)) })
     }
     const bad = graph(reel.tag)
@@ -89,9 +89,12 @@ test('custom workflows: reject a graph without markers, upload a t2i graph, use 
     await upload(`${name}-bad.json`, bad)
     await expect(page.locator('.cr-canvas-toast.is-error')).toContainText('@prompt')
     await upload(`${name}.json`, graph(reel.tag))
-    await expect(row.locator('select')).toHaveValue(`${name}.json`)
-    await expect(dialog.locator('.cr-workflows-route', { hasText: T('customWorkflows.tool.sceneText') })).toContainText(name)
-    await expect(dialog.locator('.cr-workflows-route', { hasText: T('customWorkflows.tool.scene') }).first()).not.toContainText(name)
+    await expect(row.locator('.cr-workflows-file', { hasText: name })).toHaveCount(1)
+    const sceneText = dialog.locator('.cr-workflows-route', { hasText: T('customWorkflows.tool.sceneText') })
+    await expect(sceneText).not.toContainText(T('customWorkflows.customName', name))
+    await sceneText.locator('select').selectOption(`${name}.json`)
+    await expect(sceneText).toContainText(T('customWorkflows.customName', name))
+    await expect.poll(async () => (await readPref(tools, {})).sceneText ?? null).toBe(`${name}.json`)
     await dialog.locator('header button').click()
     const id = await reel.add('image', { prompt: 'x' })
     await reel.select(id)
@@ -105,14 +108,13 @@ test('custom workflows: reject a graph without markers, upload a t2i graph, use 
     expect(nodeOf(job, 'SaveImage').inputs.filename_prefix).toMatch(/^comfyreel\/cw_[0-9a-f]{12}$/)
     await reel.done(id)
     await openLogo(page, 'customWorkflows.menu')
-    await expect(row.locator('select')).toHaveValue(`${name}.json`)
     await row.locator(`button[title="${T('customWorkflows.delete', name)}"]`).click()
-    await expect(row.locator('select')).toHaveValue('')
-    await expect(row.locator('option', { hasText: name })).toHaveCount(0)
-    await expect.poll(async () => (await readPref(config, {})).generate ?? null).toBeNull()
+    await page.locator('.cr-ask-dialog').getByRole('button', { name: T('home.delete') }).click()
+    await expect(row.locator('.cr-workflows-file', { hasText: name })).toHaveCount(0)
+    await expect(sceneText).not.toContainText(name)
+    await expect.poll(async () => (await readPref(tools, {})).sceneText ?? null).toBeNull()
   } finally {
     await comfy(`/api/comfyreel/custom-workflows/generate/${encodeURIComponent(`${name}.json`)}`, { method: 'DELETE' })
-    const now = await readPref(config, {})
-    if (now.generate?.startsWith(name)) await writePref(config, { ...now, generate: saved.generate })
+    await writePref(tools, saved)
   }
 })
