@@ -29,6 +29,8 @@
   "lib.deleteFolderHint": "文件夹内的内容将移至上一级文件夹，确认删除？",
   "lib.emptyFolder": "空文件夹",
   "lib.filter": "筛选",
+  "lib.sortNewest": "时间倒序（最新优先）",
+  "lib.sortOldest": "时间正序（最早优先）",
   "lib.reset": "重置",
   "lib.apply": "应用",
   "lib.batch": "批量操作",

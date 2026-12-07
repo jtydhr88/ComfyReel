@@ -29,6 +29,8 @@
   "lib.deleteFolderHint": "Items inside will be moved to the parent folder. Delete it?",
   "lib.emptyFolder": "Empty folder",
   "lib.filter": "Filter",
+  "lib.sortNewest": "Newest first",
+  "lib.sortOldest": "Oldest first",
   "lib.reset": "Reset",
   "lib.apply": "Apply",
   "lib.batch": "Batch operation",

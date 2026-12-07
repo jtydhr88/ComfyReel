@@ -6,7 +6,7 @@ import { addFolder, countIn, depthOf, KIND_FOLDERS, loadFolders, locationOf, mov
 import { t } from '../../platform/i18n'
 import { dragSubject, FOLDER_MIME, SUBJECT_MIME } from '../../canvas/refDrag'
 import { loadSubjects, updateSubject, useLibrary, type Subject } from '../library'
-import { IconFolder } from '../../ui/assetIcons'
+import { IconFolder, IconSort } from '../../ui/assetIcons'
 import { AssetMenu, type MenuTarget } from './AssetMenu'
 import { BatchBar } from './BatchBar'
 import { SubjectDialog } from './SubjectDialog'
@@ -35,6 +35,7 @@ export function AssetLibrary() {
   const [searching, setSearching] = useState(false)
   const [query, setQuery] = useState('')
   const [tags, setTags] = useState<string[]>([])
+  const [order, setOrder] = useState<'desc' | 'asc'>('desc')
   const [adding, setAdding] = useState(false)
   const [pop, setPop] = useState<'create' | 'filter' | null>(null)
   const [menu, setMenu] = useState<{ target: MenuTarget; anchor: HTMLElement } | null>(null)
@@ -53,6 +54,7 @@ export function AssetLibrary() {
   const q = query.trim().toLowerCase()
   const filtering = !!q || tags.length > 0
   const shown = subjects.filter((s) => (!q || s.name.toLowerCase().includes(q) || s.description.toLowerCase().includes(q)) && (!tags.length || tags.some((x) => s.tags?.includes(x))))
+    .sort((a, b) => (order === 'desc' ? b.created - a.created : a.created - b.created))
   const itemsIn = (id: string) => shown.filter((s) => locationOf(s) === id)
   const foldersIn = (id: string | undefined) => folders.filter((f) => f.parent === id)
   const has = (id: string): boolean => itemsIn(id).length > 0 || foldersIn(id).some((f) => has(f.id))
@@ -193,6 +195,9 @@ export function AssetLibrary() {
         )}
         <button className={`cr-drawer-icon${batch ? ' is-active' : ''}`} title={t('lib.batch')} onClick={() => { setBatch(!batch); setPicked([]) }}><IconBatch /></button>
         <button ref={filterRef} className={`cr-drawer-icon${tags.length ? ' is-active' : ''}`} title={t('lib.filter')} onClick={() => setPop('filter')}><IconFilter /></button>
+        <button className="cr-drawer-icon" title={t(order === 'desc' ? 'lib.sortNewest' : 'lib.sortOldest')} onClick={() => setOrder(order === 'desc' ? 'asc' : 'desc')}>
+          <span style={{ display: 'flex', transform: order === 'asc' ? 'scaleY(-1)' : undefined }}><IconSort size={16} /></span>
+        </button>
         <span className="cr-gen-fill" />
         <button ref={createRef} className={`cr-drawer-icon${adding ? ' is-active' : ''}`} title={t('lib.create')} onClick={() => setPop('create')}><IconPlus size={16} /></button>
       </div>
