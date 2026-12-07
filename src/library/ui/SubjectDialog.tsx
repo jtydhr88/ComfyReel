@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-import { useBot } from '../../agent/bot'
+import { loadProviders, useBot } from '../../agent/bot'
 import { t } from '../../platform/i18n'
 import { addSubject, loadHistory, loadVoices, updateSubject, useHistory, useVoices, type Subject, type SubjectKind } from '../library'
 import { ask as askLlm } from '../../platform/llm'
@@ -68,7 +68,10 @@ export function SubjectDialog({ subject, onClose }: { subject?: Subject; onClose
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState<string | Error>('')
   const dirty = useRef(false)
-  useEffect(() => { void loadVoices() }, [])
+  useEffect(() => {
+    void loadVoices()
+    loadProviders().catch(() => {})
+  }, [])
   const touch = <T,>(set: (v: T) => void) => (v: T) => { dirty.current = true; set(v) }
 
   const addImages = (list: string[]) => {
