@@ -110,8 +110,8 @@ input, textarea { font: inherit; color: inherit; }
 
 .cr-node-error {
   position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 6px 8px; border-radius: var(--radius-md);
-  background: rgba(247, 101, 96, 0.14); color: var(--danger); font-size: 12px;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: rgba(20, 20, 20, 0.85); backdrop-filter: blur(8px); border: 1px solid rgba(247, 101, 96, 0.5); color: var(--danger); font-size: 13px;
+  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
 }
 
 /* node toolbar */
