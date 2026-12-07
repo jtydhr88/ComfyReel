@@ -32,9 +32,9 @@ export const customId = (action: CustomAction, file: string) => `${PREFIX}${acti
 
 /** The feature and file of a custom model id. */
 export function customRef(id: string): { action: CustomAction; file: string } | undefined {
-  const [, action, name] = /^custom:(\w+):(.+)$/.exec(id) ?? []
+  const [, action, name] = /^custom:(\w+)(?::(.+))?$/.exec(id) ?? []
   const feature = CUSTOM_ACTIONS.find((a) => a.id === action)?.id
-  return feature && asModel(feature) ? { action: feature, file: `${name}.json` } : undefined
+  return feature && asModel(feature) ? { action: feature, file: name ? `${name}.json` : '' } : undefined
 }
 
 export const listCustomWorkflows = async (action: CustomAction) => (await call<{ files: string[] }>(url(action)))?.files ?? []

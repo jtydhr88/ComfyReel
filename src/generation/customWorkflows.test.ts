@@ -100,6 +100,8 @@ describe('custom workflow assignment', () => {
     expect(modelsFor('image').map((m) => m.id)).not.toContain('custom:generate:mine')
     expect(modelsFor('image').map((m) => m.id)).toContain('custom:generate:other')
     await expect(buildGraph(canvas(node('image', { model: 'custom:generate:mine', prompt: 'x' })))).rejects.toThrow('customWorkflows.gone')
+    await expect(buildGraph(canvas(node('image', { model: 'custom:generate', prompt: 'x' })))).rejects.toThrow('customWorkflows.gone')
+    await expect(buildGraph(canvas(node('video', { model: 'custom:video', prompt: 'x' })))).rejects.toThrow('customWorkflows.gone')
   })
 
   it('runs an uploaded tool workflow in its tool until another file or the built-in one is picked', async () => {
