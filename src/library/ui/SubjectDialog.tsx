@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
+import { useBot } from '../../agent/bot'
 import { t } from '../../platform/i18n'
 import { addSubject, loadHistory, loadVoices, updateSubject, useHistory, useVoices, type Subject, type SubjectKind } from '../library'
 import { ask as askLlm } from '../../platform/llm'
@@ -62,6 +63,7 @@ export function SubjectDialog({ subject, onClose }: { subject?: Subject; onClose
   const [kind, setKind] = useState<SubjectKind>(subject?.kind ?? 'none')
   const [voice, setVoice] = useState(subject?.voice ?? '')
   const [describing, setDescribing] = useState(false)
+  const agentOff = useBot((s) => s.enabled === false)
   const [views, setViews] = useState<Promise<string[]> | null | 'setup'>(null)
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState<string | Error>('')
@@ -173,7 +175,7 @@ export function SubjectDialog({ subject, onClose }: { subject?: Subject; onClose
           <div className="cr-subj-field">
             <span>
               {t('subj.desc')}
-              <button disabled={!images.length || describing} onClick={() => void describe()}>
+              <button disabled={!images.length || describing} title={agentOff ? t('llm.agentOff') : undefined} onClick={() => void describe()}>
                 <IconSpark size={12} />{t(describing ? 'subj.describing' : 'subj.smartGenerate')}
               </button>
             </span>
