@@ -429,7 +429,7 @@
   "customWorkflows.noOutput": "The workflow has several end nodes; title the result node @save.",
   "customWorkflows.noOutputNode": "The workflow has no output node (such as Save Image, Save Video or Save Audio), so ComfyUI will not run it.",
   "customWorkflows.warned": "{0}: {1}",
-  "customWorkflows.deleteConfirm": "Delete the uploaded workflow \"{0}\"? Nodes and tools that use it go back to the built-in workflow.",
+  "customWorkflows.deleteConfirm": "Delete the uploaded workflow \"{0}\"? Tools that use it go back to the built-in workflow; nodes that use it as their model need another model.",
   "customWorkflows.tooManyRefs": "A custom image edit workflow takes up to two images.",
   "customWorkflows.outputNeedsFrames": "The result node {0} needs a video or images input.",
   "customWorkflows.noSizeWidgets": "@size node {0} needs width and height widgets.",

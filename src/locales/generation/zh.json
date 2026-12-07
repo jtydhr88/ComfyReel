@@ -429,7 +429,7 @@
   "customWorkflows.noOutput": "工作流有多个末端节点，请把结果节点标为 @save。",
   "customWorkflows.noOutputNode": "工作流里没有输出节点（如保存图像、保存视频、保存音频），ComfyUI 不会运行它。",
   "customWorkflows.warned": "{0}：{1}",
-  "customWorkflows.deleteConfirm": "删除上传的工作流「{0}」？用到它的节点和工具会改回内置工作流。",
+  "customWorkflows.deleteConfirm": "删除上传的工作流「{0}」？用到它的工具会改回内置工作流；把它选作模型的节点需要换一个模型。",
   "customWorkflows.tooManyRefs": "自定义图片编辑工作流最多接收两张图。",
   "customWorkflows.outputNeedsFrames": "结果节点 {0} 需要有 video 或 images 输入。",
   "customWorkflows.noSizeWidgets": "@size 节点 {0} 需要有 width 和 height。",
