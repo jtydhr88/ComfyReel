@@ -61,7 +61,7 @@ export function InstancesDialog() {
           ))}
           <div className="cr-instances-add">
             <input className="cr-side-search" value={label} placeholder={t('instances.name')} onChange={(e) => setLabel(e.target.value)} onKeyDown={onKey} />
-            <input className="cr-side-search" value={host} placeholder="192.168.0.140" onChange={(e) => setHost(e.target.value)} onKeyDown={onKey} />
+            <input className="cr-side-search" value={host} placeholder="192.168.1.20" onChange={(e) => setHost(e.target.value)} onKeyDown={onKey} />
             <input className="cr-side-search" type="number" min={1} max={65535} value={port} onChange={(e) => setPort(Number(e.target.value) || 8188)} onKeyDown={onKey} />
           </div>
           {error && <div className="cr-notice is-error">{error}</div>}
