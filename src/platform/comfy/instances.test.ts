@@ -4,13 +4,13 @@ import { addIssue, parseAddress, removeInstance } from './instances'
 
 describe('parseAddress', () => {
   it('takes a plain host with the port field', () => {
-    expect(parseAddress('192.168.0.168', 8188)).toEqual({ host: '192.168.0.168', port: 8188 })
-    expect(parseAddress('spark2.local', 8190)).toEqual({ host: 'spark2.local', port: 8190 })
+    expect(parseAddress('192.168.1.21', 8188)).toEqual({ host: '192.168.1.21', port: 8188 })
+    expect(parseAddress('study.local', 8190)).toEqual({ host: 'study.local', port: 8190 })
   })
 
   it('reads the host and port out of a pasted URL or host:port', () => {
-    expect(parseAddress('http://192.168.0.168:8189/', 8188)).toEqual({ host: '192.168.0.168', port: 8189 })
-    expect(parseAddress('192.168.0.168:8190', 8188)).toEqual({ host: '192.168.0.168', port: 8190 })
+    expect(parseAddress('http://192.168.1.21:8189/', 8188)).toEqual({ host: '192.168.1.21', port: 8189 })
+    expect(parseAddress('192.168.1.21:8190', 8188)).toEqual({ host: '192.168.1.21', port: 8190 })
     expect(parseAddress('[::1]:8188', 1)).toEqual({ host: '::1', port: 8188 })
   })
 
@@ -22,12 +22,12 @@ describe('parseAddress', () => {
 })
 
 describe('addIssue', () => {
-  const lan = [{ id: 'a', label: 'Render node', host: '192.168.0.86', port: 8280, enabled: true }]
+  const lan = [{ id: 'a', label: 'Render node', host: '192.168.1.22', port: 8280, enabled: true }]
 
   it('passes a new machine and names a bad or registered address', () => {
-    expect(addIssue('Spark', { host: '192.168.0.140', port: 8188 }, lan)).toBe('')
+    expect(addIssue('Studio PC', { host: '192.168.1.20', port: 8188 }, lan)).toBe('')
     expect(addIssue('', null, lan)).toBe('instances.badAddress')
-    expect(addIssue('', { host: '192.168.0.86', port: 8280 }, lan)).toBe('instances.duplicate')
+    expect(addIssue('', { host: '192.168.1.22', port: 8280 }, lan)).toBe('instances.duplicate')
   })
 
   it('refuses the names of the built-in choices', () => {

@@ -10,10 +10,10 @@ afterEach(() => {
 function serve(up: () => boolean) {
   vi.mocked(fetch).mockImplementation(async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input, location.origin)
-    if (url.pathname === '/api/comfyreel/instances') return Response.json({ instances: [{ id: 'spark', label: 'Spark1', host: 'x', port: 1, enabled: true }] })
-    if (url.pathname === '/api/comfyreel/settings') return Response.json({ 'generation-target': 'spark' })
-    if (url.pathname === '/api/comfyreel/instances/status') return Response.json({ statuses: [{ id: 'spark', online: up() }] })
-    if (url.pathname.startsWith('/api/comfyreel/remote/object_info/spark/')) {
+    if (url.pathname === '/api/comfyreel/instances') return Response.json({ instances: [{ id: 'study', label: 'Study PC', host: 'x', port: 1, enabled: true }] })
+    if (url.pathname === '/api/comfyreel/settings') return Response.json({ 'generation-target': 'study' })
+    if (url.pathname === '/api/comfyreel/instances/status') return Response.json({ statuses: [{ id: 'study', online: up() }] })
+    if (url.pathname.startsWith('/api/comfyreel/remote/object_info/study/')) {
       if (!up()) return new Response('cannot reach', { status: 502 })
       const name = decodeURIComponent(url.pathname.split('/').pop()!)
       return Response.json({ [name]: { input: { required: {}, optional: {} } } })
@@ -32,7 +32,7 @@ describe('model check', () => {
     await loadInstances()
     await loadModels()
     expect(missingIn('i2v-minimax-h3.api.json')).toEqual([])
-    expect(unreachableNames()).toEqual(['Spark1'])
+    expect(unreachableNames()).toEqual(['Study PC'])
     up = true
     recheckModels()
     await vi.waitFor(() => expect(useModelCheck.getState().unreachable).toEqual([]))
@@ -81,19 +81,19 @@ describe('model check', () => {
     serve(() => up)
     vi.mocked(fetch).mockImplementation(((inner) => async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(input instanceof Request ? input.url : input, location.origin)
-      if (url.pathname === '/api/comfyreel/remote/loras/spark') return up ? Response.json([{ name: 'a.safetensors', meta: null }]) : new Response('cannot reach', { status: 502 })
+      if (url.pathname === '/api/comfyreel/remote/loras/study') return up ? Response.json([{ name: 'a.safetensors', meta: null }]) : new Response('cannot reach', { status: 502 })
       return inner!(input, init)
     })(vi.mocked(fetch).getMockImplementation()))
     const { loadInstances } = await import('../platform/comfy/instances')
     const { loadLoras, reloadLoras, useLoras } = await import('./loras')
     await loadInstances()
     await loadLoras()
-    expect(useLoras.getState()).toMatchObject({ all: [], unreachable: ['spark'] })
+    expect(useLoras.getState()).toMatchObject({ all: [], unreachable: ['study'] })
     up = true
     await reloadLoras()
     expect(useLoras.getState()).toMatchObject({ all: [{ name: 'a.safetensors' }], unreachable: [] })
     up = false
     await reloadLoras()
-    expect(useLoras.getState()).toMatchObject({ all: [{ name: 'a.safetensors' }], unreachable: ['spark'] })
+    expect(useLoras.getState()).toMatchObject({ all: [{ name: 'a.safetensors' }], unreachable: ['study'] })
   })
 })

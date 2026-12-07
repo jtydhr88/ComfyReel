@@ -13,20 +13,20 @@ async def _no_phone_port(ips):
 
 def test_certificate_covers_lan_ips(tmp_path, monkeypatch):
     monkeypatch.setattr(vcam, "app_path", lambda *parts: str(tmp_path.joinpath(*parts)))
-    cert, key = vcam.certificate(["192.168.0.86"])
+    cert, key = vcam.certificate(["192.168.1.22"])
     sans = vcam.x509.load_pem_x509_certificate(open(cert, "rb").read()).extensions.get_extension_for_class(vcam.x509.SubjectAlternativeName).value
-    assert [str(ip) for ip in sans.get_values_for_type(vcam.x509.IPAddress)] == ["192.168.0.86"]
+    assert [str(ip) for ip in sans.get_values_for_type(vcam.x509.IPAddress)] == ["192.168.1.22"]
     assert vcam.certificate(["10.0.0.2"]) == (cert, key)
 
 
 async def test_info_reports_lan_reachability(bot_client, monkeypatch):
-    monkeypatch.setattr(vcam, "lan_ips", lambda: ["192.168.0.86"])
+    monkeypatch.setattr(vcam, "lan_ips", lambda: ["192.168.1.22"])
     monkeypatch.setattr(vcam, "phone_port", _no_phone_port)
     body = await (await bot_client.get("/comfyreel/vcam/info")).json()
-    assert body == {"ips": ["192.168.0.86"], "port": 8188, "lan": False, "tls": False, "phone_port": None, "phone_busy": []}
+    assert body == {"ips": ["192.168.1.22"], "port": 8188, "lan": False, "tls": False, "phone_port": None, "phone_busy": []}
     monkeypatch.setattr(vcam.args, "listen", "0.0.0.0,::")
     assert (await (await bot_client.get("/comfyreel/vcam/info")).json())["lan"] is True
-    monkeypatch.setattr(vcam.args, "listen", "192.168.0.86")
+    monkeypatch.setattr(vcam.args, "listen", "192.168.1.22")
     assert (await (await bot_client.get("/comfyreel/vcam/info")).json())["lan"] is True
 
 

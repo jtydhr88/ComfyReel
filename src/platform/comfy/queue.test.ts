@@ -23,12 +23,12 @@ const GRAPH = { 1: { class_type: 'SaveImage', inputs: {} } }
 describe('queuePrompt', () => {
   it('sends to the saved run-on machine from a page that never opened a canvas', async () => {
     vi.resetModules()
-    const sent = serve([{ id: 'spark', enabled: true }], 'spark')
+    const sent = serve([{ id: 'study', enabled: true }], 'study')
     const { queuePrompt } = await import('./queue')
     expect(await queuePrompt(GRAPH)).toBe('p1')
     const post = sent.find((s) => s.body?.prompt)
     expect(post?.path).toBe('/api/comfyreel/remote/prompt')
-    expect(post?.body?.target).toBe('spark')
+    expect(post?.body?.target).toBe('study')
   })
 
   it('sends every job with fresh output names', async () => {
@@ -56,23 +56,23 @@ describe('queuePrompt', () => {
   it('shows a LAN job as waiting for its machine while the machine does not answer, and stops when the job is no longer wanted', async () => {
     vi.resetModules()
     vi.useFakeTimers()
-    vi.mocked(fetch).mockImplementation(async () => new Response('cannot reach Spark1', { status: 502 }))
+    vi.mocked(fetch).mockImplementation(async () => new Response('cannot reach the instance', { status: 502 }))
     const { useUnreachable, waitForFiles } = await import('./queue')
     let wanted = true
-    const waiting = waitForFiles('srv:spark1:abc', 's9', () => true, () => wanted)
+    const waiting = waitForFiles('srv:study1:abc', 's9', () => true, () => wanted)
     const failed = waiting.then(() => null, (e: Error) => e.message)
     await vi.advanceTimersByTimeAsync(20000)
-    expect(useUnreachable.getState()['srv:spark1:abc']).toBe('spark1')
+    expect(useUnreachable.getState()['srv:study1:abc']).toBe('study1')
     wanted = false
     await vi.advanceTimersByTimeAsync(20000)
     expect(await failed).toBe('cancelled')
-    expect(useUnreachable.getState()['srv:spark1:abc']).toBeUndefined()
+    expect(useUnreachable.getState()['srv:study1:abc']).toBeUndefined()
     vi.useRealTimers()
   })
 
   it('reads the targets once', async () => {
     vi.resetModules()
-    const sent = serve([{ id: 'spark', enabled: true }], 'auto')
+    const sent = serve([{ id: 'study', enabled: true }], 'auto')
     const { queuePrompt } = await import('./queue')
     await queuePrompt(GRAPH)
     await queuePrompt(GRAPH)
@@ -81,10 +81,10 @@ describe('queuePrompt', () => {
 
   it('hands the progress a LAN machine reports for a running job to the watcher', async () => {
     vi.resetModules()
-    vi.mocked(fetch).mockImplementation(async () => Response.json({ 'srv:spark1:abc': { status: { completed: false, status_str: 'running', messages: [], progress: 0.25 }, outputs: {} } }))
+    vi.mocked(fetch).mockImplementation(async () => Response.json({ 'srv:study1:abc': { status: { completed: false, status_str: 'running', messages: [], progress: 0.25 }, outputs: {} } }))
     const { waitForFiles } = await import('./queue')
     const seen: (number | undefined)[] = []
-    await waitForFiles('srv:spark1:abc', 's9', (queue) => { seen.push(queue.progress); return false }).catch(() => null)
+    await waitForFiles('srv:study1:abc', 's9', (queue) => { seen.push(queue.progress); return false }).catch(() => null)
     expect(seen).toEqual([0.25])
   })
 })

@@ -16,7 +16,7 @@ function serve(polls: number) {
     const path = new URL(input instanceof Request ? input.url : input, location.origin).pathname
     sent.push(path)
     if (path === '/api/queue') return Response.json({ queue_running: reads++ < polls ? [[0, 'p1']] : [], queue_pending: [] })
-    if (path === '/api/comfyreel/remote/active/spark/p9') return Response.json({ active: lanReads++ < 1 })
+    if (path === '/api/comfyreel/remote/active/study/p9') return Response.json({ active: lanReads++ < 1 })
     return Response.json({})
   })
   return sent
@@ -28,10 +28,10 @@ describe('untilStopped', () => {
     const sent = serve(9)
     const { untilStopped } = await import('./queue')
     let done = false
-    void untilStopped(['p1', 'srv:spark:p9']).then(() => { done = true })
+    void untilStopped(['p1', 'srv:study:p9']).then(() => { done = true })
     await vi.advanceTimersByTimeAsync(9000)
     expect(done).toBe(false)
-    expect(sent.filter((p) => p === '/api/comfyreel/remote/active/spark/p9')).toHaveLength(2)
+    expect(sent.filter((p) => p === '/api/comfyreel/remote/active/study/p9')).toHaveLength(2)
     await vi.advanceTimersByTimeAsync(9000)
     expect(done).toBe(true)
     expect(sent).toContain('/api/interrupt')
@@ -42,7 +42,7 @@ describe('untilStopped', () => {
     vi.mocked(fetch).mockImplementation(async () => new Response('down', { status: 502 }))
     const { untilStopped } = await import('./queue')
     let done = false
-    void untilStopped(['srv:spark:p9']).then(() => { done = true })
+    void untilStopped(['srv:study:p9']).then(() => { done = true })
     await vi.advanceTimersByTimeAsync(6000)
     expect(done).toBe(false)
     vi.mocked(fetch).mockImplementation(async () => Response.json({ active: false }))
