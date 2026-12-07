@@ -156,7 +156,7 @@
   },
   "class_type": "LTXAddVideoICLoRAGuide",
   "_meta": {
-   "title": "🅛🅣🅧 Add Video IC-LoRA Guide"
+   "title": "@guide"
   }
  },
  "54:13": {
@@ -191,8 +191,8 @@
  },
  "54:15": {
   "inputs": {
-   "lora_name": "ltx23-obscura_remova.safetensors",
-   "strength_model": 2,
+   "lora_name": "ltx-2.3-22b-ic-lora-in-outpainting-0.9.safetensors",
+   "strength_model": 1,
    "model": [
     "54:5",
     0

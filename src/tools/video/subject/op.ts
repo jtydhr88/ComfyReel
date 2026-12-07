@@ -13,7 +13,6 @@ declare module '../../ops' {
   }
 }
 
-/** What LTX 2.3 is asked to remove: the model sees the clip but not the marks, so it needs the names the user gave them. */
 export function removePrompt(marks: { text: string }[]): string {
   const names = marks.map((m) => m.text.trim()).filter(Boolean)
   return names.length ? `Remove the ${names.join(' and the ')}.` : 'Remove the marked object.'

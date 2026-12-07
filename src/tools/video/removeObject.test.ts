@@ -25,12 +25,23 @@ describe('removeObject by text', () => {
 })
 
 describe('removing marked subjects', () => {
-  it('names the marks in the prompt, since the model does not see them', async () => {
+  it('names the marks in the prompt', async () => {
     const inputs = { prompt: '', images: [], videos: [VIDEO], audios: [], names: { image: [], video: [], audio: [] } }
     const marks = [{ points: [[0.2, 0.2]] as [number, number][], text: '纸飞机' }, { points: [[0.6, 0.6]] as [number, number][], text: ' bird ' }]
     const withNames = await opGraph({ type: 'subjectEdit', marks, remove: true }, inputs, '', node('video'))
     expect(named(withNames.graph, 'prompt').inputs.text).toBe('Remove the 纸飞机 and the bird.')
     const bare = await opGraph({ type: 'subjectEdit', marks: [{ points: [[0.2, 0.2]], text: '' }], remove: true }, inputs, '', node('video'))
     expect(named(bare.graph, 'prompt').inputs.text).toBe('Remove the marked object.')
+  })
+
+  it('keys the tracked area out of the guide, padded like the frames, so LTX redraws only that area', async () => {
+    const inputs = { prompt: '', images: [], videos: [VIDEO], audios: [], names: { image: [], video: [], audio: [] } }
+    const built = await opGraph({ type: 'subjectEdit', marks: [{ points: [[0.2, 0.2]], text: '' }], remove: true }, inputs, '', node('video'))
+    expectWired(built)
+    const g = built.graph
+    expect(named(g, 'guide').inputs.image).toEqual(['q5', 0])
+    expect(g.q5).toMatchObject({ class_type: 'LTXVInpaintPreprocess', inputs: { images: [Object.keys(g).find((k) => g[k] === named(g, 'resize')), 0], mask: ['q4', 0] } })
+    expect(g.q2.inputs.amount).toBe(g.p2.inputs.amount)
+    expect(g.m1.inputs.mask).toEqual(['k1', 0])
   })
 })

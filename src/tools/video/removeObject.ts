@@ -13,7 +13,7 @@ const PAD = 8
 export async function removeGraph(video: string, marks: SubjectMark[], text: string): Promise<Built> {
   const [vw, vh] = await videoDims(video)
   const [w, h] = fitArea(vw / vh, 1280 * 704, 32)
-  const { graph: g, id } = await loadNamed('remove-object-ltx23.api.json', 'video', 'frames', 'prompt', 'sampler', 'resize', 'count', 'decode', 'create', 'save')
+  const { graph: g, id } = await loadNamed('remove-object-ltx23.api.json', 'video', 'frames', 'prompt', 'sampler', 'resize', 'guide', 'count', 'decode', 'create', 'save')
   g[id.video].inputs.file = annotated(video)
   g[id.prompt].inputs.text = text
   g[id.sampler].inputs.seed = seed()
@@ -29,6 +29,11 @@ export async function removeGraph(video: string, marks: SubjectMark[], text: str
   })
   Object.assign(g, {
     m1: { class_type: 'MaskToImage', inputs: { mask: subjectMask(g, marks, w, h, ['v3', 0], ['n1', 2]) } },
+    q1: { class_type: 'ImageFromBatch', inputs: { image: ['m1', 0], batch_index: -1, length: 1 } },
+    q2: { class_type: 'RepeatImageBatch', inputs: { image: ['q1', 0], amount: PAD } },
+    q3: { class_type: 'ImageBatch', inputs: { image1: ['m1', 0], image2: ['q2', 0] } },
+    q4: { class_type: 'ImageToMask', inputs: { image: ['q3', 0], channel: 'red' } },
+    q5: { class_type: 'LTXVInpaintPreprocess', inputs: { images: [id.resize, 0], mask: ['q4', 0] } },
     m2: { class_type: 'ImageScale', inputs: { image: ['m1', 0], upscale_method: 'bilinear', width: vw, height: vh, crop: 'disabled' } },
     m3: { class_type: 'ImageBlur', inputs: { image: ['m2', 0], blur_radius: FEATHER, sigma: FEATHER / 2 } },
     m4: { class_type: 'ImageToMask', inputs: { image: ['m3', 0], channel: 'red' } },
@@ -36,6 +41,7 @@ export async function removeGraph(video: string, marks: SubjectMark[], text: str
     o2: { class_type: 'ImageScale', inputs: { image: ['o1', 0], upscale_method: 'lanczos', width: vw, height: vh, crop: 'disabled' } },
     o3: { class_type: 'ImageCompositeMasked', inputs: { destination: [id.frames, 0], source: ['o2', 0], x: 0, y: 0, resize_source: false, mask: ['m4', 0] } },
   })
+  g[id.guide].inputs.image = ['q5', 0]
   g[id.create].inputs.images = ['o3', 0]
   return { graph: g, result: id.save }
 }
