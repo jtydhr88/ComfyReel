@@ -110,7 +110,7 @@
   "sm.eraseHint": "Select a brush mark first to erase from it",
   "sm.jump": "Jump to mark",
   "sm.markTip": "Mark the subjects on the first frame, up to {0}; they are tracked through the whole video",
-  "sm.removeTip": "Mark the subjects to remove; they are erased and the background is filled in. Say what each one is so the model knows what to erase",
+  "sm.removeTip": "Mark the subjects to remove; they are erased and the background is filled in",
   "sm.removeName": "What it is (optional, e.g. paper plane)",
   "sm.describe": "Describe how you want to change it",
   "sm.subject": "Subject",
