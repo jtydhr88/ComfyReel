@@ -23,3 +23,14 @@ describe('removeObject by text', () => {
     expect(Object.keys(built.graph.sm.inputs)).toEqual(['masks.mask0', 'masks.mask1'])
   })
 })
+
+describe('removing marked subjects', () => {
+  it('names the marks in the prompt, since the model does not see them', async () => {
+    const inputs = { prompt: '', images: [], videos: [VIDEO], audios: [], names: { image: [], video: [], audio: [] } }
+    const marks = [{ points: [[0.2, 0.2]] as [number, number][], text: '纸飞机' }, { points: [[0.6, 0.6]] as [number, number][], text: ' bird ' }]
+    const withNames = await opGraph({ type: 'subjectEdit', marks, remove: true }, inputs, '', node('video'))
+    expect(named(withNames.graph, 'prompt').inputs.text).toBe('Remove the 纸飞机 and the bird.')
+    const bare = await opGraph({ type: 'subjectEdit', marks: [{ points: [[0.2, 0.2]], text: '' }], remove: true }, inputs, '', node('video'))
+    expect(named(bare.graph, 'prompt').inputs.text).toBe('Remove the marked object.')
+  })
+})

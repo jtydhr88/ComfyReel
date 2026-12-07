@@ -89,7 +89,7 @@ A boxed or brushed area needs a still camera. When the camera moves, click the s
 
 Mark the subjects on the first frame with **Click**, **Box** or **Brush** (up to 5 marks); they are tracked through the whole video with SAM 3.
 
-- **Remove object** erases only the marked subjects and fills in the background with LTX 2.3; every pixel outside the tracked mask is kept from the source.
+- **Remove object** erases only the marked subjects and fills in the background with LTX 2.3; every pixel outside the tracked mask is kept from the source. LTX sees the clip but not your marks, so type what each mark is ("paper plane") in its row.
 - **Replace subject** (upload a replacement image for each mark) uses Wan 2.2 VACE, for clips up to 15 s.
 - **Video restyle** regenerates the video from up to 3 material images while keeping its motion: **Motion transfer** keeps only the motion, **Element swap** swaps elements in the scene. A **Motion guide** (**Body pose** or **Depth**) and an optional description of the new scene steer it. Uses Wan 2.2 VACE, clips up to 15 s.
 - **Smart matting** keeps a subject (**Auto**, **Describe** or **Click**) on a **Transparent** background (a WEBM with alpha, the default), **Green screen**, **Black**, a **Colour** or an **Image**.
