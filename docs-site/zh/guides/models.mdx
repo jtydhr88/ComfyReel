@@ -76,7 +76,7 @@ description: "ComfyReel 每个功能需要哪些模型和自定义节点包，�
 | 视频编辑（主体修改）的 **高质量** 引擎和整段修改 | 上面的参考类模式模型和上面的 SAM 3；参考帧由 Qwen Image 2.1 修改 |
 | 视频编辑（主体修改）的 **快速** 引擎、主体替换、视频转绘 | Wan 2.2 Fun VACE：`wan2.2_fun_vace_high_noise_14B_fp8_scaled.safetensors` 和 `wan2.2_fun_vace_low_noise_14B_fp8_scaled.safetensors`（`diffusion_models`）、`wan2.2_t2v_lightx2v_4steps_lora_v1.1_high_noise.safetensors` 和 `wan2.2_t2v_lightx2v_4steps_lora_v1.1_low_noise.safetensors`（`loras`）、`umt5_xxl_fp8_e4m3fn_scaled.safetensors`（`text_encoders`）、`wan_2.1_vae.safetensors`（`vae`），另需上面的 SAM 3 |
 | 智能去字幕 | LTX 2.3：`ltx-2.3-22b-dev-fp8.safetensors`（`checkpoints`）、`gemma_3_12B_it_fp4_mixed.safetensors`（`text_encoders`）、`ltx-2.3-spatial-upscaler-x2-1.1.safetensors`（`latent_upscale_models`）、`ltx2.3-ic-subtitles-remove-general.safetensors`（`loras`）；[jtydhr88/ComfyUI-LTXVideo](https://github.com/jtydhr88/ComfyUI-LTXVideo) |
-| 主体消除（视频工具栏和 ComfyReel Agent） | 上面的 SAM 3（只跟踪指定目标）、LTX 2.3 模型和文本编码器，加 `ltx-2.3-22b-distilled-lora-384-1.1.safetensors` 和 `ltx-2.3-22b-ic-lora-in-outpainting-0.9.safetensors`（`loras`）；ComfyUI-LTXVideo |
+| 主体消除（视频工具栏和 ComfyReel Agent） | 上面的 SAM 3（只跟踪指定目标）、LTX 2.3 模型和文本编码器，加 `ltx-2.3-22b-distilled-lora-384-1.1.safetensors` 和 [`ltx-2.3-22b-ic-lora-in-outpainting-0.9.safetensors`](https://huggingface.co/Lightricks/LTX-2.3-22b-IC-LoRA-In-Outpainting)（`loras`）；ComfyUI-LTXVideo |
 | 智能抠像（默认输出透明背景 WEBM） | `birefnet.safetensors`，按文字或点选时用 SAM 3 |
 | 片段截取、画面裁切、音视频分离、截帧、智能剪辑导出 | 只用核心节点（导出使用 ComfyReel 自带的 **ComfyReel Timeline Render** 节点） |
 
