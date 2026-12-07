@@ -308,7 +308,7 @@ export function dropEmptySlots(graph: PromptGraph, markers: Markers, values: Cus
 
 export function markerRules(): string {
   const markers = MARKERS.map((m) => `- @${m.id}: ${m.fill}`).join('\n')
-  const usage = (a: ActionSpec) => (asModel(a.id) ? `model custom:${a.id}` : 'tool, replaces the built-in workflow')
+  const usage = (a: ActionSpec) => (asModel(a.id) ? `model custom:${a.id}:<name>` : 'tool, replaces the built-in workflow')
   const optional = (a: ActionSpec) => (a.optional.length ? `; optional ${a.optional.map((m) => `@${m}`).join(', ')}` : '')
   const line = (a: ActionSpec) => `- ${a.id} (${usage(a)}): needs ${a.required.map((m) => `@${m}`).join(', ')}${optional(a)}. ${a.note}`
   return [
@@ -321,10 +321,11 @@ export function markerRules(): string {
       'Only change _meta.title and, when a value has no node to receive it, add the smallest node that can. Do not change the user\'s models or settings.\n' +
       '3. Call custom_workflow with action check, the workflow and the feature; fix every error it reports.\n' +
       '4. Call custom_workflow with action install, a short name, the workflow and the feature. It saves the workflow under that name ' +
-      'and assigns it to that feature. There is no delete: the user deletes workflows in Custom workflows… in the logo menu.\n' +
-      '5. Features marked "model" show the installed workflow as an extra model, id custom:<feature>, next to the built-in models of that node kind; ' +
-      'a node uses it once its model is set to that id (update_node model). Tool features replace the built-in workflow of the tool. ' +
-      'Tell the user where it appears; assign with file "" removes it.',
+      'for that feature. There is no delete: the user deletes workflows in Custom workflows… in the logo menu.\n' +
+      '5. Features marked "model" list every installed workflow as an extra model, id custom:<feature>:<name> (the file name without .json), ' +
+      'next to the built-in models of that node kind; a node uses one once its model is set to that id (update_node model). ' +
+      'A tool feature\'s tool runs the workflow installed last in place of its built-in one; assign with that tool and another file or "" changes it. ' +
+      'Tell the user where it appears.',
     `Markers (the node title is @ plus the name):\n${markers}`,
     `Features:\n${CUSTOM_ACTIONS.map(line).join('\n')}`,
     'ComfyReel randomizes every seed and noise_seed input on each run, so seeds need no marker. Model file names must be the ones the machine that runs the job lists. ' +

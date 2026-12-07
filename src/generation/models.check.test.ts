@@ -54,7 +54,7 @@ describe('model check', () => {
     await loadModels()
     expect(missingIn('vectorize-unlimited-svg.api.json')).toContain('UnlimitedSVGLoader')
     expect(vectorizeMissing()).toBe('models.notInstalled')
-    useWorkflowConfig.setState({ config: { vectorize: 'mine.json' } })
+    useWorkflowConfig.setState({ tools: { vectorize: 'mine.json' } })
     expect(vectorizeMissing()).toBeUndefined()
   })
 

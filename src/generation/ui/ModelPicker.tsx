@@ -16,7 +16,7 @@ const eta = (s: number) => (s >= 60 ? `${Math.round(s / 60)}min` : `${s}s`)
 export function ModelPicker({ node }: { node: ReelNode }) {
   const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
-  useWorkflowConfig((s) => s.config)
+  useWorkflowConfig((s) => s.files)
   useActions((s) => s.list)
   useReel((s) => s.edges)
   const checked = useModelsChecked()

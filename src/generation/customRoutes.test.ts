@@ -73,13 +73,14 @@ const setupFetch = globalThis.fetch
 
 function install(action: CustomAction, graph: PromptGraph, file = 'mine.json') {
   stored[`${action}/${file}`] = graph
-  useWorkflowConfig.setState({ config: { ...useWorkflowConfig.getState().config, [action]: file } })
+  const picks = Object.fromEntries(ROUTES.filter((r) => r.uses === action).map((r) => [r.id, file]))
+  useWorkflowConfig.setState((s) => ({ tools: { ...s.tools, ...picks } }))
 }
 
 beforeEach(() => {
   queued.length = 0
   for (const k of Object.keys(stored)) delete stored[k]
-  useWorkflowConfig.setState({ config: {}, tools: {} })
+  useWorkflowConfig.setState({ files: {}, tools: {} })
   useToolPrompts.setState({ texts: {} })
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const path = decodeURIComponent(String(url).split('?')[0])
@@ -157,7 +158,7 @@ describe('tools on a base workflow', () => {
 
   it('batch through @size instead of copying the branch', async () => {
     install('generate', T2I())
-    const built = await t2iBase({ prompt: 'x', size: [640, 480], count: 4 })
+    const built = await t2iBase({ prompt: 'x', size: [640, 480], count: 4, tool: 'sceneText' })
     expect(built.graph[8].inputs.batch_size).toBe(4)
     expect(seeds(built.graph)).toHaveLength(1)
   })
@@ -233,7 +234,7 @@ describe('tools with their own custom action', () => {
     const { graph, result } = await build({ type: 'vectorize' })
     expect(graph[1].inputs.image).toBe('comfyreel/a.png [output]')
     expect(result).toBe('3')
-    expect(describeRoute(ROUTES.find((r) => r.id === 'vectorize')!, { vectorize: 'mine.json' }, { vectorize: SVG })).toMatchObject({ custom: true, workflow: 'customWorkflows.customName' })
+    expect(describeRoute(ROUTES.find((r) => r.id === 'vectorize')!, { file: 'mine.json', graph: SVG })).toMatchObject({ custom: true, workflow: 'customWorkflows.customName' })
   })
 
   it('needs no image for a video action but rejects a missing one when given', async () => {
@@ -245,19 +246,18 @@ describe('tools with their own custom action', () => {
 
 describe('routes', () => {
   it('lists the built-in workflow while nothing is assigned', () => {
-    const row = describeRoute(ROUTES.find((r) => r.id === 'panorama')!, {}, {})
+    const row = describeRoute(ROUTES.find((r) => r.id === 'panorama')!)
     expect(row).toMatchObject({ custom: false, workflow: 'customWorkflows.builtInName', notes: [] })
   })
 
   it('says why a tool falls back and which cases run built in', () => {
-    const config = { edit: 'mine.json' }
-    const graphs = { edit: EDIT() }
+    const own = { file: 'mine.json', graph: EDIT() }
     const pano = ROUTES.find((r) => r.id === 'panorama')!
-    expect(routeStatus(pano, config, graphs)).toEqual({ file: null, missing: ['size'], cases: [] })
-    const inpaint = routeStatus(ROUTES.find((r) => r.id === 'inpaint')!, config, graphs)
+    expect(routeStatus(pano, own)).toEqual({ file: null, missing: ['size'], cases: [] })
+    const inpaint = routeStatus(ROUTES.find((r) => r.id === 'inpaint')!, own)
     expect(inpaint).toEqual({ file: 'mine.json', missing: [], cases: [{ case: 'ref', missing: ['image2'] }, { case: 'refs', missing: [] }] })
-    expect(describeRoute(ROUTES.find((r) => r.id === 'mockup')!, config, graphs)).toMatchObject({ custom: true, workflow: 'customWorkflows.customName' })
-    expect(describeRoute(ROUTES.find((r) => r.id === 'longVideo')!, config, graphs).notes).toEqual(['customWorkflows.fixed.guides'])
+    expect(describeRoute(ROUTES.find((r) => r.id === 'mockup')!, own)).toMatchObject({ custom: true, workflow: 'customWorkflows.customName' })
+    expect(describeRoute(ROUTES.find((r) => r.id === 'longVideo')!, own).notes).toEqual(['customWorkflows.fixed.guides'])
   })
 
   it('checks the needs against the workflow', () => {
@@ -277,10 +277,10 @@ describe('routes', () => {
   })
 })
 
-describe('a tool with a workflow of its own', () => {
+describe('the workflow picked for a tool', () => {
   const ownTool = (tool: string, file: string) => useWorkflowConfig.setState({ tools: { ...useWorkflowConfig.getState().tools, [tool]: file } })
 
-  it('runs its own workflow and leaves the other tools on the base one', async () => {
+  it('runs for that tool only, and nothing custom runs where no tool is named', async () => {
     install('edit', EDIT(), 'base.json')
     const own = EDIT()
     own[4].inputs.text = 'own'
@@ -288,10 +288,10 @@ describe('a tool with a workflow of its own', () => {
     ownTool('mockup', 'own.json')
     expect((await resolveCustom('edit', { image: 'a.png [input]', prompt: 'x' }, [], 'mockup'))?.file).toBe('own.json')
     expect((await resolveCustom('edit', { image: 'a.png [input]', prompt: 'x' }, [], 'text'))?.file).toBe('base.json')
-    expect((await resolveCustom('edit', { image: 'a.png [input]', prompt: 'x' }))?.file).toBe('base.json')
+    expect(await resolveCustom('edit', { image: 'a.png [input]', prompt: 'x' })).toBeNull()
   })
 
-  it('runs its own workflow with no base workflow set, and ignores one given for another feature', async () => {
+  it('runs with nothing picked for the other tools, and ignores one given for another feature', async () => {
     stored['edit/own.json'] = EDIT()
     ownTool('mockup', 'own.json')
     expect((await build({ type: 'mockup', baked: media('baked.png') })).graph[4].inputs.text).toMatch(/^Make the printed design/)
@@ -300,10 +300,9 @@ describe('a tool with a workflow of its own', () => {
 
   it('is checked only against its own needs', () => {
     const scene = ROUTES.find((r) => r.id === 'scene')!
-    const config = { edit: 'base.json' }
-    expect(routeStatus(scene, config, { edit: EDIT() })).toMatchObject({ file: null, missing: ['size'] })
-    expect(routeStatus(scene, config, { edit: EDIT() }, { file: 'own.json', graph: withSize(EDIT()) })).toMatchObject({ file: 'own.json', missing: [] })
-    expect(describeRoute(scene, {}, {}, { file: 'own.json', graph: withSize(EDIT()) })).toMatchObject({ custom: true, workflow: 'customWorkflows.ownName' })
+    expect(routeStatus(scene, { file: 'base.json', graph: EDIT() })).toMatchObject({ file: null, missing: ['size'] })
+    expect(routeStatus(scene, { file: 'own.json', graph: withSize(EDIT()) })).toMatchObject({ file: 'own.json', missing: [] })
+    expect(describeRoute(scene, { file: 'own.json', graph: withSize(EDIT()) })).toMatchObject({ custom: true, workflow: 'customWorkflows.customName' })
   })
 })
 

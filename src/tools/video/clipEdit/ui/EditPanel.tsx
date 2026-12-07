@@ -83,7 +83,7 @@ export function EditPanel({ node, src }: { node: ReelNode; src: string }) {
   const [error, setError] = useState('')
   const [area, setArea] = useState<{ key: string; area?: Area; failed?: string } | null>(null)
   const frameNode = useReel((s) => s.nodes.find((n) => n.id === frameId))
-  const custom = useWorkflowConfig((s) => s.config.applyEdit)
+  const custom = useWorkflowConfig((s) => s.tools.subjectModify)
   useEffect(() => {
     resetSubject()
     const handed = handedInstruction(node.id)

@@ -5,8 +5,9 @@ import { missingNeeds, needText, type Need } from './customNeeds'
 
 export type RouteGroup = 'image' | 'video' | 'other'
 
-/** A tool or feature and the workflow it runs on. `uses` is the custom feature it follows (its own one when `own`), absent when it always runs
- * its built-in graph (`fixed` says why). `when` lists cases with extra needs; `needs: null` there means that case always runs the built-in one. */
+/** A tool or feature and the workflow it runs on. `uses` is the custom feature whose files it can run (`own` when it is that feature's own tool),
+ * absent when it always runs its built-in graph (`fixed` says why). `when` lists cases with extra needs; `needs: null` there means that case
+ * always runs the built-in one. */
 export interface Route {
   id: string
   group: RouteGroup
@@ -69,28 +70,24 @@ export const ROUTES: Route[] = [
   { id: 'longVideo', group: 'other', builtin: H3, fixed: 'guides' },
 ]
 
-/** Tools that follow a base feature can run a workflow of their own instead. */
-export const overridable = (route: Route) => !!route.uses && !route.own && !route.fixed
-
-/** A tool's own workflow: the file, and its graph once read. */
+/** The workflow picked for a tool: the file, and its graph once read. */
 export interface Own { file: string; graph?: PromptGraph }
 
 export interface RouteStatus {
   /** The custom workflow that runs, null when the built-in one does. */
   file: string | null
-  /** The assigned custom workflow has errors. */
+  /** The picked custom workflow has errors. */
   broken?: true
-  /** Why the assigned custom workflow is not used at all. */
+  /** Why the picked custom workflow is not used at all. */
   missing: Need[]
   /** Cases that run the built-in workflow although a custom one is used otherwise. */
   cases: { case: string; missing: Need[] }[]
 }
 
-export function routeStatus(route: Route, config: Partial<Record<CustomAction, string>>, graphs: Partial<Record<CustomAction, PromptGraph>>, own?: Own): RouteStatus {
+export function routeStatus(route: Route, own?: Own): RouteStatus {
   const action = route.uses
-  const file = own?.file ?? (action ? config[action] : undefined)
-  const graph = own ? own.graph : action ? graphs[action] : undefined
-  if (!action || !file || !graph) return { file: null, missing: [], cases: [] }
+  const graph = own?.graph
+  if (!action || !own || !graph) return { file: null, missing: [], cases: [] }
   const { markers, errors } = checkWorkflow(graph, action)
   if (errors.length) return { file: null, broken: true, missing: [], cases: [] }
   const missing = missingNeeds(graph, markers, route.needs ?? [])
@@ -99,7 +96,7 @@ export function routeStatus(route: Route, config: Partial<Record<CustomAction, s
     const lacks = w.needs ? missingNeeds(graph, markers, w.needs) : []
     return !w.needs || lacks.length ? [{ case: w.case, missing: lacks }] : []
   })
-  return { file, missing: [], cases }
+  return { file: own.file, missing: [], cases }
 }
 
 const nameOf = (route: Route) => t(`customWorkflows.tool.${route.id}`)
@@ -108,18 +105,18 @@ const needsText = (needs: Need[]) => needs.map(needText).join(', ')
 
 export interface RouteRow { id: string; group: RouteGroup; name: string; workflow: string; custom: boolean; notes: string[] }
 
-export function describeRoute(route: Route, config: Partial<Record<CustomAction, string>>, graphs: Partial<Record<CustomAction, PromptGraph>>, own?: Own): RouteRow {
+export function describeRoute(route: Route, own?: Own): RouteRow {
   const row = { id: route.id, group: route.group, name: nameOf(route) }
   const builtIn = t('customWorkflows.builtInName', route.builtin)
   if (route.fixed) return { ...row, workflow: builtIn, custom: false, notes: [t(`customWorkflows.fixed.${route.fixed}`)] }
-  const status = routeStatus(route, config, graphs, own)
-  const assigned = own?.file ?? (route.uses && config[route.uses])
+  const status = routeStatus(route, own)
+  const assigned = own?.file
   if (!status.file) {
     const notes = !assigned ? [] : status.broken ? [t('customWorkflows.brokenNote', fileName(assigned))] : [t('customWorkflows.fallsBack', fileName(assigned), needsText(status.missing))]
     return { ...row, workflow: builtIn, custom: false, notes }
   }
   const notes = status.cases.map((c) => t(c.missing.length ? 'customWorkflows.caseLacks' : 'customWorkflows.caseBuiltIn', t(`customWorkflows.when.${c.case}`), needsText(c.missing)))
-  return { ...row, workflow: t(own ? 'customWorkflows.ownName' : 'customWorkflows.customName', fileName(status.file)), custom: true, notes }
+  return { ...row, workflow: t('customWorkflows.customName', fileName(status.file)), custom: true, notes }
 }
 
 const BASES: CustomAction[] = ['generate', 'edit', 'animate']
@@ -128,12 +125,12 @@ export function rulesText(): string {
   const follow = BASES.map((a) => `- ${a}: ${ROUTES.filter((r) => r.uses === a).map(nameOf).join(', ')}`).join('\n')
   return [
     markerRules(),
-    `Tools built on a base feature follow its custom workflow too, besides the nodes that pick it as a model:\n${follow}\n` +
+    `Tools built on a base feature can run one of its files too, besides the nodes that pick them as models:\n${follow}\n` +
+      'Such a tool runs its built-in workflow until a file is picked for it (custom_workflow action assign with tool and file; file "" goes back to the built-in one). ' +
       'They fill @prompt with their own instruction text, @image with their input image, @image2 with a reference and @size with their output size, ' +
       'and add their own steps after @save (resizing, cutout, compositing a masked area back, the panorama seam fix). Several results use @count, ' +
       'the batch_size of @size, or one copy of the @prompt branch per result. When a tool needs something the workflow lacks ' +
       '(@size, @image2, @last, @seconds, a KSampler -> VAEDecode -> @save chain for the panorama seam fix, a video input on @save to join clips), ' +
-      'that run uses the built-in workflow instead. A tool can also get a workflow of its own (custom_workflow action assign with tool and file, ' +
-      'a file of its base feature); it then runs that one and is checked only against its own needs. custom_workflow action list shows which workflow every tool uses now and why.',
+      'that run uses the built-in workflow instead. custom_workflow action list shows which workflow every tool uses now and why.',
   ].join('\n\n')
 }

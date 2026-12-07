@@ -8,7 +8,7 @@ import { SFX, SFX_MODELS, STEM_MODELS, STEMS } from '../audio/sfx'
 import { COSYVOICE, SPEECH_GRAPHS } from '../audio/speech'
 import { VACE, VACE_MODELS } from '../tools/video/subjectVace'
 import type { CustomAction } from './customMarkers'
-import { useWorkflowConfig } from './customWorkflows'
+import { customId, customRef, useWorkflowConfig } from './customWorkflows'
 import { actionRef, refId, useActions } from '../actions/store'
 import { primaryOutput } from '../actionkit/io'
 import { resultKind, surfaceOf } from '../actionkit/surface'
@@ -90,8 +90,6 @@ export const MODELS: ModelDef[] = [
   { id: 'cosyvoice', kind: 'audio', label: 'CosyVoice 3', desc: t('models.cosyvoice'), eta: 20, graphs: [COSYVOICE], refs: { audio: 1 } },
 ]
 
-const CUSTOM_PREFIX = 'custom:'
-
 const VECTORIZE = 'vectorize-unlimited-svg.api.json'
 
 const TRACE = 'vectorize-vtracer.api.json'
@@ -111,14 +109,14 @@ const AS_MODEL: Partial<Record<CustomAction, Pick<ModelDef, 'kind' | 'like' | 'm
 }
 
 export function customModels(kind?: Kind): ModelDef[] {
-  const { config, refSlots } = useWorkflowConfig.getState()
+  const { files, refSlots } = useWorkflowConfig.getState()
   return (Object.keys(AS_MODEL) as CustomAction[]).flatMap((action) => {
-    const file = config[action]
     const spec = AS_MODEL[action]!
-    if (!file || (kind && spec.kind !== kind)) return []
-    const label = file.replace(/\.json$/, '')
-    const refs = action === 'refVideo' && refSlots ? refSlots : spec.refs
-    return [{ id: `${CUSTOM_PREFIX}${action}`, label, desc: t('customWorkflows.customModelDesc', t(`customWorkflows.action.${action}`)), eta: 0, graphs: [], custom: action, ...spec, refs }]
+    if (kind && spec.kind !== kind) return []
+    const desc = t('customWorkflows.customModelDesc', t(`customWorkflows.action.${action}`))
+    return (files[action] ?? []).map((file) => ({
+      id: customId(action, file), label: file.replace(/\.json$/, ''), desc, eta: 0, graphs: [], custom: action, ...spec, refs: (action === 'refVideo' && refSlots[file]) || spec.refs,
+    }))
   })
 }
 
@@ -134,12 +132,9 @@ export function actionModels(kind?: Kind): ModelDef[] {
 }
 
 export const modelOf = (id: string) => MODELS.find((m) => m.id === id)
-  ?? (id.startsWith(CUSTOM_PREFIX) ? customModels().find((m) => m.id === id) : refId(id) ? actionModels().find((m) => m.id === id) : undefined)
+  ?? (customRef(id) ? customModels().find((m) => m.id === id) : refId(id) ? actionModels().find((m) => m.id === id) : undefined)
 
-export function customOf(id: string): CustomAction | undefined {
-  const action = id.slice(CUSTOM_PREFIX.length) as CustomAction
-  return id.startsWith(CUSTOM_PREFIX) && action in AS_MODEL ? action : undefined
-}
+export const customOf = (id: string) => customRef(id)?.action
 
 export const likeOf = (id: string) => modelOf(id)?.like ?? id
 
@@ -273,7 +268,7 @@ export const sfxMissing = () => notInstalled(SFX)
 
 export const stemMissing = () => notInstalled(STEMS)
 
-export const vectorizeMissing = () => (useWorkflowConfig.getState().config.vectorize ? undefined : notInstalled(VECTORIZE))
+export const vectorizeMissing = () => (useWorkflowConfig.getState().tools.vectorize ? undefined : notInstalled(VECTORIZE))
 
 export const traceMissing = () => (missingIn(TRACE).length ? t('models.needsRequirements') : undefined)
 

@@ -2,7 +2,7 @@ import { attachedPrompt } from './attachment'
 import { shotListFrom } from '../tools/video/breakdown'
 import { camerasDeferred, stripCameras, withCameras } from './cameraPresets'
 import { annotated, loadNamed } from '../platform/comfy/api'
-import { customModel, tooManyRefs, useWorkflowConfig, type Adapt } from './customWorkflows'
+import { customModel, tooManyRefs, type Adapt } from './customWorkflows'
 import { SLOT_MARKERS, type CustomValues } from './customMarkers'
 import { t } from '../platform/i18n'
 import { directionPrompt } from '../direction/direction'
@@ -118,7 +118,7 @@ async function imageGraph(node: NodeOf<'image'>, inputs: Inputs, loras: LoraPick
   const action = customOf(model)
   if (action === 'edit') {
     if (!source) throw new Error(t('customWorkflows.needsImages'))
-    return customModel(action, {
+    return customModel(model, {
       image: annotated(source), image2: second && annotated(second), prompt: resolveMentions(inputs.prompt, inputs.names, NATURAL_REFS), width, height, count: settings.count,
     }, (g, markers) => {
       if (extra.length) throw tooManyRefs()
@@ -127,7 +127,7 @@ async function imageGraph(node: NodeOf<'image'>, inputs: Inputs, loras: LoraPick
   }
   if (action === 'generate') {
     if (source) throw new Error(t('customWorkflows.takesNoImages'))
-    return customModel(action, { prompt: bare(inputs).prompt, width, height, count: settings.count }, (g, markers) => { chainLoras(g, loras, markers.unet) })
+    return customModel(model, { prompt: bare(inputs).prompt, width, height, count: settings.count }, (g, markers) => { chainLoras(g, loras, markers.unet) })
   }
   if (model === 'z-image-turbo') {
     const { graph: g, id } = await loadNamed('z-image-turbo-t2i.api.json', 'prompt', 'latent', 'sampler', 'save')
@@ -149,14 +149,14 @@ export const REF_GRAPH = 'r2v-minimax-h3.api.json'
 
 const MAX_REF_CLIPS = 3
 
-async function referenceGraph(inputs: Inputs, width: number, height: number, duration: number, turbo: boolean, custom: LoraPick[] | null = null): Promise<Built> {
+async function referenceGraph(inputs: Inputs, width: number, height: number, duration: number, turbo: boolean, custom: { model: string; loras: LoraPick[] } | null = null): Promise<Built> {
   if (custom) {
     const values: CustomValues = { prompt: resolveMentions(inputs.prompt, inputs.names, NATURAL_REFS), width, height, seconds: duration }
-    const slots = useWorkflowConfig.getState().refSlots
+    const slots = modelOf(custom.model)?.refs
     for (const [kind, srcs] of [['image', inputs.images], ['video', inputs.videos], ['audio', inputs.audios]] as const) {
       srcs.slice(0, slots?.[kind] ?? SLOT_MARKERS[kind].length).forEach((src, i) => { values[SLOT_MARKERS[kind][i]] = annotated(src) })
     }
-    return customModel('refVideo', values, (g, markers) => chainLoras(g, custom, markers.unet))
+    return customModel(custom.model, values, (g, markers) => chainLoras(g, custom.loras, markers.unet))
   }
   const track = soundtrackIndex(inputs.prompt, inputs.names.audio)
   const sound = inputs.audios[track]
@@ -249,7 +249,7 @@ async function videoGraph(node: NodeOf<'video'>, inputs: Inputs, loras: LoraPick
     return keyframeTakes(keyframeSlots(node), settings.duration, bare(inputs).prompt, resolve, settings.resolution, turbo)
   }
   const action = customOf(node.data.model)
-  const ref = action === 'refVideo' ? loras : null
+  const ref = action === 'refVideo' ? { model: node.data.model, loras } : null
   if (settings.tail !== undefined && inputs.videos.length && !action) {
     const [w, h] = await videoDims(inputs.videos[0])
     const [tw, th] = videoSize(w / h, settings.resolution)
@@ -267,9 +267,9 @@ async function videoGraph(node: NodeOf<'video'>, inputs: Inputs, loras: LoraPick
   if (action && modelOf(node.data.model)?.modes?.includes(mode) === false) throw new Error(t('customWorkflows.wrongMode', t(`gen.mode.${mode}`)))
   inputs = bare(inputs)
   const withLoras: Adapt = (g, markers) => { chainLoras(g, loras, markers.unet) }
-  if (action === 'video') return customModel(action, { prompt: inputs.prompt, width, height, seconds: duration }, withLoras)
+  if (action === 'video') return customModel(node.data.model, { prompt: inputs.prompt, width, height, seconds: duration }, withLoras)
   if (action === 'animate') {
-    return customModel(action, { image: annotated(first!), last: mode === 'frames' && last ? annotated(last) : undefined, prompt: inputs.prompt, width, height, seconds: duration }, withLoras)
+    return customModel(node.data.model, { image: annotated(first!), last: mode === 'frames' && last ? annotated(last) : undefined, prompt: inputs.prompt, width, height, seconds: duration }, withLoras)
   }
   if (!first) {
     const { graph: g, id } = await loadNamed('t2v-minimax-h3.api.json', 'prompt', 'seconds', 'seed', 'turbo', 'save')
@@ -346,11 +346,11 @@ async function voiceGraph(model: string, text: string, settings: SpeechSettings,
 function customAudio(node: NodeOf<'audio'>, inputs: Inputs): Promise<Built> | null {
   const { model, settings } = node.data
   const action = customOf(model)
-  if (action === 'speech') return customModel(action, { prompt: speechText(inputs, '… ') })
-  if (action === 'clone') return customModel(action, { audio: annotated(voiceReference(node, inputs)!), prompt: speechText(inputs, '… ') })
+  if (action === 'speech') return customModel(model, { prompt: speechText(inputs, '… ') })
+  if (action === 'clone') return customModel(model, { audio: annotated(voiceReference(node, inputs)!), prompt: speechText(inputs, '… ') })
   const prompt = bare(inputs).prompt
-  if (action === 'sfx') return customModel(action, { prompt, seconds: Math.min(settings.duration, 47) })
-  if (action === 'music') return customModel(action, { prompt, lyrics: settings.lyrics ?? '', seconds: settings.duration })
+  if (action === 'sfx') return customModel(model, { prompt, seconds: Math.min(settings.duration, 47) })
+  if (action === 'music') return customModel(model, { prompt, lyrics: settings.lyrics ?? '', seconds: settings.duration })
   return null
 }
 

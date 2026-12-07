@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PromptGraph } from '../platform/comfy/api'
 import { checkWorkflow, fillWorkflow, parseApiWorkflow } from './customMarkers'
 import { rulesText } from './routes'
-import { customGraph, customWorkflowCommand, deleteCustomWorkflow, listCustomWorkflows, resizeTo, useWorkflowConfig } from './customWorkflows'
+import { customGraph, customModel, customWorkflowCommand, deleteCustomWorkflow, listCustomWorkflows, resizeTo, useWorkflowConfig } from './customWorkflows'
 import { buildGraph } from './generate'
 import { modelsFor } from './models'
 import { canvas, media, node } from '../__tests__/graph'
@@ -23,12 +23,12 @@ const setupFetch = globalThis.fetch
 
 beforeEach(() => {
   for (const k of Object.keys(files)) delete files[k]
-  useWorkflowConfig.setState({ config: {} })
+  useWorkflowConfig.setState({ files: {}, tools: {}, refSlots: {} })
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const path = decodeURIComponent(String(url).split('?')[0])
     if (path.startsWith('/comfyreel/workflows/')) return setupFetch(url, init)
     const file = path.replace('/api/comfyreel/', '')
-    if (file === 'prefs/workflow-config') {
+    if (file.startsWith('prefs/')) {
       if (init?.method === 'PUT') files[file] = JSON.parse(init.body as string).value
       return Response.json({ value: files[file] ?? null })
     }
@@ -68,38 +68,51 @@ describe('custom workflow markers', () => {
   })
 })
 
-describe('custom workflow assignment', () => {
-  it('returns null while a feature is built in, and the filled graph once a file is installed', async () => {
-    expect(await customGraph('generate', { prompt: 'x', width: 64, height: 64 })).toBeNull()
-    expect(await customWorkflowCommand({ action: 'install', feature: 'generate', name: 'mine.api.json', workflow: T2I() })).toMatchObject({ installed: true, file: 'mine.json' })
-    expect(files['custom-workflows/generate/mine.json']).toEqual(T2I())
-    expect(files['prefs/workflow-config']).toEqual({ generate: 'mine.json' })
-    const built = await customGraph('generate', { prompt: 'a fox', width: 64, height: 32 }, resizeTo(128, 64))
-    expect(built?.result).toBe('6')
-    expect(built?.graph[2].inputs.text).toBe('a fox')
-    expect(built?.graph[6].inputs.images).toEqual(['cw_size', 0])
-    const listed = await customWorkflowCommand({ action: 'list' }) as { features: { id: string; assigned: string | null; files: string[] }[] }
-    expect(listed.features.find((f) => f.id === 'generate')).toMatchObject({ assigned: 'mine.json', files: ['mine.json'] })
-    expect(await customWorkflowCommand({ action: 'assign', feature: 'generate', file: '' })).toEqual({ feature: 'generate', file: null })
-    expect(await customGraph('generate', { prompt: 'x', width: 64, height: 64 })).toBeNull()
-  })
+const UPSCALE = (): PromptGraph => ({
+  1: { class_type: 'LoadImage', inputs: { image: 'x.png' }, _meta: { title: '@image' } },
+  2: { class_type: 'ImageScaleBy', inputs: { image: ['1', 0], upscale_method: 'lanczos', scale_by: 2 } },
+  3: { class_type: 'SaveImage', inputs: { images: ['2', 0], filename_prefix: 'x' } },
+})
 
-  it('shows a generation workflow as an extra model next to the built-in ones', async () => {
-    await customWorkflowCommand({ action: 'install', feature: 'generate', name: 'mine', workflow: T2I() })
+describe('custom workflow assignment', () => {
+  it('lists every uploaded workflow of a generation feature as a model of its own', async () => {
+    await customWorkflowCommand({ action: 'install', feature: 'generate', name: 'mine.api.json', workflow: T2I() })
+    const other = T2I()
+    other[1].inputs.ckpt_name = 'y.safetensors'
+    const installed = await customWorkflowCommand({ action: 'install', feature: 'generate', name: 'other', workflow: other })
+    expect(installed).toMatchObject({ installed: true, file: 'other.json', model: 'custom:generate:other' })
+    expect(files['custom-workflows/generate/mine.json']).toEqual(T2I())
     const models = modelsFor('image')
-    expect(models.map((m) => m.id)).toEqual(expect.arrayContaining(['qwen-image-2.1', 'z-image-turbo', 'custom:generate']))
-    expect(models.find((m) => m.id === 'custom:generate')).toMatchObject({ label: 'mine', custom: 'generate' })
-    const listed = await customWorkflowCommand({ action: 'list' }) as { features: { id: string; use: string; model: string | null }[] }
-    expect(listed.features.find((f) => f.id === 'generate')).toMatchObject({ use: 'model', model: 'custom:generate' })
-    expect(listed.features.find((f) => f.id === 'cutout')).toMatchObject({ use: 'replaces', model: null })
+    expect(models.map((m) => m.id)).toEqual(expect.arrayContaining(['qwen-image-2.1', 'z-image-turbo', 'custom:generate:mine', 'custom:generate:other']))
+    expect(models.find((m) => m.id === 'custom:generate:mine')).toMatchObject({ label: 'mine', custom: 'generate' })
+    const listed = await customWorkflowCommand({ action: 'list' }) as { features: { id: string; use: string; files: string[]; models?: string[] }[] }
+    expect(listed.features.find((f) => f.id === 'generate')).toMatchObject({ use: 'model', files: ['mine.json', 'other.json'], models: ['custom:generate:mine', 'custom:generate:other'] })
+    expect(listed.features.find((f) => f.id === 'cutout')).toEqual(expect.objectContaining({ use: 'tool', files: [] }))
+    expect(listed.features.find((f) => f.id === 'cutout')).not.toHaveProperty('models')
     const builtIn = await buildGraph(canvas(node('image', { model: 'z-image-turbo', prompt: 'a fox' })))
     expect(Object.values(builtIn.graph).map((n) => n.class_type)).not.toContain('CheckpointLoaderSimple')
-    const custom = await buildGraph(canvas(node('image', { model: 'custom:generate', prompt: 'a fox' })))
-    expect(custom.graph[2].inputs.text).toBe('a fox')
-    await expect(buildGraph(canvas(node('image', { model: 'custom:generate', prompt: 'x' }), [node('image', { outputs: [media('a.png')] }, 1)]))).rejects.toThrow('customWorkflows.takesNoImages')
-    await customWorkflowCommand({ action: 'assign', feature: 'generate', file: '' })
-    expect(modelsFor('image').map((m) => m.id)).not.toContain('custom:generate')
-    await expect(buildGraph(canvas(node('image', { model: 'custom:generate', prompt: 'x' })))).rejects.toThrow('customWorkflows.gone')
+    const mine = await buildGraph(canvas(node('image', { model: 'custom:generate:mine', prompt: 'a fox' })))
+    expect(mine.graph[2].inputs.text).toBe('a fox')
+    expect(mine.graph[1].inputs.ckpt_name).toBe('x.safetensors')
+    expect((await buildGraph(canvas(node('image', { model: 'custom:generate:other', prompt: 'a fox' })))).graph[1].inputs.ckpt_name).toBe('y.safetensors')
+    await expect(buildGraph(canvas(node('image', { model: 'custom:generate:mine', prompt: 'x' }), [node('image', { outputs: [media('a.png')] }, 1)]))).rejects.toThrow('customWorkflows.takesNoImages')
+    await deleteCustomWorkflow('generate', 'mine.json')
+    expect(modelsFor('image').map((m) => m.id)).not.toContain('custom:generate:mine')
+    expect(modelsFor('image').map((m) => m.id)).toContain('custom:generate:other')
+    await expect(buildGraph(canvas(node('image', { model: 'custom:generate:mine', prompt: 'x' })))).rejects.toThrow('customWorkflows.gone')
+  })
+
+  it('runs an uploaded tool workflow in its tool until another file or the built-in one is picked', async () => {
+    expect(await customGraph('upscale', { image: 'a.png [input]' })).toBeNull()
+    expect(await customWorkflowCommand({ action: 'install', feature: 'upscale', name: 'mine', workflow: UPSCALE() })).toMatchObject({ installed: true, file: 'mine.json', tool: 'upscale' })
+    expect(files['prefs/tool-workflows']).toEqual({ upscale: 'mine.json' })
+    const built = await customGraph('upscale', { image: 'a.png [input]' }, resizeTo(128, 64))
+    expect(built?.result).toBe('3')
+    expect(built?.graph[1].inputs.image).toBe('a.png [input]')
+    expect(built?.graph[3].inputs.images).toEqual(['cw_size', 0])
+    expect(await customWorkflowCommand({ action: 'assign', tool: 'upscale', file: '' })).toEqual({ tool: 'upscale', file: null })
+    expect(await customGraph('upscale', { image: 'a.png [input]' })).toBeNull()
+    await expect(customWorkflowCommand({ action: 'assign', feature: 'upscale', file: 'mine.json' })).rejects.toThrow('tool must be one of')
   })
 
   it('writes mentions as plain numbered references for a custom reference to video workflow', async () => {
@@ -112,25 +125,25 @@ describe('custom workflow assignment', () => {
       6: { class_type: 'SaveVideo', inputs: { video: ['5', 0], filename_prefix: 'x' }, _meta: { title: '@save' } },
     }
     await customWorkflowCommand({ action: 'install', feature: 'refVideo', name: 'mine', workflow: graph })
-    const target = node('video', { model: 'custom:refVideo', prompt: 'put @cat next to @dog' })
+    expect(modelsFor('video').find((m) => m.id === 'custom:refVideo:mine')?.refs).toEqual({ image: 2, video: 0, audio: 0 })
+    const target = node('video', { model: 'custom:refVideo:mine', prompt: 'put @cat next to @dog' })
     target.data.settings = { ...target.data.settings, mode: 'reference' } as typeof target.data.settings
     const built = await buildGraph(canvas(target, [node('image', { name: 'cat', outputs: [media('cat.png')] }, 1), node('image', { name: 'dog', outputs: [media('dog.png')] }, 2)]))
     expect(built.graph[1].inputs.value).toBe('put image 1 next to image 2')
   })
 
-  it('deletes a workflow and unassigns it', async () => {
-    await customWorkflowCommand({ action: 'install', feature: 'generate', name: 'mine', workflow: T2I() })
-    await deleteCustomWorkflow('generate', 'mine.json')
-    expect(files).toEqual({ 'prefs/workflow-config': {} })
-    expect(useWorkflowConfig.getState().config).toEqual({})
-    expect(await listCustomWorkflows('generate')).toEqual([])
+  it('deletes a workflow and unpicks it', async () => {
+    await customWorkflowCommand({ action: 'install', feature: 'upscale', name: 'mine', workflow: UPSCALE() })
+    await deleteCustomWorkflow('upscale', 'mine.json')
+    expect(files).toEqual({ 'prefs/tool-workflows': {} })
+    expect(useWorkflowConfig.getState().tools).toEqual({})
+    expect(useWorkflowConfig.getState().files.upscale).toEqual([])
+    expect(await listCustomWorkflows('upscale')).toEqual([])
   })
 
   it('refuses a file an input cannot go into', async () => {
-    await customWorkflowCommand({ action: 'install', feature: 'generate', name: 'mine', workflow: T2I() })
-    useWorkflowConfig.setState({ config: { edit: 'mine.json' } })
-    files['custom-workflows/edit/mine.json'] = files['custom-workflows/generate/mine.json']
-    await expect(customGraph('edit', { image: 'a.png [input]', prompt: 'x' })).rejects.toThrow('mine.json')
+    files['custom-workflows/edit/mine.json'] = T2I()
+    await expect(customModel('custom:edit:mine', { image: 'a.png [input]', prompt: 'x' })).rejects.toThrow('mine.json')
   })
 })
 

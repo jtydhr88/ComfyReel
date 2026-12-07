@@ -5,47 +5,67 @@ import { readPref, writePref } from '../platform/comfy/userStore'
 import { t } from '../platform/i18n'
 import { asApiWorkflow, asModel, checkWorkflow, CUSTOM_ACTIONS, dropEmptySlots, fillWorkflow, findMarkers, outputOf, parseApiWorkflow, SLOT_MARKERS, specOf, type CustomAction, type CustomValues, type Markers } from './customMarkers'
 import { missingNeeds, needText, type Need } from './customNeeds'
-import { describeRoute, overridable, ROUTES, rulesText, type Own } from './routes'
+import { describeRoute, ROUTES, rulesText, type Own } from './routes'
 import type { Built } from './ops'
 
-const CONFIG = 'workflow-config'
 const TOOLS = 'tool-workflows'
 
 const url = (action: CustomAction, file = '') => `/comfyreel/custom-workflows/${action}${file && `/${encodeURIComponent(file)}`}`
 
-type Config = Partial<Record<CustomAction, string>>
+type Files = Partial<Record<CustomAction, string[]>>
 type Slots = Record<keyof typeof SLOT_MARKERS, number>
 
-/** Feature -> workflow file, tool (route id) -> a workflow of its own from its base feature's files, and how many references the assigned reference-to-video workflow takes. */
-export const useWorkflowConfig = create<{ config: Config; tools: Record<string, string>; open: boolean; refSlots: Slots | null }>(() => ({ config: {}, tools: {}, open: false, refSlots: null }))
+/** The uploaded workflows by feature, the workflow each tool runs (route id -> a file of its feature), and how many references each
+ * reference-to-video workflow takes. */
+export const useWorkflowConfig = create<{ files: Files; tools: Record<string, string>; open: boolean; refSlots: Record<string, Slots> }>(() => ({
+  files: {}, tools: {}, open: false, refSlots: {},
+}))
 
-const baseOf = (tool: string) => ROUTES.find((r) => r.id === tool && overridable(r))?.uses
+const baseOf = (tool: string) => ROUTES.find((r) => r.id === tool)?.uses
+
+/** The tool that is a tool feature's own, e.g. the cutout tool for the cutout feature. */
+const ownTool = (action: CustomAction) => ROUTES.find((r) => r.own && r.uses === action)?.id
+
+const PREFIX = 'custom:'
+
+export const customId = (action: CustomAction, file: string) => `${PREFIX}${action}:${file.replace(/\.json$/, '')}`
+
+/** The feature and file of a custom model id. */
+export function customRef(id: string): { action: CustomAction; file: string } | undefined {
+  const [, action, name] = /^custom:(\w+):(.+)$/.exec(id) ?? []
+  const feature = CUSTOM_ACTIONS.find((a) => a.id === action)?.id
+  return feature && asModel(feature) ? { action: feature, file: `${name}.json` } : undefined
+}
 
 export const listCustomWorkflows = async (action: CustomAction) => (await call<{ files: string[] }>(url(action)))?.files ?? []
 
 export const readCustomWorkflow = (action: CustomAction, file: string) => call<PromptGraph>(url(action, file))
 
 export async function loadWorkflowConfig() {
-  const [config, tools] = await Promise.all([readPref<Config>(CONFIG, {}), readPref<Record<string, string>>(TOOLS, {})])
-  const lists = new Map<CustomAction, Promise<string[]>>()
-  const has = (action: CustomAction, file: string) => {
-    if (!lists.has(action)) lists.set(action, listCustomWorkflows(action))
-    return lists.get(action)!.then((files) => files.includes(file))
-  }
-  const present = await Promise.all(Object.entries(config).map(async ([action, file]) => (await has(action as CustomAction, file)) && [action, file]))
-  const own = await Promise.all(Object.entries(tools).map(async ([tool, file]) => { const base = baseOf(tool); return !!base && (await has(base, file)) && [tool, file] }))
-  useWorkflowConfig.setState({ config: Object.fromEntries(present.filter((e) => !!e)), tools: Object.fromEntries(own.filter((e) => !!e)) })
+  const [tools, rows] = await Promise.all([readPref<Record<string, string>>(TOOLS, {}), Promise.all(CUSTOM_ACTIONS.map(async ({ id }) => [id, await listCustomWorkflows(id)] as const))])
+  const files: Files = Object.fromEntries(rows)
+  const kept = Object.entries(tools).filter(([tool, file]) => { const base = baseOf(tool); return !!base && !!files[base]?.includes(file) })
+  useWorkflowConfig.setState({ files, tools: Object.fromEntries(kept) })
   await loadRefSlots()
 }
 
 async function loadRefSlots() {
-  const file = useWorkflowConfig.getState().config.refVideo
-  const graph = file ? await readCustomWorkflow('refVideo', file).catch(() => null) : null
-  const markers = graph ? findMarkers(graph) : null
-  useWorkflowConfig.setState({ refSlots: markers && { image: SLOT_MARKERS.image.filter((m) => markers[m]).length, video: SLOT_MARKERS.video.filter((m) => markers[m]).length, audio: SLOT_MARKERS.audio.filter((m) => markers[m]).length } })
+  const rows = await Promise.all((useWorkflowConfig.getState().files.refVideo ?? []).map(async (file) => {
+    const graph = await readCustomWorkflow('refVideo', file).catch(() => null)
+    const markers = graph && findMarkers(graph)
+    const count = (kind: keyof Slots) => SLOT_MARKERS[kind].filter((m) => markers![m]).length
+    return markers ? [[file, { image: count('image'), video: count('video'), audio: count('audio') }] as const] : []
+  }))
+  useWorkflowConfig.setState({ refSlots: Object.fromEntries(rows.flat()) })
 }
 
-/** The tools' own workflows that can be read, by tool. */
+async function refreshFiles(action: CustomAction) {
+  const list = await listCustomWorkflows(action)
+  useWorkflowConfig.setState((s) => ({ files: { ...s.files, [action]: list } }))
+  if (action === 'refVideo') await loadRefSlots()
+}
+
+/** The workflows picked for tools that can be read, by tool. */
 export async function ownWorkflows(tools: Record<string, string>): Promise<Record<string, Own>> {
   const rows = await Promise.all(Object.entries(tools).map(async ([tool, file]) => {
     const base = baseOf(tool)
@@ -54,7 +74,7 @@ export async function ownWorkflows(tools: Record<string, string>): Promise<Recor
   return Object.fromEntries(rows)
 }
 
-/** Gives a tool a workflow of its own (a file of its base feature), or with null lets it follow the base feature again. */
+/** Lets a tool run one of its feature's files, or with null its built-in workflow again. */
 export async function setToolWorkflow(tool: string, file: string | null) {
   const next = { ...useWorkflowConfig.getState().tools }
   if (file) next[tool] = file
@@ -63,66 +83,56 @@ export async function setToolWorkflow(tool: string, file: string | null) {
   await writePref(TOOLS, next)
 }
 
-/** The assigned custom workflows that can be read, by feature. */
-export async function assignedGraphs(config: Config): Promise<Partial<Record<CustomAction, PromptGraph>>> {
-  const rows = await Promise.all(Object.entries(config).map(async ([action, file]) => [action, await readCustomWorkflow(action as CustomAction, file).catch(() => null)] as const))
-  return Object.fromEntries(rows.filter(([, graph]) => graph))
-}
-
-export async function setCustomWorkflow(action: CustomAction, file: string | null) {
-  const next = { ...useWorkflowConfig.getState().config }
-  if (file) next[action] = file
-  else delete next[action]
-  useWorkflowConfig.setState({ config: next })
-  await writePref(CONFIG, next)
-  if (action === 'refVideo') await loadRefSlots()
-}
-
+/** Saves an uploaded workflow. A tool feature's own tool runs it from then on; a generation feature lists it as a model. */
 export async function saveCustomWorkflow(action: CustomAction, name: string, graph: PromptGraph): Promise<string> {
   const file = name.replace(/[\\/:*?"<>|]/g, '_').replace(/(\.api)?\.json$/i, '') + '.json'
   await call(url(action, file), send('PUT', graph))
-  if (action === 'refVideo') await loadRefSlots()
+  await refreshFiles(action)
+  const tool = ownTool(action)
+  if (tool) await setToolWorkflow(tool, file)
   return file
 }
 
 export async function deleteCustomWorkflow(action: CustomAction, file: string) {
-  if (useWorkflowConfig.getState().config[action] === file) await setCustomWorkflow(action, null)
   for (const [tool, own] of Object.entries(useWorkflowConfig.getState().tools)) if (own === file && baseOf(tool) === action) await setToolWorkflow(tool, null)
   await call(url(action, file), { method: 'DELETE' })
+  await refreshFiles(action)
 }
 
 export type Adapt = (graph: PromptGraph, markers: Markers, result: string) => void
 
 const MEDIA = ['image', 'image2', 'last', 'mask', 'video', 'audio'] as const
 
-export async function customGraph(action: CustomAction, values: CustomValues, adapt?: Adapt): Promise<Built | null> {
-  const file = useWorkflowConfig.getState().config[action]
-  if (!file) return null
-  const graph = await readCustomWorkflow(action, file)
-  if (!graph) return null
+/** The workflow a tool runs: the file picked for it; the feature's own tool when no tool is named. */
+const pickedFile = (action: CustomAction, tool = ownTool(action)) => (tool && baseOf(tool) === action ? useWorkflowConfig.getState().tools[tool] : undefined)
+
+async function filled(action: CustomAction, file: string | undefined, values: CustomValues, adapt?: Adapt): Promise<Built | null> {
+  const graph = file ? await readCustomWorkflow(action, file) : null
+  if (!file || !graph) return null
   const { markers, errors } = checkWorkflow(graph, action)
   if (errors.length) throw new Error(`${file}: ${errors.join(' ')}`)
   const { required, optional, slots } = specOf(action)
-  const filled = !slots && markers.image2 && !values.image2 ? { ...values, image2: values.image } : values
+  const full = !slots && markers.image2 && !values.image2 ? { ...values, image2: values.image } : values
   for (const marker of [...MEDIA, ...(slots ? Object.values(SLOT_MARKERS).flat() : [])]) {
     if (values[marker] && !markers[marker]) throw new Error(t('customWorkflows.unusedInput', file, `@${marker}`))
-    if (!slots && markers[marker] && !filled[marker] && [...required, ...optional].includes(marker)) throw new Error(t('customWorkflows.needsInput', file, `@${marker}`))
+    if (!slots && markers[marker] && !full[marker] && [...required, ...optional].includes(marker)) throw new Error(t('customWorkflows.needsInput', file, `@${marker}`))
   }
   if (values.lyrics && !markers.lyrics) throw new Error(t('customWorkflows.unusedLyrics', file))
-  fillWorkflow(graph, markers, filled)
+  fillWorkflow(graph, markers, full)
   if (slots) dropEmptySlots(graph, markers, values)
   const result = outputOf(graph, markers)!
   adapt?.(graph, markers, result)
   return { graph, result }
 }
 
+/** The workflow picked for a tool feature's own tool, filled; null while the tool runs its built-in one. */
+export const customGraph = (action: CustomAction, values: CustomValues, adapt?: Adapt) => filled(action, pickedFile(action), values, adapt)
+
 export interface Resolved { graph: PromptGraph; markers: Markers; result: string; file: string }
 
-/** The user's workflow for a feature (or the tool's own one), filled, when one is assigned and it has everything the caller needs;
- * null means use the built-in one. */
+/** The workflow picked for a tool, filled, when it has everything the caller needs; null means use the built-in one. */
 export async function resolveCustom(action: CustomAction, values: CustomValues, needs: Need[] = [], tool?: string): Promise<Resolved | null> {
-  const { config, tools } = useWorkflowConfig.getState()
-  const file = (tool && baseOf(tool) === action && tools[tool]) || config[action]
+  const file = pickedFile(action, tool)
   const graph = file ? await readCustomWorkflow(action, file) : null
   if (!file || !graph) return null
   const { markers, errors } = checkWorkflow(graph, action)
@@ -139,9 +149,11 @@ export async function resolveCustom(action: CustomAction, values: CustomValues, 
   return { graph, markers, result: outputOf(graph, markers)!, file }
 }
 
-export async function customModel(action: CustomAction, values: CustomValues, adapt?: Adapt): Promise<Built> {
-  const built = await customGraph(action, values, adapt)
-  if (!built) throw new Error(t('customWorkflows.gone', t(`customWorkflows.action.${action}`)))
+/** The workflow behind a custom model id, filled. */
+export async function customModel(id: string, values: CustomValues, adapt?: Adapt): Promise<Built> {
+  const ref = customRef(id)!
+  const built = await filled(ref.action, ref.file, values, adapt)
+  if (!built) throw new Error(t('customWorkflows.gone', t(`customWorkflows.action.${ref.action}`)))
   return built
 }
 
@@ -168,10 +180,6 @@ export function resizeVideoTo(width: number, height: number): Adapt {
 
 type Args = Record<string, unknown>
 
-const usage = (feature: CustomAction) => (asModel(feature)
-  ? { model: `custom:${feature}`, note: `shown as the extra model custom:${feature} next to the built-in ones; set a node's model to it (update_node) to use it` }
-  : { note: 'used in place of the built-in workflow of this tool' })
-
 function featureOf(args: Args): CustomAction {
   const feature = CUSTOM_ACTIONS.find((a) => a.id === args.feature)?.id
   if (!feature) throw new Error(`feature must be one of ${CUSTOM_ACTIONS.map((a) => a.id).join(', ')}`)
@@ -186,22 +194,23 @@ async function workflowOf(feature: CustomAction, args: Args): Promise<PromptGrap
 }
 
 export async function customWorkflowCommand(args: Args): Promise<object> {
-  const config = () => useWorkflowConfig.getState().config
   if (args.action === 'rules') return { rules: rulesText() }
   if (args.action === 'list') {
-    const graphs = await assignedGraphs(config())
-    const own = await ownWorkflows(useWorkflowConfig.getState().tools)
+    const { tools } = useWorkflowConfig.getState()
+    const own = await ownWorkflows(tools)
     return {
-      tools: ROUTES.map((r) => describeRoute(r, config(), graphs, own[r.id])).map(({ id, name, workflow, notes }) => ({ id, tool: name, workflow, ...(notes.length ? { notes } : {}) })),
-      features: await Promise.all(CUSTOM_ACTIONS.map(async ({ id, required, optional }) => ({
-        id,
-        use: asModel(id) ? 'model' : 'replaces',
-        required: required.map((m) => `@${m}`),
-        optional: optional.map((m) => `@${m}`),
-        assigned: config()[id] ?? null,
-        model: asModel(id) && config()[id] ? `custom:${id}` : null,
-        files: await listCustomWorkflows(id),
-      }))),
+      tools: ROUTES.map((r) => describeRoute(r, own[r.id])).map(({ id, name, workflow, notes }) => ({ id, tool: name, workflow, ...(notes.length ? { notes } : {}) })),
+      features: await Promise.all(CUSTOM_ACTIONS.map(async ({ id, required, optional }) => {
+        const files = await listCustomWorkflows(id)
+        return {
+          id,
+          use: asModel(id) ? 'model' : 'tool',
+          required: required.map((m) => `@${m}`),
+          optional: optional.map((m) => `@${m}`),
+          files,
+          ...(asModel(id) ? { models: files.map((f) => customId(id, f)) } : {}),
+        }
+      })),
     }
   }
   if (args.action === 'check') {
@@ -216,31 +225,23 @@ export async function customWorkflowCommand(args: Args): Promise<object> {
     const { errors, warnings } = checkWorkflow(graph, feature)
     if (errors.length) return { installed: false, errors, warnings }
     const file = await saveCustomWorkflow(feature, args.name, graph)
-    await setCustomWorkflow(feature, file)
-    return { installed: true, file, assigned: feature, ...usage(feature), warnings }
+    const use = asModel(feature)
+      ? { model: customId(feature, file), note: 'listed as an extra model next to the built-in ones; set a node\'s model to it (update_node) to use it' }
+      : { tool: ownTool(feature), note: 'that tool runs it in place of its built-in workflow' }
+    return { installed: true, file, ...use, warnings }
   }
-  if (args.action === 'assign' && typeof args.tool === 'string') {
-    const base = baseOf(args.tool)
-    if (!base) throw new Error(`tool must be one of ${ROUTES.filter(overridable).map((r) => r.id).join(', ')}`)
+  if (args.action === 'assign') {
+    const tool = typeof args.tool === 'string' ? args.tool : ''
+    const base = baseOf(tool)
+    if (!base) throw new Error(`tool must be one of ${ROUTES.filter((r) => r.uses).map((r) => r.id).join(', ')}`)
     if (typeof args.file !== 'string' || !args.file) {
-      await setToolWorkflow(args.tool, null)
-      return { tool: args.tool, file: null, follows: base }
+      await setToolWorkflow(tool, null)
+      return { tool, file: null }
     }
     const { errors } = checkWorkflow(await workflowOf(base, { file: args.file }), base)
     if (errors.length) return { assigned: false, errors }
-    await setToolWorkflow(args.tool, args.file)
-    return { tool: args.tool, file: args.file }
-  }
-  if (args.action === 'assign') {
-    const feature = featureOf(args)
-    if (typeof args.file !== 'string' || !args.file) {
-      await setCustomWorkflow(feature, null)
-      return { feature, file: null }
-    }
-    const { errors } = checkWorkflow(await workflowOf(feature, { file: args.file }), feature)
-    if (errors.length) return { assigned: false, errors }
-    await setCustomWorkflow(feature, args.file)
-    return { feature, file: args.file, ...usage(feature) }
+    await setToolWorkflow(tool, args.file)
+    return { tool, file: args.file }
   }
   throw new Error('action must be rules, list, check, install or assign')
 }

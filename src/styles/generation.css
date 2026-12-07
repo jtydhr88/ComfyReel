@@ -168,11 +168,14 @@
 .cr-workflows-agent small { flex: 1; }
 .cr-workflows-agent button { height: 30px; padding: 0 12px; border-radius: var(--radius-md); background: var(--chip); color: var(--fg-2); white-space: nowrap; }
 .cr-workflows-group { display: flex; flex-direction: column; gap: var(--space-sm); }
-.cr-workflows-row { display: grid; grid-template-columns: 1fr 220px 30px; align-items: center; gap: var(--space-sm); font-size: 13px; }
-.cr-workflows-row select { height: 30px; padding: 0 8px; border-radius: var(--radius-md); background: var(--chip); color: var(--fg); border: 1px solid var(--border); }
+.cr-workflows-row { display: grid; grid-template-columns: 1fr 220px 30px; align-items: start; gap: var(--space-sm); font-size: 13px; }
+.cr-workflows-files { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cr-workflows-files > em { line-height: 30px; color: var(--muted); font-style: normal; }
+.cr-workflows-file { display: grid; grid-template-columns: 1fr 30px; align-items: center; min-height: 30px; padding-left: 8px; border-radius: var(--radius-md); background: var(--chip); }
+.cr-workflows-file > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-workflows-file .cr-notice { grid-column: 1 / -1; padding: 0 8px 4px 0; }
 .cr-workflows-row button { width: 30px; height: 30px; border-radius: var(--radius-md); color: var(--muted); display: flex; align-items: center; justify-content: center; }
 .cr-workflows-row button:hover { background: var(--chip-hover); color: var(--white); }
-.cr-workflows-row .cr-notice { grid-column: 1 / -1; }
 .cr-workflows-row > span small { display: block; color: var(--muted); font-size: 11px; }
 .cr-workflows-routes { display: flex; flex-direction: column; gap: var(--space-xs); }
 .cr-workflows-routes h5 { margin: var(--space-xs) 0 0; font-size: 12px; font-weight: 500; color: var(--muted); }

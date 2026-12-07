@@ -417,19 +417,20 @@ SPECS: dict[str, dict] = {
     "custom_workflow": _tool(
         "Connect the user's own ComfyUI workflow to a ComfyReel feature (text to image, image edit, cutout, upscale, "
         "erase, angles, outpaint, layers, vectorize, video, removeObject, removeSubtitles, music, speech, sfx...). action rules: "
-        "how to mark the nodes, read it first. list: each feature's markers, its uploaded files, the one in use and "
-        "how it is used, plus tools: the workflow every tool runs now and the cases that fall back to the built-in "
-        "one. check: validate workflow "
+        "how to mark the nodes, read it first. list: each feature's markers, its uploaded files and, for generation "
+        "features, their model ids, plus tools: the workflow every tool runs now and the cases that fall back to the "
+        "built-in one. check: validate workflow "
         "(API-format JSON object) or file for a feature and report what to fix. install: save workflow as name for "
-        "feature and assign it (refused while check has errors). assign: give feature one of its files, or file \"\" "
-        "to remove it. Generation features (image, video, audio) show the assigned workflow as an extra model "
-        "custom:<feature> in list_models; set a node's model to it with update_node. Tool features (cutout, upscale, "
-        "erase, angles, outpaint, layers, vectorize, videoUpscale, removeObject, removeSubtitles) replace the built-in "
-        "workflow. Tools built on generate, edit or animate (inpaint, relight, panorama, scene, character studio, "
-        "subject views, title cards, extend, reshoot...) follow that feature's workflow and fall back to the "
-        "built-in one when it lacks a marker they need. There is no delete; the user deletes workflows in the Custom workflows dialog.",
+        "feature (refused while check has errors). Generation features (image, video, audio) list every uploaded "
+        "workflow as an extra model custom:<feature>:<name> in list_models; set a node's model to it with update_node. "
+        "Installing a tool feature (cutout, upscale, erase, angles, outpaint, layers, vectorize, videoUpscale, "
+        "removeObject, removeSubtitles, applyEdit) makes its tool run it in place of the built-in workflow. assign: give "
+        "tool (an id from list tools) one of its feature's files, or file \"\" for the built-in one; tools built on "
+        "generate, edit or animate (inpaint, relight, panorama, scene, character studio, subject views, title cards...) "
+        "run their built-in workflow until assigned one, and fall back to it when the file lacks a marker they need. "
+        "There is no delete; the user deletes workflows in the Custom workflows dialog.",
         {"action": {"type": "string", "enum": ["rules", "list", "check", "install", "assign"]},
-         "feature": _STR, "workflow": {"type": "object"}, "file": _STR, "name": _STR},
+         "feature": _STR, "tool": _STR, "workflow": {"type": "object"}, "file": _STR, "name": _STR},
         ["action"]),
 }
 

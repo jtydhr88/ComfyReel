@@ -118,7 +118,7 @@ describe('clip edit graphs', () => {
     const fetched = globalThis.fetch
     globalThis.fetch = (async (input: string | URL, init?: RequestInit) => (String(input).includes('/custom-workflows/applyEdit/')
       ? Response.json(workflow) : fetched(input, init))) as typeof fetch
-    useWorkflowConfig.setState({ config: { applyEdit: 'mine.json' } })
+    useWorkflowConfig.setState({ tools: { subjectModify: 'mine.json' } })
     try {
       const { built, target, data } = await plan({ mode: 'part', parts: [{ points: [[0.5, 0.5]], text: 'x' }] })
       expect(data).toMatchObject({ engine: 'custom', custom: 'mine.json' })
@@ -130,7 +130,7 @@ describe('clip edit graphs', () => {
       expect(g.s2.class_type).toBe('SaveVideo')
     } finally {
       globalThis.fetch = fetched
-      useWorkflowConfig.setState({ config: {} })
+      useWorkflowConfig.setState({ tools: {} })
     }
   })
 

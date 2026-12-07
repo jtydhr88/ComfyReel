@@ -15,7 +15,7 @@ const FEATHER = 9
  * whole-clip edit with no changed area found runs the built-in route instead.
  */
 export async function usableCustom(masked: boolean): Promise<string | null> {
-  const file = useWorkflowConfig.getState().config[ACTION]
+  const file = useWorkflowConfig.getState().tools.subjectModify
   const graph = file ? await readCustomWorkflow(ACTION, file) : null
   if (!file || !graph) return null
   const { markers, errors } = checkWorkflow(graph, ACTION)

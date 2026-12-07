@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { t } from '../../platform/i18n'
 import { toast } from '../../ui/Toast'
 import { setToolWorkflow } from '../customWorkflows'
-import { overridable, type Route, type RouteRow } from '../routes'
+import type { Route, RouteRow } from '../routes'
 import { setToolPrompt, useToolPrompts } from '../toolPrompts'
 import type { PromptEntry } from '../toolPromptList'
 import '../../styles/gen-settings.css'
@@ -26,23 +26,24 @@ function PromptField({ entry }: { entry: PromptEntry }) {
   )
 }
 
-interface Props { route: Route; row: RouteRow; own: string | undefined; files: string[]; prompts: PromptEntry[]; onChange: () => void }
+interface Props { route: Route; row: RouteRow; picked: string | undefined; files: string[]; prompts: PromptEntry[] }
 
-/** One tool in the Custom workflows dialog: the workflow it runs, the choice of a workflow of its own, and its fixed prompts. */
-export function ToolRow({ route, row, own, files, prompts, onChange }: Props) {
+/** One tool in the Custom workflows dialog: the workflow it runs, the choice among its feature's uploaded files, and its fixed prompts. */
+export function ToolRow({ route, row, picked, files, prompts }: Props) {
   const [open, setOpen] = useState(false)
-  const pick = (file: string) => void setToolWorkflow(route.id, file || null).then(onChange, (e) => toast(e instanceof Error ? e.message : String(e), true))
+  const choose = !!route.uses && files.length > 0
+  const pick = (file: string) => void setToolWorkflow(route.id, file || null).catch((e) => toast(e instanceof Error ? e.message : String(e), true))
   return (
     <div className="cr-workflows-route">
       <span>{row.name}</span>
       <span className={row.custom ? 'is-custom' : ''}>{row.workflow}</span>
       {row.notes.map((note) => <small key={note}>{note}</small>)}
-      {(overridable(route) || prompts.length > 0) && (
+      {(choose || prompts.length > 0) && (
         <div className="cr-tool-controls">
-          {overridable(route) && (
-            <select value={own && files.includes(own) ? own : ''} aria-label={t('toolPrompt.workflow', row.name)} onChange={(e) => pick(e.target.value)}>
-              <option value="">{t('toolPrompt.followBase', t(`customWorkflows.action.${route.uses}`))}</option>
-              {files.map((f) => <option key={f} value={f}>{t('toolPrompt.ownWorkflow', f.replace(/\.json$/, ''))}</option>)}
+          {choose && (
+            <select value={picked && files.includes(picked) ? picked : ''} aria-label={t('toolPrompt.workflow', row.name)} onChange={(e) => pick(e.target.value)}>
+              <option value="">{t('customWorkflows.builtIn')}</option>
+              {files.map((f) => <option key={f} value={f}>{f.replace(/\.json$/, '')}</option>)}
             </select>
           )}
           {prompts.length > 0 && <button className={open ? 'is-on' : ''} onClick={() => setOpen(!open)}>{t('toolPrompt.prompts', prompts.length)}</button>}

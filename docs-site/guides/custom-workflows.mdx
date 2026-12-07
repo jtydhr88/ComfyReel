@@ -3,7 +3,7 @@ title: "Custom workflows"
 description: "Run your own ComfyUI workflow behind a ComfyReel feature by titling its nodes."
 ---
 
-Each ComfyReel feature runs a built-in workflow. You can add your own ComfyUI workflow to a feature: ComfyReel fills in the prompt, the images and the size, and takes the result from the output node. A workflow for a generation feature (image, video, audio) appears as an extra model in the model list of that node, next to the built-in models; a workflow for a tool (remove background, upscale, erase, multiple angles, expand, split into layers, vectorize, video upscale, remove object, remove subtitles) runs in place of the tool's built-in one. The tools built on text to image, image edit and image to video (inpaint, relight, panorama, scene presets, character studio, title cards and more) follow your workflow for that feature too.
+Each ComfyReel feature runs a built-in workflow. You can add your own ComfyUI workflow to a feature: ComfyReel fills in the prompt, the images and the size, and takes the result from the output node. Every workflow you upload for a generation feature (image, video, audio) appears as a model of its own in the model list of that node, next to the built-in models, so you pick it right on the node; a workflow for a tool (remove background, upscale, erase, multiple angles, expand, split into layers, vectorize, video upscale, remove object, remove subtitles) runs in place of the tool's built-in one. The tools built on text to image, image edit and image to video (inpaint, relight, panorama, scene presets, character studio, title cards and more) can run your workflows for that feature too: pick one per tool in the dialog.
 
 ## Mark the workflow
 
@@ -60,11 +60,11 @@ Titles are case-insensitive, other words are ignored ("Positive @prompt" works),
 
 A video node running a custom workflow sets its length from 1 to 30 seconds; `@seconds` gets the value as set.
 
-## Tools that follow a feature
+## Tools built on a feature
 
-Many tools are built on the image edit, text to image or image to video workflow. When you set a workflow for that feature, they run it too: each tool puts its own instruction text into `@prompt`, its input image into `@image`, a reference into `@image2` and its output size into `@size`, then adds its own steps after `@save`.
+Many tools are built on the image edit, text to image or image to video workflow. They run the built-in one until you pick one of your workflows for that feature in the tool's row (see [A workflow and prompt per tool](#a-workflow-and-prompt-per-tool)). On yours, each tool puts its own instruction text into `@prompt`, its input image into `@image`, a reference into `@image2` and its output size into `@size`, then adds its own steps after `@save`.
 
-| Feature | Tools that follow it |
+| Feature | Tools built on it |
 |---|---|
 | Image to image / edit | inpaint, element edit, erase with Qwen or several results, relight, expression grid, product mockup, text edit, panorama from an image, scene presets on an image, the reference frame of a video edit, subject "complete other views", character studio (create from a photo, edit, sheets), opening title card |
 | Text to image | panorama from text, scene presets from text, character studio (create from text) |
@@ -80,12 +80,12 @@ Several results come from `@count`, the `batch_size` of `@size`, or a copy of th
 The bottom of the **Custom workflows** dialog lists every tool with the workflow it uses now and the cases that run built in. Extend, reshoot, long video takes, removing a marked subject, subject replace, character switch, video matting, motion capture, audio separation and the 3D Director's render to picture always run their built-in graphs. **Final** runs on the model of the draft's video node, so a draft made with your video workflow is finished with it too.
 
 <Frame>
-  <img src="/images/custom-workflows.webp" alt="The Custom workflows dialog: one row per feature with Built in or an uploaded workflow" style={{ maxWidth: '570px' }} />
+  <img src="/images/custom-workflows.webp" alt="The Custom workflows dialog: one row per feature with its uploaded workflows" style={{ maxWidth: '570px' }} />
 </Frame>
 
 ### Video edit: your model for applying the edit
 
-The [video edit](/guides/video-tools#video-edit) (**Modify subject**, or **Edit video** in the video mode menu) works in two steps: ComfyReel edits the reference frame with the image editor (Image to image / edit, so your edit workflow runs there too), then carries that frame through the clip. Your **Apply an edited frame to the clip** workflow (action `applyEdit`) replaces the model of the second step, in place of the **Fast** and **High quality** engines:
+The [video edit](/guides/video-tools#video-edit) (**Modify subject**, or **Edit video** in the video mode menu) works in two steps: ComfyReel edits the reference frame with the image editor (Image to image / edit, so an edit workflow picked for the video edit's reference frame runs there), then carries that frame through the clip. Your **Apply an edited frame to the clip** workflow (action `applyEdit`, the one picked for **Modify subject**) replaces the model of the second step, in place of the **Fast** and **High quality** engines:
 
 - `@video` gets the source clip and `@image` the edited reference frame (the first frame unless the user picked another);
 - `@mask` gets a mask video of the area to change in every frame, white = change, on a Load Video node. A clicked part is tracked; a boxed or brushed area (still camera only) is the area the frame edit changed, with the people in front of it cut out. A whole-clip edit has no area, so a workflow with `@mask` leaves it to the built-in MiniMax H3 route;
@@ -95,7 +95,7 @@ Everything around it stays ComfyReel's: the frame edit and its preview, the mask
 
 ### A workflow and prompt per tool
 
-Each tool row in **Tools and features** has its own workflow choice. **Follow** keeps the tool on the workflow of its base feature; picking one of your workflows for that feature gives the tool a workflow of its own, which it runs whatever the base feature uses. A tool with its own workflow is checked only against what that tool needs.
+Each tool row in **Tools and features** has its own workflow choice once you have uploaded a workflow for its feature: pick any of them, or **Built in**. Every tool keeps its own choice and is checked only against what that tool needs. Uploading a workflow for a tool feature picks it for that tool.
 
 **Prompts** opens the instruction texts a tool sends to the model: the scene presets, relight, expressions, product mockup, text edit, panorama, subject views, inpaint and erase. Edit a text and click outside the box to save it; **Reset to built-in** brings back the original. Words in braces, such as `{0}` or `{p}`, are filled in by the tool, so keep them in your version.
 
@@ -103,9 +103,9 @@ Each tool row in **Tools and features** has its own workflow choice. **Follow** 
 
 1. On a canvas, open the logo menu and click **Custom workflows…**.
 2. Click the upload button of the feature and pick the exported file. ComfyReel checks the marks and tells you what is missing.
-3. For a generation feature, the workflow now shows in the node's model list under its file name ("Your custom workflow"); pick it there like any other model. For a tool, the tool now runs your workflow. Choose **Built in** in the same list to take it out again.
+3. For a generation feature, the workflow now shows in the node's model list under its file name ("Your custom workflow"); pick it there like any other model. Upload several and each one gets its own entry. For a tool, the tool now runs the workflow you just uploaded; its row in **Tools and features** switches it to another upload or back to **Built in**.
 
-Uploaded workflows are saved with your ComfyReel data. To remove one, pick it and click the bin next to it.
+Uploaded workflows are saved with your ComfyReel data. Click the bin next to one to delete it.
 
 ## Let the Agent do it
 
