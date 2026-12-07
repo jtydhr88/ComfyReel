@@ -183,6 +183,7 @@
   "sp.durationHint": "{0}–{1} seconds; saved when you click away",
   "sp.anchorTitle": "Reference images:",
   "sp.anchorLine": "The reference image for {0} {1} is {2}",
+  "sp.anchorSheets": "These reference images are design sheets with several views: take only the look from them. The shot is one single full frame, not split into a grid or panels.",
   "sp.role.character": "character",
   "sp.role.scene": "scene",
   "sp.role.prop": "prop",

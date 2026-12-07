@@ -34,6 +34,7 @@ describe('shot prompts', () => {
     const { host, shot } = setup(false)
     const prompt = shotPrompt(host, shot)
     expect(prompt.match(/sp\.anchorLine/g)).toHaveLength(3)
+    expect(prompt).toContain('sp.anchorSheets')
     expect(prompt.endsWith('A boy looks out of the window')).toBe(true)
   })
 })

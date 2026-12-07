@@ -183,6 +183,7 @@
   "sp.durationHint": "范围 {0}–{1} 秒；失焦自动保存",
   "sp.anchorTitle": "资产图锚定：",
   "sp.anchorLine": "{0} {1} 的参考图是 {2}",
+  "sp.anchorSheets": "这些参考图是带多个视角的设定图，只参考里面的样子；这个镜头是一整幅画面，不要拼成多格。",
   "sp.role.character": "角色",
   "sp.role.scene": "场景",
   "sp.role.prop": "道具",

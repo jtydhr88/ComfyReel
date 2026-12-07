@@ -28,7 +28,7 @@ function anchored(script: Script, shot: Shot, field: Field, refs: Asset[]): stri
   const named = refs.filter((a) => a.name.trim())
   if (!named.length) return text
   const lines = named.map((a) => t('sp.anchorLine', t(`sp.role.${roleOf(script, a)}`), a.name.trim(), `@${a.name.trim()}`))
-  return `${t('sp.anchorTitle')}\n${lines.join('\n')}\n\n${text}`
+  return `${t('sp.anchorTitle')}\n${lines.join('\n')}\n${t('sp.anchorSheets')}\n\n${text}`
 }
 
 function shotRefs(node: NodeOf<'script'>, shot: Shot, field: Field = 'imagePrompt'): { asset: Asset; node: ReelNode }[] {
