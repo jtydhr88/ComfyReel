@@ -159,7 +159,7 @@
   "subj.imageHint": "2-4 images; the first must be a clear, front-facing portrait",
   "subj.mainRef": "Main reference",
   "subj.upload": "Local upload",
-  "subj.history": "History gallery",
+  "subj.history": "History",
   "subj.noHistory": "No generations yet",
   "subj.maxImages": "You can add up to {0} images",
   "subj.removeImage": "Delete this reference image?",
