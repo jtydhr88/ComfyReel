@@ -77,7 +77,7 @@
   "toolbar.versions": "Version history",
   "side.library": "Subject library",
   "side.versions": "Version history",
-  "versions.label": "Version note (optional)",
+  "versions.label": "Note (optional)",
   "versions.save": "Save version",
   "versions.empty": "No versions saved yet",
   "versions.restore": "Restore",
