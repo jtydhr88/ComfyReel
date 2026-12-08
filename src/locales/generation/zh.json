@@ -411,6 +411,7 @@
   "job.cancelVideo": "视频仍在生成中",
   "job.cancelMessage": "现在停止，本次生成的结果将被丢弃。",
   "job.cancelStop": "停止生成",
+  "job.keepGenerating": "继续生成",
   "fail.missingNode": "「{0}」上没有节点 {1}：请安装节点包 {2}",
   "fail.missingNodeAny": "「{0}」上没有节点 {1}：请安装提供它的节点包",
   "fail.missingModel": "「{0}」上缺少模型文件 {1}：请放到 models/{2} 文件夹",

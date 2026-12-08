@@ -411,6 +411,7 @@
   "job.cancelVideo": "The video is still generating",
   "job.cancelMessage": "Stopping now throws away this run.",
   "job.cancelStop": "Stop generating",
+  "job.keepGenerating": "Keep generating",
   "fail.missingNode": "{0} does not have the node {1}: install the {2} node pack",
   "fail.missingNodeAny": "{0} does not have the node {1}: install the node pack that provides it",
   "fail.missingModel": "{0} is missing the model file {1}: put it in models/{2}",
