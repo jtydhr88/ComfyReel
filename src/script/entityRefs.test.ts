@@ -79,7 +79,11 @@ describe('spokenText', () => {
 
 describe('dialogueOf', () => {
   it('splits speech and voice-over', () => {
-    expect(dialogueOf(script(), [{ text: '你好', speaker: 'c1', kind: 'speech' }, { text: '旁白', kind: 'voiceover' }, { text: '嗯', kind: 'speech' }])).toEqual({ dialogue: '林小雨：你好\n嗯', voiceover: '旁白' })
+    expect(dialogueOf(script(), [{ text: '你好', speaker: 'c1', kind: 'speech' }, { text: '旁白', kind: 'voiceover' }, { text: '嗯', kind: 'speech' }], true)).toEqual({ dialogue: '林小雨：你好\n嗯', voiceover: '旁白' })
+  })
+
+  it('puts an English colon and a space after the speaker in English', () => {
+    expect(dialogueOf(script(), [{ text: 'Go on… fly!', speaker: 'c2', kind: 'speech' }], false).dialogue).toBe('Tom: Go on… fly!')
   })
 })
 

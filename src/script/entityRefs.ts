@@ -113,9 +113,9 @@ export function spokenText(script: Script, lines: DialogueLine[], zh: boolean): 
   })
 }
 
-export function dialogueOf(script: Script, lines: DialogueLine[]): Pick<Shot, 'dialogue' | 'voiceover'> {
+export function dialogueOf(script: Script, lines: DialogueLine[], zh: boolean): Pick<Shot, 'dialogue' | 'voiceover'> {
   const name = (id?: string) => (id ? findAsset(script, id)?.name : undefined)
-  const speech = lines.filter((l) => l.kind === 'speech' && l.text.trim()).map((l) => (name(l.speaker) ? `${name(l.speaker)}：${l.text.trim()}` : l.text.trim()))
+  const speech = lines.filter((l) => l.kind === 'speech' && l.text.trim()).map((l) => (name(l.speaker) ? `${name(l.speaker)}${zh ? '：' : ': '}${l.text.trim()}` : l.text.trim()))
   return { dialogue: speech.join('\n'), voiceover: lines.filter((l) => l.kind === 'voiceover' && l.text.trim()).map((l) => l.text.trim()).join('\n') }
 }
 

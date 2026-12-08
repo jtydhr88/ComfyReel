@@ -187,7 +187,7 @@ export function scriptFrom(raw: any): Script {
   }
   const zh = isChinese(script)
   script.shots = shots.map((s) => {
-    const shot = { ...s, shotSize: sizeLabel(s.shotSize, zh), ...(s.lines && !s.dialogue ? { dialogue: dialogueOf(script, s.lines).dialogue } : {}) }
+    const shot = { ...s, shotSize: sizeLabel(s.shotSize, zh), ...(s.lines && !s.dialogue ? { dialogue: dialogueOf(script, s.lines, zh).dialogue } : {}) }
     return shot.imagePrompt ? { ...shot, composed: signature(shot) } : shot
   })
   return script

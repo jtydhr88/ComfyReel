@@ -3,7 +3,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Cell, useFlush } from './cell'
 import { assetGroups, dialogueOf, findAsset, reconcile, type DialogueLine, type EntityRef } from '../entityRefs'
 import { t } from '../../platform/i18n'
-import type { Script, Shot } from '../script'
+import { isChinese, type Script, type Shot } from '../script'
 import { useReel } from '../../canvas/store'
 import { IconClose, IconPlus } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
@@ -149,7 +149,7 @@ function LinesForm({ script, shot, onSave, close }: { script: Script; shot: Shot
   const [lines, setLines] = useState(() => linesOf(shot))
   const flush = useFlush(() => {
     const kept = lines.filter((l) => l.text.trim()).map((l) => ({ ...l, refs: reconcile(script, l.refs, l.text) }))
-    if (JSON.stringify(kept) !== JSON.stringify(shot.lines ?? linesOf(shot))) onSave({ lines: kept, ...dialogueOf(script, kept) })
+    if (JSON.stringify(kept) !== JSON.stringify(shot.lines ?? linesOf(shot))) onSave({ lines: kept, ...dialogueOf(script, kept, isChinese(script)) })
   })
   const edit = (i: number, part: Partial<DialogueLine>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...part } : l)))
   const characters = script.characters.filter((c) => c.name.trim())
@@ -188,13 +188,14 @@ function LinesForm({ script, shot, onSave, close }: { script: Script; shot: Shot
 
 export function DialogueCell({ script, scriptId, shot, onSave }: { script: Script; scriptId: string; shot: Shot; onSave: (part: Partial<Shot>) => void }) {
   const lines = linesOf(shot)
+  const colon = isChinese(script) ? '：' : ': '
   const content = lines.length ? (
     <span className="cr-sc-text cr-p2-said">
       {lines.map((l, i) => {
         const who = speakerName(script, l.speaker)
         return (
           <span key={i}>
-            {l.kind === 'voiceover' ? `${t('p2.voiceoverTag')} ` : who ? <Chip scriptId={scriptId} asset={l.speaker!}>{who}：</Chip> : null}
+            {l.kind === 'voiceover' ? `${t('p2.voiceoverTag')} ` : who ? <Chip scriptId={scriptId} asset={l.speaker!}>{who}{colon}</Chip> : null}
             {l.text}
           </span>
         )

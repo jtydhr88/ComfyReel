@@ -53,7 +53,7 @@ describe('scriptFrom', () => {
 
   it('builds dialogue from dialogue lines when missing', () => {
     const s = scriptFrom(raw({ plot: 'a', dialogue_lines: [{ text: 'Hi', character_ref: 'c1' }] }, { characters: [{ id: 'c1', name: 'Ann' }] }))
-    expect(s.shots[0].dialogue).toBe('Ann：Hi')
+    expect(s.shots[0].dialogue).toBe('Ann: Hi')
   })
 
   it('marks shots with an image prompt as composed', () => {
