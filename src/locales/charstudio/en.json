@@ -601,7 +601,7 @@
   "cs.v.emo.Neutral": "Calm",
   "cs.v.emotionNeedsClone": "Emotion control needs a cloned voice",
   "cs.v.preview": "Preview",
-  "cs.v.generating": "Generating Voice…",
+  "cs.v.generating": "Generating voice…",
   "cs.v.previewFailed": "Voice preview failed:",
   "cs.v.previewLine": "Hello, I am your character. It is nice to meet you."
 }
