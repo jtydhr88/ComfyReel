@@ -226,7 +226,7 @@ input, textarea { font: inherit; color: inherit; }
 .cr-empty-hint { display: flex; align-items: center; gap: var(--space-md); color: var(--white-60); font-size: 14px; line-height: 22px; }
 .cr-quick { display: flex; gap: var(--space-md); pointer-events: auto; }
 .cr-quick button {
-  width: 200px; height: 56px; display: flex; align-items: center; gap: var(--space-2xl); padding: 7px 17px 7px 7px; opacity: 0.9;
+  width: 200px; height: 56px; display: flex; align-items: center; gap: var(--space-2xl); padding: 7px 17px 7px 7px; opacity: 0.9; white-space: nowrap;
   background: var(--gray-24); border: 0.5px solid var(--white-08); border-radius: var(--radius-2xl); font-size: 14px; font-weight: 500;
 }
 .cr-quick button:hover { opacity: 1; background: var(--surface); }
