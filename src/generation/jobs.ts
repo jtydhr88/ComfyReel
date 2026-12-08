@@ -19,6 +19,7 @@ import { failure } from './failure'
 import { askAgain } from '../platform/llm'
 import { t } from '../platform/i18n'
 import { rememberUse } from './lastUsed'
+import { pendingAsset, rerunAsset } from '../charstudio/assets'
 
 const AGENT_JOB = 'agent-'
 
@@ -357,7 +358,10 @@ export async function runOn(nodeId: string, on?: string) {
 
 async function start(nodeId: string, on?: string) {
   const node = nodeById(nodeId)
-  if (!node || node.data.job || !canGenerate(node)) return
+  if (!node || node.data.job) return
+  const asset = pendingAsset(node)
+  if (asset) return void rerunAsset(asset)
+  if (!canGenerate(node)) return
   const kind = kinds.find((k) => k.owns(node))
   if (kind) return void kind.run(nodeId)
   if (!node.data.op) rememberUse(node.type, { model: node.data.model, ratio: (node.data.settings as { ratio?: string }).ratio })
