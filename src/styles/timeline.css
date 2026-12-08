@@ -144,8 +144,8 @@
 .cr-tl-tr-swatch.is-fadeblack { background: linear-gradient(90deg, #4f7cac, var(--black) 50%, #c9a227); }
 .cr-tl-tr-swatch.is-fadewhite { background: linear-gradient(90deg, #4f7cac, var(--white) 50%, #c9a227); }
 .cr-tl-panel-body { flex: 1; padding-top: 12px; }
-.cr-tl-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; border-radius: var(--radius-lg); background: var(--surface); }
-.cr-tl-tabs button { min-width: 0; height: 30px; padding: 0 4px; border-radius: var(--radius-md); font-size: 13px; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cr-tl-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: auto; gap: 2px; padding: 3px; border-radius: var(--radius-lg); background: var(--surface); }
+.cr-tl-tabs button { min-width: 0; height: 30px; padding: 0 2px; border-radius: var(--radius-md); font-size: 13px; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cr-tl-tabs button.is-active { background: #2e2f33; color: var(--fg); }
 .cr-tl-preset { display: flex; flex-direction: column; gap: var(--space-md); }
 .cr-tl-preset-row { display: flex; align-items: center; gap: var(--space-lg); height: 48px; padding: 0 12px 0 8px; border-radius: var(--radius-lg); border: 1px solid #26272b; font-size: 13px; }
