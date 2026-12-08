@@ -12,7 +12,7 @@ import '../../styles/script.css'
 
 export type BatchKind = 'shots' | 'videos'
 
-const shotList = (shots: Shot[]) => shots.map((s) => s.number).join('、')
+const shotList = (shots: Shot[]) => shots.map((s) => s.number).join(t('sp.listSep'))
 
 function focusGroup(ids: string[]) {
   const { nodes, edges, setGraph } = useReel.getState()

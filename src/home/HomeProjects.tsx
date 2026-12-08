@@ -28,7 +28,7 @@ function TrashDialog({ onClose, onRestored }: { onClose: () => void; onRestored:
   }
   const purge = async () => {
     const names = (items ?? []).filter((p) => picked.includes(p.id)).map((p) => p.name)
-    if (!await ask({ title: t('home.purge'), message: t('home.purgeConfirm', names.length, names.slice(0, 3).join('、')), confirm: t('home.purge'), danger: true })) return
+    if (!await ask({ title: t('home.purge'), message: t('home.purgeConfirm', names.length, names.slice(0, 3).join(t('home.listSep'))), confirm: t('home.purge'), danger: true })) return
     for (const id of picked) await purgeProject(id)
     toast(t('home.purged', names.length))
     refresh()

@@ -208,6 +208,7 @@
   "sp.collapse": "Collapse",
   "sp.detail": "Details",
   "sp.durationBlocked": "Shot {0} is longer or shorter than the model allows. Adjust the duration",
+  "sp.listSep": ", ",
   "sp.durationRange": "The model supports {0}–{1} s and the script says {2} s. Adjust it before generating",
   "sp.missingRefs": "Shot {0} has no generated character, scene or prop image. Generate the asset images before creating the video group",
   "sp.tooManyRefs": "Shot {0} has more asset images than the model accepts (max {1}). Remove some assets from these shots",
