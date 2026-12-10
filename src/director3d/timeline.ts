@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 
 import {
-  type Camera, type CameraKey, type CameraTrack, type CharacterTrack, type Composition, type JointAngles, type MotionPath,
+  type Camera, type CameraKey, type CameraTrack, type CharacterTrack, type Composition, type JointAngles, type MotionClip, type MotionPath,
   type PropTrack, type SpeedCurve, type SceneTimeline, type TrackBase, type TrackProperty, type TransformKey, type Vec3,
 } from './model'
 import { followPlace } from './cameraPose'
@@ -278,9 +278,14 @@ export function sampleComposition(c: Composition, time: number): Composition {
     if (!track) return ch
     const path = grouped.has(memberKey('character', ch.id)) ? undefined : trackPath(track, tl.motionPaths)
     const pose = sampleTransform(track, t, ch, path)
+    const free = (t: number) => track.autoWalk && speedAt(track, t, ch, path, tl.duration) > WALK_SPEED ? stridePose(track, t, ch.jointAngles) : samplePose(track, t, ch.jointAngles)
+    const played = (clip: MotionClip, t: number): JointAngles => {
+      const prev = clip.motion === 'run' ? track.motionClips.find((m) => m.end === clip.start && m.start < clip.start) : undefined
+      const from = clip.motion === 'run' ? (prev ? played(prev, clip.start) : free(clip.start)) : undefined
+      return motionAngles(clip.motion, (remap(t, clip.start, clip.end, track.speedCurve) - clip.start) * (clip.speed ?? 1), from)
+    }
     const clip = track.motionClips.find((m) => t >= m.start && t <= m.end)
-    if (!clip) return { ...ch, ...pose, jointAngles: track.autoWalk && speedAt(track, t, ch, path, tl.duration) > WALK_SPEED ? stridePose(track, t, ch.jointAngles) : samplePose(track, t, ch.jointAngles) }
-    return { ...ch, ...pose, jointAngles: motionAngles(clip.motion, (remap(t, clip.start, clip.end, track.speedCurve) - clip.start) * (clip.speed ?? 1)) }
+    return { ...ch, ...pose, jointAngles: clip ? played(clip, t) : free(t) }
   })
   const props = c.props.map((p) => {
     const track = tl.propTracks.find((tr) => tr.targetId === p.id)

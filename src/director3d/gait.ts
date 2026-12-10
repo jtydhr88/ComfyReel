@@ -3,6 +3,7 @@ import { POSE_IDS, POSES, waveAngles } from './presets'
 
 const RATE = 10.5
 const RUN = 1.55
+const RUN_IN = 0.2
 export const GAIT_PERIOD = (2 * Math.PI) / RATE
 
 export function gaitAngles(time: number): JointAngles {
@@ -25,12 +26,12 @@ export function gaitAngles(time: number): JointAngles {
   }
 }
 
-function runAngles(time: number): JointAngles {
+function runAngles(time: number, from?: JointAngles): JointAngles {
   const d = DEFAULT_JOINT_ANGLES
   const z = time * RATE * RUN
   const n = Math.sin(z)
   const dip = (1 - Math.cos(2 * z)) * 0.5
-  return {
+  const run: JointAngles = {
     ...d,
     body: { ...d.body, bend: d.body.bend + 8 + 2 * dip, tilt: d.body.tilt + 1.5 * n },
     torso: { ...d.torso, bend: d.torso.bend + 4, turn: d.torso.turn - 5 * n, tilt: d.torso.tilt - n },
@@ -43,10 +44,11 @@ function runAngles(time: number): JointAngles {
     l_knee: { bend: 20 + 70 * Math.max(0, -n) + 6 * dip },
     r_knee: { bend: 20 + 70 * Math.max(0, n) + 6 * dip },
   }
+  return from && time < RUN_IN ? blendAngles(from, run, Math.max(0, time) / RUN_IN) : run
 }
 
-export function motionAngles(motion: LibraryMotion, time: number): JointAngles {
-  return motion === 'wave' ? waveAngles(time) : motion === 'run' ? runAngles(time) : gaitAngles(time)
+export function motionAngles(motion: LibraryMotion, time: number, from?: JointAngles): JointAngles {
+  return motion === 'wave' ? waveAngles(time) : motion === 'run' ? runAngles(time, from) : gaitAngles(time)
 }
 
 const LEGS = ['body', 'l_leg', 'r_leg', 'l_knee', 'r_knee'] as const

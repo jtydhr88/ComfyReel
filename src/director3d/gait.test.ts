@@ -88,10 +88,25 @@ describe('walk and run clips', () => {
     expect(gap(at(c, 1), gaitAngles(0))).toBe(0)
     expect(at(c, 1 + GAIT_PERIOD / 4).r_leg.raise).toBeCloseTo(24)
     expect(gap(at(c, 3), gaitAngles(2))).toBe(0)
-    expect(gap(at(c, 3.0001), motionAngles('run', 0))).toBeLessThan(0.2)
-    expect(at(c, 3 + GAIT_PERIOD / 1.55 / 4).r_leg.raise).toBeCloseTo(48)
+    expect(gap(at(c, 3.2), motionAngles('run', 0.2))).toBeCloseTo(0)
+    expect(at(c, 3 + (5 * GAIT_PERIOD) / 1.55 / 4).r_leg.raise).toBeCloseTo(48)
     const walkLegs = Array.from({ length: 60 }, (_, i) => at(c, 1 + i / 60)).flatMap((a) => [a.l_leg.raise, a.r_leg.raise, a.l_knee.bend, a.r_knee.bend])
     expect(Math.max(...walkLegs.map(Math.abs))).toBeLessThanOrEqual(28)
+  })
+
+  it('eases into the run over its first 0.2 s from the pose before the clip', () => {
+    const base = walker([])
+    const id = base.characters[0].id
+    const own = base.characters[0].jointAngles
+    const alone = clipped(base, id, 'run', 2)
+    expect(gap(at(alone, 2.0001), own)).toBeLessThan(0.5)
+    expect(gap(at(alone, 2.1), motionAngles('run', 0.1, own))).toBeCloseTo(0)
+    expect(at(alone, 2.1).l_knee.bend).toBeGreaterThan(own.l_knee.bend)
+    expect(at(alone, 2.1).l_knee.bend).toBeLessThan(motionAngles('run', 0.1).l_knee.bend)
+    expect(gap(at(alone, 2.25), motionAngles('run', 0.25))).toBeCloseTo(0)
+    for (let t = 1.95; t < 2.3; t += 0.01) expect(gap(at(alone, t), at(alone, t + 0.005))).toBeLessThan(10)
+    const afterWalk = clipped(clipped(base, id, 'run', 3), id, 'walk', 1)
+    expect(gap(at(afterWalk, 3.0001), gaitAngles(2))).toBeLessThan(0.5)
   })
 
   it('plays the first clip that holds the time when two overlap', () => {
