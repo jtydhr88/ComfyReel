@@ -100,7 +100,7 @@ const AS_MODEL: Partial<Record<CustomAction, Pick<ModelDef, 'kind' | 'like' | 'm
   generate: { kind: 'image', like: 'z-image-turbo' },
   edit: { kind: 'image', like: 'qwen-image-2.1', refs: { image: 2 } },
   video: { kind: 'video', like: 'minimax-h3', modes: ['text'] },
-  animate: { kind: 'video', like: 'minimax-h3', modes: ['image', 'frames'] },
+  animate: { kind: 'video', like: 'minimax-h3', modes: ['image', 'frames'], refs: { image: 2 } },
   refVideo: { kind: 'video', like: 'minimax-h3', modes: REF_MODES, refs: { image: 9, video: 3, audio: 3 } },
   music: { kind: 'audio', like: 'ace-step' },
   sfx: { kind: 'audio', like: 'stable-audio' },
