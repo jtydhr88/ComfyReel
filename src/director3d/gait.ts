@@ -1,5 +1,5 @@
 import { cloneAngles, DEFAULT_JOINT_ANGLES, type JointAngles, type LibraryMotion } from './model'
-import { waveAngles } from './presets'
+import { POSE_IDS, POSES, waveAngles } from './presets'
 
 const RATE = 10.5
 const RUN = 1.55
@@ -25,8 +25,36 @@ export function gaitAngles(time: number): JointAngles {
   }
 }
 
+function runAngles(time: number): JointAngles {
+  const d = DEFAULT_JOINT_ANGLES
+  const z = time * RATE * RUN
+  const n = Math.sin(z)
+  const dip = (1 - Math.cos(2 * z)) * 0.5
+  return {
+    ...d,
+    body: { ...d.body, bend: d.body.bend + 8 + 2 * dip, tilt: d.body.tilt + 1.5 * n },
+    torso: { ...d.torso, bend: d.torso.bend + 4, turn: d.torso.turn - 5 * n, tilt: d.torso.tilt - n },
+    l_arm: { ...d.l_arm, raise: d.l_arm.raise + 10 + 35 * n },
+    r_arm: { ...d.r_arm, raise: d.r_arm.raise + 10 - 35 * n },
+    l_elbow: { bend: 80 + 10 * Math.max(0, n) },
+    r_elbow: { bend: 80 + 10 * Math.max(0, -n) },
+    l_leg: { ...d.l_leg, raise: d.l_leg.raise + 10 - 38 * n },
+    r_leg: { ...d.r_leg, raise: d.r_leg.raise + 10 + 38 * n },
+    l_knee: { bend: 20 + 70 * Math.max(0, -n) + 6 * dip },
+    r_knee: { bend: 20 + 70 * Math.max(0, n) + 6 * dip },
+  }
+}
+
 export function motionAngles(motion: LibraryMotion, time: number): JointAngles {
-  return motion === 'wave' ? waveAngles(time) : gaitAngles(motion === 'run' ? time * RUN : time)
+  return motion === 'wave' ? waveAngles(time) : motion === 'run' ? runAngles(time) : gaitAngles(time)
+}
+
+const near = (a: JointAngles, b: JointAngles) =>
+  (Object.keys(b) as (keyof JointAngles)[]).every((j) => Object.entries(b[j]).every(([k, v]) => Math.abs((a[j] as Record<string, number>)[k] - v) < 0.5))
+
+export function strideOf(a: JointAngles): LibraryMotion | null {
+  if (near(a, POSES.run)) return 'run'
+  return near(a, DEFAULT_JOINT_ANGLES) || near(a, POSES.walk) || !POSE_IDS.some((id) => near(a, POSES[id])) ? 'walk' : null
 }
 
 export interface Sway { lift: number; pitch: number; roll: number }
