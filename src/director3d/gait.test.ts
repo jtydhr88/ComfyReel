@@ -132,25 +132,41 @@ describe('moving in the chosen pose', () => {
     expect(gap(at(posed([], 'run'), 1), motionAngles('run', 1))).toBe(0)
   })
 
-  it('walks with the walk preset, the default pose or a pose of its own, and walks to a key that sits down', () => {
+  const keyed = (own: JointAngles) => {
+    const c = posed([])
+    return { ...c, animation: { ...c.animation, characterTracks: [{ ...c.animation.characterTracks[0], poseKeyframes: [{ time: 0, jointAngles: own }] }] } }
+  }
+
+  it('walks with the walk preset, the default pose, the standing preset or legs of its own, and walks to a key that sits down', () => {
     expect(gap(at(posed([[0, 'walk'], [2, 'walk']]), 1), gaitAngles(1))).toBe(0)
     expect(gap(at(posed([[0, 'default'], [2, 'default']]), 1), gaitAngles(1))).toBe(0)
+    expect(gap(at(posed([[0, 'stand'], [2, 'stand']]), 1), gaitAngles(1))).toBe(0)
+    expect(gap(at(posed([], 'stand'), 1), gaitAngles(1))).toBe(0)
     const own = cloneAngles(POSES.sit)
-    own.head.nod += 12
-    const c = posed([])
-    const custom = { ...c, animation: { ...c.animation, characterTracks: [{ ...c.animation.characterTracks[0], poseKeyframes: [{ time: 0, jointAngles: own }] }] } }
-    expect(gap(at(custom, 1), gaitAngles(1))).toBe(0)
+    own.l_knee.bend -= 30
+    expect(gap(at(keyed(own), 1), gaitAngles(1))).toBe(0)
     expect(gap(at(posed([[0, 'default'], [2, 'sit']]), 1), gaitAngles(1))).toBe(0)
     expect(at(posed([[0, 'default'], [2, 'sit']]), 2.5)).toEqual(POSES.sit)
   })
 
-  it('holds a still preset such as sitting or standing while it moves', () => {
+  it('holds a still preset such as sitting or crouching while it moves', () => {
     for (const t of [0.3, 1, 1.34]) {
       expect(at(posed([[0, 'sit'], [2, 'sit']]), t)).toEqual(POSES.sit)
-      expect(at(posed([[0, 'stand'], [2, 'stand']]), t)).toEqual(POSES.stand)
+      expect(at(posed([[0, 'crouch'], [2, 'crouch']]), t)).toEqual(POSES.crouch)
     }
     expect(at(posed([], 'sit'), 1)).toEqual(POSES.sit)
     expect(gap(at(posed([[0, 'sit'], [2, 'crouch']]), 1), POSES.sit)).toBeGreaterThan(1)
+  })
+
+  it('keeps sitting with the head or arms moved, and keeps running with the arms moved', () => {
+    const nod = cloneAngles(POSES.sit)
+    nod.head.nod += 12
+    nod.r_arm.raise += 30
+    expect(at(keyed(nod), 1)).toEqual(nod)
+    const arms = cloneAngles(POSES.run)
+    arms.l_arm.raise += 25
+    arms.r_elbow.bend -= 20
+    expect(gap(at(keyed(arms), 1), motionAngles('run', 1))).toBe(0)
   })
 
   it('moves group members without a track of their own in their own preset', () => {

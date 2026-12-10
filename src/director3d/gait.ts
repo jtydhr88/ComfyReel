@@ -49,8 +49,10 @@ export function motionAngles(motion: LibraryMotion, time: number): JointAngles {
   return motion === 'wave' ? waveAngles(time) : motion === 'run' ? runAngles(time) : gaitAngles(time)
 }
 
+const LEGS = ['body', 'l_leg', 'r_leg', 'l_knee', 'r_knee'] as const
+
 const near = (a: JointAngles, b: JointAngles) =>
-  (Object.keys(b) as (keyof JointAngles)[]).every((j) => Object.entries(b[j]).every(([k, v]) => Math.abs((a[j] as Record<string, number>)[k] - v) < 0.5))
+  LEGS.every((j) => Object.entries(b[j]).every(([k, v]) => Math.abs((a[j] as Record<string, number>)[k] - v) < 0.5))
 
 export function strideOf(a: JointAngles): LibraryMotion | null {
   if (near(a, POSES.run)) return 'run'
