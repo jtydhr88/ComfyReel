@@ -142,6 +142,7 @@
   "p2.designPlaceholder": "开始你的设计",
   "p2.syncDescription": "同步更新资产描述",
   "p2.current": "当前",
+  "p2.globalStyle": "全局风格",
   "p2.refHint": "可将资产、图片、视频拖拽到参考区",
   "p2.ref.type": "仅支持将图片、视频、音频拖入参考",
   "p2.ref.duplicate": "该素材已在参考列表中",

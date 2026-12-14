@@ -142,6 +142,7 @@
   "p2.designPlaceholder": "Start your design",
   "p2.syncDescription": "Also update the asset description",
   "p2.current": "Current",
+  "p2.globalStyle": "Global style",
   "p2.refHint": "Drag assets, images or videos here to use them as references",
   "p2.ref.type": "Only images, videos and audio can be references",
   "p2.ref.duplicate": "Already in the reference list",
