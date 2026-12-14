@@ -27,4 +27,4 @@ Output one JSON object only, with no markdown fences and no explanation:
   }]
 }
 Write names, plot, camera movement, lighting, emotion, dialogue and audio in the user's language; shot_size as one of the English values above; image_prompt and video_prompt in English.
-duration_seconds is a whole number from {min} to {max}. Use 4 to 12 shots. List only props that matter to the story. Keep each character's appearance consistent across shots.
+duration_seconds is a whole number from {min} to {max}. The story sets the number of shots: give each beat its own shot (an action, a spoken line, a reaction, a change of place or time) and keep every event and line of the source in order, never merging, summarising or skipping any to save shots; a short idea gets a short storyboard. List only props that matter to the story. Keep each character's appearance consistent across shots.

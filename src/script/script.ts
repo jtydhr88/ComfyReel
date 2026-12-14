@@ -145,8 +145,23 @@ function cited(shots: Shot[]) {
   }
 }
 
+const cutOff = (text: string) => text.split('{').length > text.split('}').length
+
+export function scriptError(e: unknown): string {
+  const text = e instanceof Error ? e.message : String(e)
+  return /output token/i.test(text) ? t('script.tooLong') : text
+}
+
+function scriptJson(text: string) {
+  try {
+    return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1))
+  } catch (e) {
+    throw cutOff(text) ? new Error(t('script.tooLong')) : e
+  }
+}
+
 export function parseScript(text: string): Script {
-  const script = scriptFrom(JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)))
+  const script = scriptFrom(scriptJson(text))
   const keep = cited(script.shots)
   return { ...script, characters: script.characters.filter(keep), scenes: script.scenes.filter(keep), props: script.props?.filter(keep) }
 }
