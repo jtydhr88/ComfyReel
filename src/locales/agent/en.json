@@ -28,6 +28,7 @@
   "bot.setting.bot-comfy-mcp-command": "comfy-mcp command (empty to find it)",
   "bot.tool.server_info": "Check status",
   "bot.tool.get_canvas": "Read canvas",
+  "bot.tool.read_text": "Read text",
   "bot.tool.view_nodes": "Look at results",
   "bot.tool.list_models": "List models",
   "bot.tool.add_node": "Add node",

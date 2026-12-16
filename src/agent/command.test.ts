@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { canvas, media, node } from '../__tests__/graph'
 import { kindNode, nodeById, useReel } from '../canvas/store'
+import { describe as describeNode } from './command'
 import addNode from './commands/add_node'
+import readText from './commands/read_text'
 import updateNode from './commands/update_node'
 
 beforeEach(() => useReel.setState({ nodes: [], edges: [] }))
@@ -90,5 +92,18 @@ describe('add_node placement', () => {
   it('names the missing kind and the kinds it takes', () => {
     expect(() => addNode({})).toThrow('missing kind (one of text, image, video, audio, script, edit, look, custom)')
     expect(() => addNode({ kind: 'photo' })).toThrow('kind must be one of')
+  })
+})
+
+describe('read_text', () => {
+  it('returns long text in parts and marks cut text with its length', () => {
+    const long = canvas(node('text', { text: 'a'.repeat(6000) + 'b'.repeat(2500) }))
+    expect(describeNode(long)).toMatchObject({ text: 'a'.repeat(2000), text_length: 8500 })
+    expect(describeNode(node('text', { text: 'hi' })).text_length).toBeUndefined()
+    expect(readText({ id: long.id })).toMatchObject({ length: 8500, offset: 0, text: 'a'.repeat(6000), next_offset: 6000 })
+    const rest = readText({ id: long.id, offset: 6000 })
+    expect(rest).toMatchObject({ offset: 6000, text: 'b'.repeat(2500) })
+    expect(rest.next_offset).toBeUndefined()
+    expect(readText({ id: long.id, offset: 99999 })).toMatchObject({ offset: 8500, text: '' })
   })
 })

@@ -28,6 +28,7 @@
   "bot.setting.bot-comfy-mcp-command": "comfy-mcp 命令（留空自动查找）",
   "bot.tool.server_info": "查看状态",
   "bot.tool.get_canvas": "查看画布",
+  "bot.tool.read_text": "读取文本",
   "bot.tool.view_nodes": "查看结果",
   "bot.tool.list_models": "查看模型",
   "bot.tool.add_node": "添加节点",

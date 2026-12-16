@@ -298,3 +298,13 @@ async def test_no_open_page_fails_at_once(bot_client):
         assert "open it in a browser tab" in str(e)
     else:
         raise AssertionError("expected an error")
+
+
+async def test_read_text_takes_an_optional_offset(bot_client):
+    tools = {t["name"]: t for t in (await (await bot_client.post("/comfyreel/mcp", json=_rpc("tools/list"))).json())["result"]["tools"]}
+    assert tools["read_text"]["inputSchema"]["required"] == ["id"]
+    await _open_page(bot_client)
+    call = asyncio.create_task(bot_client.post("/comfyreel/mcp", json=_rpc("tools/call", {"name": "read_text", "arguments": {"id": "t-1", "offset": 6000}})))
+    commands = await _answer_commands(bot_client, lambda c: {"ok": True, "result": {"text": "x" * 6000, "next_offset": 12000}})
+    assert (commands[0]["action"], commands[0]["args"]) == ("read_text", {"id": "t-1", "offset": 6000})
+    assert "x" * 6000 in (await (await call).json())["result"]["content"][0]["text"]

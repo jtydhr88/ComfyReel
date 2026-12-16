@@ -73,7 +73,7 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
 PAGE_WAIT_S = 540.0
 PAGE_POLL_S = 2.0
 # Commands that only read or wait, which can be sent again when their page closed before it answered.
-RESENDABLE = ("wait_nodes", "get_canvas", "view_nodes", "get_timeline", "read_screenplay", "subjects", "list_models", "list_actions")
+RESENDABLE = ("wait_nodes", "get_canvas", "view_nodes", "get_timeline", "read_text", "read_screenplay", "subjects", "list_models", "list_actions")
 
 
 def _note_waiting_for_page() -> None:
@@ -155,8 +155,14 @@ SPECS: dict[str, dict] = {
         "every link (source -> target) and the selection. "
         "A link makes the source node an input of the target: connected text is added to the prompt, "
         "connected images are references (the first is the base image for edits and the first frame for video, "
-        "the second the last frame), connected videos feed smart edit, connected audio is the voice to clone.",
+        "the second the last frame), connected videos feed smart edit, connected audio is the voice to clone. "
+        "text is cut at 2000 characters; a node with text_length has more, read it with read_text.",
         {}),
+    "read_text": _tool(
+        "Read the full text of a node, 6000 characters per call. "
+        "Returns length (the whole text), text from offset and next_offset when more follows; "
+        "call again with offset=next_offset for the next part.",
+        {"id": _ID, "offset": {"type": "integer", "description": "character to start at, default 0"}}, ["id"]),
     "view_nodes": _tool(
         "See the current output of image or video nodes as pixels (videos show their first frame) so you can judge "
         "results. "

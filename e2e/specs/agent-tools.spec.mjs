@@ -57,3 +57,15 @@ test('apply_tool remove_object finds the target first', async ({ reel }) => {
   expect(jobs.flatMap((j) => j.classes)).toContain('SAM3_Detect')
   await reel.done(id, { timeout: 120 })
 })
+
+test('read_text returns a long text node in parts', async ({ reel }) => {
+  await reel.start()
+  const body = 'a'.repeat(6000) + 'b'.repeat(2500)
+  const { id } = await reel.mcp('add_node', { kind: 'text', text: body })
+  const listed = (await reel.mcp('get_canvas')).nodes.find((n) => n.id === id)
+  expect([listed.text.length, listed.text_length]).toEqual([2000, 8500])
+  const first = await reel.mcp('read_text', { id })
+  expect([first.length, first.text, first.next_offset]).toEqual([8500, 'a'.repeat(6000), 6000])
+  const rest = await reel.mcp('read_text', { id, offset: first.next_offset })
+  expect([rest.text, rest.next_offset]).toEqual(['b'.repeat(2500), undefined])
+})

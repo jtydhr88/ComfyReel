@@ -78,6 +78,7 @@ AGENT_GUIDE = (
 CORE_MCP_TOOLS = [
     "server_info",
     "get_canvas",
+    "read_text",
     "view_nodes",
     "list_models",
     "add_node",
