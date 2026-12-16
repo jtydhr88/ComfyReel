@@ -1,1 +1,0 @@
-export{n as SubjectPanel}from"./SubjectPanel-_JrFN4x1.js";
