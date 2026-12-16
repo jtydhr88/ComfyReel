@@ -2,7 +2,7 @@ import { create } from 'zustand'
 
 import { call, send } from '../platform/comfy/api'
 import { readPref, writePref } from '../platform/comfy/userStore'
-import { addSubject, loadSubjects, updateSubjects, useLibrary, type Subject, type SubjectKind } from './library'
+import { loadSubjects, updateSubjects, useLibrary, type Subject, type SubjectKind } from './library'
 
 interface Folder { id: string; name: string; parent?: string }
 
@@ -68,8 +68,6 @@ export async function addTag(name: string) {
 }
 
 const placeIn = <T extends Pick<Subject, 'kind' | 'folder'>>(s: T, target: string): T => (isKind(target) ? { ...s, kind: target, folder: undefined } : { ...s, folder: target })
-
-export const addSubjectIn = (part: Omit<Subject, 'id' | 'created'>, target: string) => addSubject(placeIn(part, target))
 
 export const moveSubjects = (ids: string[], target: string) => updateSubjects(ids, (s) => placeIn(s, target))
 

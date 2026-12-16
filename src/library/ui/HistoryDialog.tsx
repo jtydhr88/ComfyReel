@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from 'react'
 import { download } from '../../platform/download'
 import { t } from '../../platform/i18n'
 import { BASE } from '../../canvas/layout'
-import { addSubjects, backfillHistory, loadHistory, rateHistory, removeHistory, useHistory, type HistoryEntry } from '../library'
+import { backfillHistory, loadHistory, rateHistory, removeHistory, useHistory, type HistoryEntry } from '../library'
+import { mediaDraft } from '../assets'
+import { openSaveAsset } from './AssetDialogs'
 import { freeSpot } from '../../canvas/placement'
 import { ratingOf, setRating } from '../../canvas/rating'
 import { useReel } from '../../canvas/store'
@@ -57,6 +59,8 @@ function Cell({ e }: { e: HistoryEntry }) {
     </>
   )
 }
+
+const saveEntries = (list: HistoryEntry[]) => openSaveAsset(list.map((e) => mediaDraft(e.src, e.kind, e.src, e.name)))
 
 const ratingName = (r: Rating) => (r === 'all' ? t('assets.allRatings') : r === 'unrated' ? t('sp.unrated') : `${r} ★`)
 
@@ -172,7 +176,7 @@ export function HistoryDialog() {
       setPicked([])
     },
     download: () => chosen.forEach((e) => download(e.src)),
-    save: () => void addSubjects(chosen.filter((e) => e.kind === 'image').map((e) => ({ name: e.name, kind: 'character', description: e.prompt, image: e.src }))),
+    save: () => saveEntries(chosen),
     add: () => { place(chosen); close() },
   }
 
@@ -256,7 +260,7 @@ export function HistoryDialog() {
             first={viewing}
             ratingOf={entryRating}
             onRate={rateOne}
-            onSave={(e) => void addSubjects([{ name: e.name, kind: 'character', description: e.prompt, image: e.src }])}
+            onSave={(e) => { setViewing(null); saveEntries([e]) }}
             onAdd={toCanvas}
             onDelete={removeOne}
             onClose={() => setViewing(null)}
@@ -269,7 +273,7 @@ export function HistoryDialog() {
             <button className="cr-hist-act is-danger" disabled={!chosen.length} onClick={() => void act.remove()}><IconTrash size={14} />{t('home.delete')}</button>
             <button className="cr-hist-act" disabled={!chosen.length} onClick={act.download}><IconDownload size={14} />{t('tools.download')}</button>
             <button ref={rateRef} className="cr-hist-act" disabled={!chosen.length} onClick={() => setPop('rate')}>☆ {t('hist.rate')}</button>
-            <button className="cr-hist-act" disabled={!chosen.some((e) => e.kind === 'image')} onClick={act.save}>{t('hist.save')}</button>
+            <button className="cr-hist-act" disabled={!chosen.length} onClick={act.save}>{t('hist.save')}</button>
             <button className="cr-hist-act is-primary" disabled={!chosen.length} onClick={act.add}><IconPlus size={14} />{t('chars.addToCanvas')}</button>
           </footer>
         )}

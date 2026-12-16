@@ -70,6 +70,40 @@ async def test_deleting_a_folder_moves_what_it_holds_up(bot_client):
     assert (await bot_client.delete("/comfyreel/folders/nope")).status == 200
 
 
+async def test_asset_folders_have_no_roots_and_hand_their_assets_up(bot_client):
+    async def add(name, **place):
+        return (await (await bot_client.post("/comfyreel/folders", json={"scope": "assets", "name": name, **place})).json())["id"]
+
+    shots = await add("Shots", root="character")
+    wide = await add("Wide", parent=shots)
+    await _add(bot_client, "Heroes", root="character")
+    assert (await (await bot_client.get("/comfyreel/folders?scope=assets")).json())["folders"] == [
+        {"id": shots, "name": "Shots", "root": None, "parent": None},
+        {"id": wide, "name": "Wide", "root": None, "parent": shots},
+    ]
+    assert (await (await bot_client.patch(f"/comfyreel/folders/{wide}", json={"root": "scene", "parent": None})).json())["root"] is None
+    await bot_client.patch(f"/comfyreel/folders/{wide}", json={"parent": shots})
+    await bot_client.post("/comfyreel/media-assets", json={"items": [{"id": "a", "name": "A", "folder": wide}, {"id": "b", "name": "B", "folder": shots}]})
+    assert (await bot_client.delete(f"/comfyreel/folders/{wide}")).status == 200
+    assert (await bot_client.delete(f"/comfyreel/folders/{shots}")).status == 200
+    assert (await (await bot_client.get("/comfyreel/folders?scope=assets")).json())["folders"] == []
+    assert (await (await bot_client.get("/comfyreel/media-assets")).json())["items"] == [{"id": "a", "name": "A"}, {"id": "b", "name": "B"}]
+    assert [f["name"] for f in await _folders(bot_client)] == ["Heroes"]
+
+
+def test_a_database_from_before_the_asset_table_gains_it():
+    path = db.app_path("data.db")
+    os.makedirs(os.path.dirname(path))
+    old = sqlite3.connect(path)
+    old.execute("CREATE TABLE comfyreel_subjects (user VARCHAR NOT NULL, id VARCHAR NOT NULL, pos INTEGER NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL,"
+                " updated INTEGER NOT NULL, kind VARCHAR, folder VARCHAR, PRIMARY KEY (user, id))")
+    old.close()
+
+    item_store.put_items("default", "media-assets", [{"id": "a", "name": "A", "folder": "f1"}])
+    assert item_store.list_items("default", "media-assets") == [{"id": "a", "name": "A", "folder": "f1"}]
+    db._engines.pop(path).dispose()
+
+
 async def test_bad_requests(bot_client):
     assert (await bot_client.get("/comfyreel/folders")).status == 400
     assert (await bot_client.get("/comfyreel/folders?scope=nothing")).status == 400

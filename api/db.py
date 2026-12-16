@@ -131,6 +131,12 @@ class Subject(_Item, Base):
     folder: Mapped[Optional[str]] = mapped_column(String, nullable=True)
 
 
+class Asset(_Item, Base):
+    __tablename__ = "comfyreel_assets"
+
+    folder: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+
+
 class Folder(Base):
     """A folder of one library (its scope). It sits under another folder (parent), under one of the library's built-in roots (root), or at the top."""
     __tablename__ = "comfyreel_folders"

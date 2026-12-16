@@ -56,6 +56,7 @@ import { confirmKeyDelete } from './nodeActions'
 import { closeEditor } from '../../opening/store'
 import { OpeningHost } from '../../opening/ui/Editor'
 import { PanoramaHost } from '../../tools/image/ui/PanoramaHost'
+import { AssetDialogs } from '../../library/ui/AssetDialogs'
 import { InstancesDialog } from './InstancesDialog'
 import { SettingsDialog } from './SettingsDialog'
 import { WorkflowsDialog } from '../../generation/ui/WorkflowsDialog'
@@ -483,6 +484,7 @@ export function Canvas() {
       <ActionsDialog />
       <Toast />
       <PanoramaHost />
+      <AssetDialogs />
       <ErrorBoundary kind="overlay" onClose={() => useDirector.getState().close()}><Director3dHost /></ErrorBoundary>
       <ErrorBoundary kind="overlay" onClose={closeEditor}><OpeningHost /></ErrorBoundary>
       <GpuNotice />

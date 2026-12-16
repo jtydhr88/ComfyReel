@@ -53,7 +53,7 @@ export function HistoryViewer({ list, first, ratingOf, onRate, onSave, onAdd, on
             {STARS.map((v) => <button key={v} className={v <= rating ? 'is-on' : ''} title={t('hist.rate')} onClick={() => onRate(entry, v === rating ? 0 : v)}>★</button>)}
           </span>
           <span className="cr-gen-fill" />
-          {entry.kind === 'image' && <button onClick={() => onSave(entry)}>{t('hist.save')}</button>}
+          <button onClick={() => onSave(entry)}>{t('hist.save')}</button>
           <button onClick={() => onAdd(entry)}><IconPlus size={14} />{t('chars.addToCanvas')}</button>
           <button title={t('tools.download')} onClick={() => download(entry.src)}><IconDownload size={14} /></button>
           <button className="is-danger" title={t('home.delete')} onClick={() => onDelete(entry)}><IconTrash size={14} /></button>

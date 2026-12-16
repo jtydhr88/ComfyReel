@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { loadProviders, useBot } from '../../agent/bot'
 import { t } from '../../platform/i18n'
 import { addSubject, loadHistory, loadVoices, updateSubject, useHistory, useVoices, type Subject, type SubjectKind } from '../library'
+import type { SubjectPrefill } from '../assets'
 import { ask as askLlm } from '../../platform/llm'
 import { openVideo, seek, uploadCanvas } from '../../platform/media'
 import { fill } from '../../platform/prompt'
@@ -54,9 +55,15 @@ function HistoryPick({ onPick }: { onPick: (src: string) => void }) {
   )
 }
 
-export function SubjectDialog({ subject, onClose }: { subject?: Subject; onClose: () => void }) {
+async function videoNotice(src: string) {
+  const secs = await openVideo(src).then((el) => el.duration, () => NaN)
+  if (!Number.isFinite(secs)) return t('subj.videoUnreadable')
+  return secs < VIDEO_SECONDS[0] || secs > VIDEO_SECONDS[1] ? t('subj.videoRange', ...VIDEO_SECONDS) : ''
+}
+
+export function SubjectDialog({ subject, prefill, onClose }: { subject?: Subject; prefill?: SubjectPrefill; onClose: () => void }) {
   const voices = useVoices((s) => s.voices)
-  const [images, setImages] = useState<string[]>(subject ? [subject.image, ...(subject.angles ?? [])].filter((x) => !subject.video || x !== subject.image) : [])
+  const [images, setImages] = useState<string[]>(subject ? [subject.image, ...(subject.angles ?? [])].filter((x) => !subject.video || x !== subject.image) : prefill?.images ?? [])
   const [video, setVideo] = useState(subject?.video)
   const [name, setName] = useState(subject?.name ?? '')
   const [description, setDescription] = useState(subject?.description ?? '')
@@ -72,6 +79,16 @@ export function SubjectDialog({ subject, onClose }: { subject?: Subject; onClose
     void loadVoices()
     loadProviders().catch(() => {})
   }, [])
+  useEffect(() => {
+    if (!prefill?.video) return
+    let gone = false
+    void videoNotice(prefill.video).then((why) => {
+      if (gone) return
+      setNotice(why)
+      if (!why) setVideo(prefill.video)
+    })
+    return () => { gone = true }
+  }, [prefill])
   const touch = <T,>(set: (v: T) => void) => (v: T) => { dirty.current = true; set(v) }
 
   const addImages = (list: string[]) => {
@@ -84,11 +101,9 @@ export function SubjectDialog({ subject, onClose }: { subject?: Subject; onClose
   const addVideo = async () => {
     const [v] = await pickFiles('video/mp4,video/quicktime', false)
     if (!v) return
-    const secs = await openVideo(v.url).then((el) => el.duration, () => NaN)
-    if (!Number.isFinite(secs)) return setNotice(t('subj.videoUnreadable'))
-    if (secs < VIDEO_SECONDS[0] || secs > VIDEO_SECONDS[1]) return setNotice(t('subj.videoRange', ...VIDEO_SECONDS))
-    setNotice('')
-    touch(setVideo)(v.url)
+    const why = await videoNotice(v.url)
+    setNotice(why)
+    if (!why) touch(setVideo)(v.url)
   }
   const describe = async () => {
     setDescribing(true)

@@ -117,7 +117,7 @@ export async function saveSubjects(subjects: Subject[]) {
   await syncItems('subjects', before, subjects)
 }
 
-export async function addSubjects(parts: Omit<Subject, 'id' | 'created'>[]): Promise<string[]> {
+async function addSubjects(parts: Omit<Subject, 'id' | 'created'>[]): Promise<string[]> {
   await loadSubjects()
   const now = Date.now()
   const added = parts.map(({ used: _, ...part }) => ({ ...part, id: shortId(), created: now }))

@@ -143,7 +143,7 @@ test('node context menu: tidy, copy JSON, save as subject, expand and trim multi
   await pick(page, T('parity.expandImages'))
   await expect.poll(() => count(reel)).toBe(4)
   await rightClick(reel, again)
-  await expect(context(page).locator('.cr-menu-item', { hasText: T('context.saveSubject') })).toBeEnabled()
+  await expect(context(page).locator('.cr-menu-item', { hasText: T('context.createSubject') })).toBeEnabled()
   await rightClick(reel, again)
   await pick(page, T('menu.tidy'))
   await expect(page.locator('.cr-tidy-ask')).toBeVisible()
