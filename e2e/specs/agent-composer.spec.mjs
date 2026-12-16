@@ -5,6 +5,7 @@ import { dropSkills, llmCalls, llmUser, openAgent, panel, prompt, say, settled, 
 import { OUT, T } from '../lib/env.mjs'
 import { fakeSeq, nodeOf, waitJob } from '../lib/fake.mjs'
 import { expect, test } from '../lib/fixtures.mjs'
+import { comfy, pruneItems } from '../lib/reel.mjs'
 
 const modeButton = (page) => page.locator('.cr-gen-bar .cr-gen-pick:not(.cr-agent-picked)')
 const chips = (page) => page.locator('.cr-composer .cr-gen-refs .cr-chip')
@@ -370,4 +371,20 @@ test('voice input records, transcribes on the fake and appends to the draft', as
   await page.evaluate(() => { window.denyMic = true })
   await mic.click()
   await expect(page.locator('.cr-composer .cr-notice.is-error')).toHaveText(T('agent.voice.denied'))
+})
+
+test('a subject that holds a video is attached as that video', async ({ reel, page }) => {
+  await reel.start()
+  const { url: image } = await reel.upload('image')
+  const { url: video } = await reel.upload('video')
+  const name = `AGT动作 ${reel.tag}`
+  await comfy('/api/comfyreel/subjects', { method: 'POST', body: { items: [{ id: `agtv-${reel.tag}`, name, kind: 'other', description: '', created: Date.now(), image, video }] } })
+  await openAgent(page)
+  await page.locator('.cr-composer').getByTitle(T('director.attach')).click()
+  await page.locator('.cr-attach-menu button', { hasText: T('director.fromLibrary') }).click()
+  await page.locator('.cr-library-pick button', { hasText: name }).click()
+  await page.keyboard.press('Escape')
+  await turn(page, `AGT看片 ${reel.tag}`)
+  expect(await llmUser(`AGT看片 ${reel.tag}`)).toContain(`[Attached video 1 "${name}": not on the canvas — ${video}`)
+  await pruneItems('subjects', (item) => !JSON.stringify(item).includes(`agtv-${reel.tag}`))
 })
