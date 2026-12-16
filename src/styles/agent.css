@@ -267,12 +267,13 @@
 .cr-composer .cr-gen-refs:empty { display: none; }
 .cr-composer .cr-gen-prompt { min-height: 48px; }
 .cr-composer .cr-gen-bar { gap: 2px; }
+.cr-composer .cr-gen-pick { min-width: 0; overflow: hidden; }
 .cr-composer .cr-gen-go { background: var(--white); }
 .cr-composer .cr-gen-go:disabled { background: #919191; color: #212121; }
 .cr-composer .cr-gen-icon.is-open { background: var(--chip-hover); }
 .cr-chip-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cr-setter-chip { cursor: pointer; }
-.cr-agent-picked span { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.cr-agent-picked span { min-width: 0; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
 
 .cr-agent-pick { width: 300px; max-height: 70vh; overflow: auto; }
 .cr-agent-pick > * { flex-shrink: 0; }
