@@ -11,6 +11,7 @@ const library = (page) => page.locator('.cr-skill-browser')
 const detail = (page) => page.locator('.cr-skill-detail')
 const editor = (page) => page.locator('.cr-skill-edit')
 const toast = (page) => page.locator('.cr-canvas-toast')
+const LONG_NOTES = `# 附加笔记 v2\n${'雪'.repeat(30000)}`
 const chip = (page) => page.locator('.cr-composer .cr-skill-chip')
 
 function file(name, text) {
@@ -203,9 +204,9 @@ test('create a skill from scratch: required fields, file tree, upload, optimize 
   await ed.locator('.cr-skill-upload').hover()
   const again = page.waitForEvent('filechooser')
   await page.locator('.cr-skill-upload-menu').getByRole('button', { name: T('skills.uploadFile'), exact: true }).click()
-  await (await again).setFiles(file('notes.md', '# 附加笔记 v2'))
+  await (await again).setFiles(file('notes.md', LONG_NOTES))
   await page.locator('.cr-ask-dialog').getByRole('button', { name: T('skills.replace') }).click()
-  await expect(ed.locator('.cr-skill-editor textarea')).toHaveValue('# 附加笔记 v2')
+  await expect(ed.locator('.cr-skill-editor textarea')).toHaveValue(LONG_NOTES)
   await ed.getByTitle(T('skills.expand')).click()
   await expect(page.locator('.cr-skill-expanded .cr-skill-tree')).toBeVisible()
   await page.locator('.cr-skill-expanded').getByTitle(T('skills.collapse')).click()
