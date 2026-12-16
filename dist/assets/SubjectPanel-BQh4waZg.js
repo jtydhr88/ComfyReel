@@ -1,1 +1,0 @@
-export{n as SubjectPanel}from"./SubjectPanel-BbOXx2-8.js";

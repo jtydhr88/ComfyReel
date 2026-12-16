@@ -249,3 +249,26 @@ test('memo node: double-click to write, the text stays on the card', async ({ re
   await expect(memo.locator('.cr-memo-view')).toContainText(`remember the lantern ${reel.tag}`)
   await expect.poll(async () => (await reel.canvas()).nodes[0].text ?? '').toContain('remember the lantern')
 })
+
+test('memo node: text written right before a reload is still there after it', async ({ reel, page }) => {
+  await reel.start()
+  await page.locator('.react-flow__pane').dblclick({ position: { x: 600, y: 150 } })
+  await page.locator('.cr-add-menu .cr-menu-item', { hasText: T('add.memo') }).click()
+  const memo = page.locator('.cr-memo')
+  await expect.poll(async () => (await comfy(`/comfyreel/projects/${reel.project}`)).nodes.length).toBe(1)
+  let held = false
+  await page.route((url) => url.pathname === `/api/comfyreel/projects/${reel.project}`, async (route) => {
+    if (route.request().method() !== 'GET' || held) return route.fallback()
+    held = true
+    await new Promise((r) => setTimeout(r, 3000))
+    await route.fallback().catch(() => {})
+  })
+  await memo.dblclick()
+  await page.keyboard.type(`last words ${reel.tag}`)
+  await paneClick(page, [0.9, 0.15])
+  await expect(memo.locator('.cr-memo-view')).toContainText(`last words ${reel.tag}`)
+  await page.reload()
+  await expect(page.locator('.react-flow__pane')).toBeVisible({ timeout: 45000 })
+  await expect(memo.locator('.cr-memo-view')).toContainText(`last words ${reel.tag}`)
+  expect((await comfy(`/comfyreel/projects/${reel.project}`)).nodes[0].data.text).toBe(`last words ${reel.tag}`)
+})
