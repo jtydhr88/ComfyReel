@@ -7,6 +7,7 @@ import { REF_MIME } from '../../canvas/refDrag'
 import { t } from '../../platform/i18n'
 import { loadHistory, loadSubjects, subjectLink, useHistory, useLibrary } from '../../library/library'
 import { loadCast, useCast } from '../../library/builtinCast'
+import { recentFirst } from '../../library/recent'
 import { outKind } from '../../actions/kinds'
 import { currentOutput, isKind, upstream, useReel, type ReelNode } from '../../canvas/store'
 import { focusNodes } from '../../canvas/ui/viewMoves'
@@ -35,7 +36,7 @@ function Assets({ node, onDone }: { node: ReelNode; onDone: () => void }) {
   const cast = useCast((s) => s.cast)
   useEffect(() => { void loadSubjects(); void loadHistory(); void loadCast() }, [])
   const items = tab === 'subjects'
-    ? [...subjects, ...cast].map((s) => ({ key: s.id, src: s.image, kind: 'image' as const, name: s.name, subject: subjectLink(s) }))
+    ? [...recentFirst(subjects), ...cast].map((s) => ({ key: s.id, src: s.image, kind: 'image' as const, name: s.name, subject: subjectLink(s) }))
     : entries.filter((e) => accepted(node).includes(e.kind)).slice(0, SHOWN).map((e) => ({ key: e.src, src: e.src, kind: e.kind, name: e.name, subject: undefined }))
   return (
     <>

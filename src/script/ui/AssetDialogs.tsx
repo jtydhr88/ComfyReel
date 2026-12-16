@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { bindAsset, regenerateAsset, upstreamAsset } from '../assetGen'
 import { t } from '../../platform/i18n'
 import { loadSubjects, subjectLink, useLibrary, type Subject, type SubjectLink } from '../../library/library'
+import { recentFirst } from '../../library/recent'
 import { assetRef, type Asset, type AssetKind } from '../script'
 import { currentOutput, kindNode, useReel, type NodeOf, type ReelNode } from '../../canvas/store'
 import { pickFiles } from '../../ui/files'
@@ -67,7 +68,7 @@ export function AddAssetDialog({ node, kind, asset, fresh, start = 'ai', onClose
 
   const current = assetRef(node.id, asset.id)
   const images = nodes.filter((n) => n.type === 'image' && currentOutput(n))
-  const library = subjects.filter((s) => s.kind === kind)
+  const library = recentFirst(subjects.filter((s) => s.kind === kind))
 
   return (
     <Modal title={fresh ? t('shots.addKind', kindName) : asset.name || kindName} wide onClose={() => { if (fresh && (name.trim() || description.trim())) target({}); onClose() }}>

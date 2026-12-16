@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { COMFY, OUT, T } from '../lib/env.mjs'
 import { fakeSeq, waitJob } from '../lib/fake.mjs'
 import { expect, test } from '../lib/fixtures.mjs'
-import { pruneItems } from '../lib/reel.mjs'
+import { comfy, pruneItems, readItems } from '../lib/reel.mjs'
 
 const dropSubjects = (part) => pruneItems('subjects', (s) => !JSON.stringify(s).includes(part))
 
@@ -82,4 +82,29 @@ test('character studio: create from a description, edit, save and insert', async
   await page.goto('about:blank')
   await dropSubjects(reel.tag)
   await dropSubjects('林夏')
+})
+
+test('my characters: a character inserted on the canvas moves to the front', async ({ reel, page }) => {
+  await reel.start()
+  const { url } = await reel.upload('image')
+  const [older, newer] = [`old-${reel.tag}`, `new-${reel.tag}`]
+  const character = (name, created) => ({ id: name, name, kind: 'character', description: '', image: url, created })
+  await comfy('/api/comfyreel/subjects', { method: 'POST', body: { items: [character(older, 1000), character(newer, 2000)] } })
+  const order = async () => {
+    await page.getByRole('button', { name: T('studio.title'), exact: true }).first().click()
+    const chars = page.locator('.cr-chars')
+    await chars.locator(`[title="${T('chars.mode.grid')}"]`).click()
+    await expect(chars.locator('.cr-chars-card', { hasText: older })).toBeVisible()
+    return (await chars.locator('.cr-chars-grid').first().locator('.cr-chars-card span').allTextContents()).filter((n) => n.includes(reel.tag))
+  }
+  expect(await order()).toEqual([newer, older])
+  const before = (await reel.canvas()).nodes
+  await page.locator('.cr-chars-card', { hasText: older }).dblclick()
+  await reel.added(before)
+  await expect.poll(async () => (await readItems('subjects')).find((s) => s.id === older)?.used ?? 0).toBeGreaterThan(0)
+  expect(await order()).toEqual([older, newer])
+  await page.keyboard.press('Escape')
+  await page.flushCoverage()
+  await page.goto('about:blank')
+  await dropSubjects(reel.tag)
 })
