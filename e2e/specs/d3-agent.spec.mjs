@@ -104,10 +104,12 @@ test('director_apply capture and record put images and a video on the canvas', a
 
 test('director_apply works on the open editor and capture uses its engine', async ({ reel, page }) => {
   const { id } = await director(reel)
-  const res = await reel.mcp('director_apply', { target_node: id, commands: [{ op: 'add_character', ref: 'x', at: { x: 0, z: 0.3 } }, { op: 'capture', ref: 'director-main-camera' }] })
+  const { revision } = await reel.mcp('director_apply', { target_node: id, commands: [{ op: 'read' }] })
+  const res = await reel.mcp('director_apply', { target_node: id, base_revision: revision, commands: [{ op: 'add_character', ref: 'x', at: { x: 0, z: 0.3 } }, { op: 'capture', ref: 'director-main-camera' }] })
   expect(res.outputs[0].nodes).toHaveLength(1)
   await openNav(page, 'scene')
-  await expect(page.locator('.d3-tree-row', { hasText: (await summary(reel, id)).characters[0].label })).toBeVisible()
+  const added = (await summary(reel, id)).characters.find((c) => c.id === res.ref_ids.x)
+  await expect(page.locator('.d3-tree-row', { hasText: added.label })).toBeVisible()
   expect((await summary(reel, id)).cameras[0].id).toBe('director-main-camera')
 })
 

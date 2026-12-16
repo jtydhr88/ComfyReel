@@ -18,12 +18,15 @@ async function dropNamed(part) {
 
 const projectOfUrl = (page) => new URL(page.url()).searchParams.get('project')
 
+const stored = (id) => comfy(`/comfyreel/projects/${id}`).then((p) => p?.nodes ?? [], () => [])
+
 test('home tiles open new canvases with the picked start node', async ({ reel, page }) => {
   await page.goto(`${COMFY}/comfyreel/`)
   await page.getByRole('button', { name: 'Z-Image Turbo', exact: true }).click()
   await expect(page.locator('.react-flow__pane')).toBeVisible()
   const first = projectOfUrl(page)
   reel.projects.push(first)
+  await expect.poll(async () => (await stored(first)).map((n) => n.data.model)).toContain('z-image-turbo')
   await reel.open(first)
   await expect.poll(async () => (await reel.canvas()).nodes.map((n) => n.model)).toContain('z-image-turbo')
   await page.goto(`${COMFY}/comfyreel/`)
@@ -31,6 +34,7 @@ test('home tiles open new canvases with the picked start node', async ({ reel, p
   await expect(page.locator('.react-flow__pane')).toBeVisible()
   const second = projectOfUrl(page)
   reel.projects.push(second)
+  await expect.poll(async () => (await stored(second)).map((n) => n.type)).toContain('audio')
   await reel.open(second)
   await expect.poll(async () => (await reel.canvas()).nodes.map((n) => n.type)).toContain('audio')
   await page.goto(`${COMFY}/comfyreel/`)
