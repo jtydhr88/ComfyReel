@@ -98,7 +98,9 @@
 .cr-subjlib-tabs { margin: 0; padding: 0; flex-wrap: wrap; }
 .cr-subjlib-bar .cr-home-create { margin: 0; flex: none; }
 .cr-subjlib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--space-2xl); }
-.cr-subjlib-acts { display: flex; gap: var(--space-sm); }
-.cr-subjlib-acts button { flex: 1; height: 28px; border-radius: var(--radius-md); background: var(--chip); color: var(--fg); font-size: 12px; }
-.cr-subjlib-acts button:hover { background: var(--chip-hover); }
-.cr-subjlib-acts button.is-primary { background: var(--fg); color: var(--gray-17); }
+.cr-subjlib-grid .cr-lib-card > button:first-child { cursor: default; }
+.cr-subjlib-acts { position: absolute; top: 0; left: 0; right: 0; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-md); background: var(--black-65); opacity: 0; transition: opacity 0.15s; }
+.cr-lib-card:hover .cr-subjlib-acts { opacity: 1; }
+.cr-subjlib-acts button { height: 24px; padding: 0 8px; border-radius: var(--radius-md); color: var(--white); font-size: 13px; }
+.cr-subjlib-acts button:hover { background: var(--white-10); }
+.cr-subjlib-grid .cr-lib-del { z-index: 1; }

@@ -12,7 +12,7 @@ const remove = async (s: Subject) => {
   if (await ask({ title: t('massets.deleteSubject'), message: t('massets.deleteSubjectAsk'), confirm: t('massets.delete'), danger: true })) await removeSubject(s.id)
 }
 
-export function SubjectLibrary({ onAdd, builtins = false }: { onAdd?: (s: Subject) => void; builtins?: boolean }) {
+export function SubjectLibrary({ builtins = false }: { builtins?: boolean }) {
   const subjects = useLibrary((s) => s.subjects)
   const cast = useCast((s) => s.cast)
   const [filter, setFilter] = useState<SubjectKind | 'all'>('all')
@@ -32,15 +32,10 @@ export function SubjectLibrary({ onAdd, builtins = false }: { onAdd?: (s: Subjec
       <div className="cr-subjlib-grid">
         {list.map((s) => (
           <div key={s.id} className="cr-lib-card" title={s.description}>
-            <button title={t('subj.edit')} onClick={() => setEditing(s)}><img src={s.image} loading="lazy" /></button>
+            <button tabIndex={-1} aria-disabled="true"><img src={s.image} loading="lazy" /></button>
             <span>{s.name} · {t(`library.one.${s.kind}`)}</span>
+            <div className="cr-subjlib-acts"><button onClick={() => setEditing(s)}>{t('massets.edit')}</button></div>
             <button className="cr-lib-del" title={t('massets.deleteSubject')} onClick={() => void remove(s)}><IconClose size={12} /></button>
-            {onAdd && (
-              <div className="cr-subjlib-acts">
-                <button onClick={() => setEditing(s)}>{t('massets.edit')}</button>
-                <button className="is-primary" onClick={() => onAdd(s)}>{t('massets.toCanvas')}</button>
-              </div>
-            )}
           </div>
         ))}
         {shownCast.map((s) => (

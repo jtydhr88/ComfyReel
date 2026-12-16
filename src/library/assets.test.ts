@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { media, node } from '../__tests__/graph'
 import { serveReel } from '../__tests__/reelApi'
 import {
-  addAssets, assetLook, assetMedia, assetPrompt, assetReady, assetText, loadAssets, canCreateSubject, canSaveAsset, draftOf, matchesAsset, mediaDraft, moveAssets, removeAssets,
+  addAssets, assetLook, assetMedia, assetPrompt, assetReady, assetText, importSubjects, loadAssets, canCreateSubject, canSaveAsset, draftOf, matchesAsset, mediaDraft, moveAssets, removeAssets,
   renameAsset, retagAssets, subjectPrefill, tagAssets, typeOfTags, updateAssets, useAssets, type MediaAsset,
 } from './assets'
 
@@ -123,5 +123,21 @@ describe('reading an asset', () => {
   it('matches a name and any of the tags picked', () => {
     const a = { ...asset([]), tags: ['scene', 'mine'] }
     expect([matchesAsset(a, 'fo', []), matchesAsset(a, 'FOX', ['other', 'mine']), matchesAsset(a, 'cat', []), matchesAsset(a, '', ['style'])]).toEqual([true, true, false, false])
+  })
+})
+
+describe('subjects turned into assets', () => {
+  it('sends the folder names of the kinds and the names of the default tags in the language shown', async () => {
+    const reel = serveReel()
+    await importSubjects()
+    const type = (x: string) => [x, `massets.type.${x}`]
+    expect(reel.requests).toEqual([{
+      method: 'POST',
+      path: '/api/comfyreel/media-assets/import-subjects',
+      body: {
+        folders: { ...Object.fromEntries(['character', 'scene', 'prop', 'other'].map(type)), effect: 'library.kind.effect' },
+        tags: Object.fromEntries(['character', 'scene', 'prop', 'style', 'audio', 'other'].map(type)),
+      },
+    }])
   })
 })

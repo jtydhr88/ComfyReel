@@ -162,7 +162,6 @@
   "subj.created": "Subject created successfully",
   "subj.updated": "Subject updated successfully",
   "subj.saveFailed": "Save failed:",
-  "subj.edit": "Edit subject",
   "subj.viewsSetup": "Views and prompts",
   "subj.viewsHint": "Pick the views to generate and edit their prompts. Your changes are kept for next time.",
   "subj.viewReset": "Reset",

@@ -1,6 +1,6 @@
 import { T } from '../lib/env.mjs'
 import { expect, test } from '../lib/fixtures.mjs'
-import { comfy, readItems } from '../lib/reel.mjs'
+import { comfy, pruneItems, readItems } from '../lib/reel.mjs'
 
 const tip = (root, text) => root.locator(`[title="${text}"], [data-tip="${text}"]`).first()
 
@@ -12,32 +12,45 @@ async function openAssets(reel, page) {
   return page.locator('.cr-drawer')
 }
 
-test('subject library in the asset library dialog: find a subject by its kind, edit it, use it and delete it', async ({ reel, page }) => {
+const openRefs = async (reel, page, id) => {
+  await reel.select(id)
+  await page.locator('.cr-gen .cr-gen-refs .cr-chip', { hasText: T('gen.reference') }).first().click()
+  return page.locator('.cr-ref-menu')
+}
+
+const linkedTo = async (reel, id) => {
+  const { nodes, links } = await reel.canvas()
+  return nodes.filter((n) => links.some((l) => l.source === n.id && l.target === id))
+}
+
+test('subject library in the asset library dialog: find a subject by its kind, edit it, reference it from a generator and delete it', async ({ reel, page }) => {
   await reel.start()
   const { url } = await reel.upload('image')
-  await comfy('/api/comfyreel/subjects', { method: 'POST', body: { items: [{ id: `lib-${reel.tag}`, name: `lib-${reel.tag}`, kind: 'prop', description: 'a lamp', image: url, angles: [url], created: Date.now() }] } })
+  await comfy('/api/comfyreel/subjects', { method: 'POST', body: { items: [{ id: `lib-${reel.tag}`, name: `lib-${reel.tag}`, kind: 'character', description: 'a fox', image: url, angles: [url], created: Date.now() }] } })
   await page.getByRole('button', { name: T('toolbar.history') }).first().click()
   const dialog = page.locator('.cr-libdlg')
   await dialog.locator('.cr-libdlg-nav button', { hasText: T('massets.saved') }).click()
   await dialog.locator('.cr-libdlg-tabs button', { hasText: T('massets.subjects') }).click()
-  await dialog.locator('.cr-subjlib-tabs button', { hasText: T('library.kind.prop') }).click()
+  await dialog.locator('.cr-subjlib-tabs button', { hasText: T('library.kind.character') }).click()
   const card = dialog.locator('.cr-lib-card', { hasText: `lib-${reel.tag}` })
   await expect(card).toBeVisible()
   await dialog.locator('.cr-subjlib-tabs button', { hasText: T('library.kind.scene') }).click()
   await expect(card).toHaveCount(0)
-  await dialog.locator('.cr-subjlib-tabs button', { hasText: T('library.kind.prop') }).click()
+  await dialog.locator('.cr-subjlib-tabs button', { hasText: T('library.kind.character') }).click()
   await card.hover()
+  await expect(card.locator('.cr-subjlib-acts button')).toHaveText([T('massets.edit')])
   await card.getByRole('button', { name: T('massets.edit'), exact: true }).click()
   await page.locator('.cr-subj .cr-subj-field input').fill(`lib2-${reel.tag}`)
   await page.locator('.cr-subj .cr-subj-foot .is-primary').click()
   await expect.poll(async () => (await subjects()).some((s) => s.name === `lib2-${reel.tag}`)).toBe(true)
   const renamed = dialog.locator('.cr-lib-card', { hasText: `lib2-${reel.tag}` })
-  const before = (await reel.canvas()).nodes
-  await renamed.hover()
-  await renamed.getByRole('button', { name: T('massets.toCanvas'), exact: true }).click()
-  const added = await reel.added(before)
-  expect(added.output).toBe(url)
+  await dialog.locator(`[title="${T('massets.close')}"]`).click()
   await expect(dialog).toHaveCount(0)
+  const gen = await reel.add('image', { prompt: `a fox ${reel.tag}`, x: 900, y: 0 })
+  const refs = await openRefs(reel, page, gen)
+  await refs.locator('.cr-side-tabs button', { hasText: T('ref.tab.subjects') }).click()
+  await refs.locator(`.cr-ref-grid button[title="lib2-${reel.tag}"]`).click()
+  await expect.poll(async () => (await linkedTo(reel, gen)).map((n) => n.output)).toEqual([url])
   await page.getByRole('button', { name: T('toolbar.history') }).first().click()
   await dialog.locator('.cr-libdlg-nav button', { hasText: T('massets.saved') }).click()
   await dialog.locator('.cr-libdlg-tabs button', { hasText: T('massets.subjects') }).click()
@@ -45,6 +58,28 @@ test('subject library in the asset library dialog: find a subject by its kind, e
   await renamed.locator('.cr-lib-del').click()
   await page.getByRole('button', { name: T('massets.delete'), exact: true }).last().click()
   await expect.poll(async () => (await subjects()).some((s) => s.name.includes(reel.tag))).toBe(false)
+})
+
+test('a generator takes a saved asset as a reference from the asset library, which leaves the subject library out', async ({ reel, page }) => {
+  await reel.start()
+  const { url } = await reel.upload('image')
+  const name = `ref-${reel.tag}`
+  await comfy('/api/comfyreel/media-assets', { method: 'POST', body: { items: [{ id: name, name, type: 'other', cover: url, items: [{ type: 'image', data: { name, outputs: [url] }, addedAt: 1 }], created: Date.now() }] } })
+  const gen = await reel.add('image', { prompt: `a fox ${reel.tag}`, x: 900, y: 0 })
+  const refs = await openRefs(reel, page, gen)
+  await refs.locator('.cr-ref-actions button', { hasText: T('ref.library') }).click()
+  const dialog = page.locator('.cr-libdlg')
+  await expect(dialog.locator('.cr-libdlg-nav button[aria-pressed="true"]')).toHaveText(T('massets.history'))
+  await dialog.locator('.cr-libdlg-nav button', { hasText: T('massets.saved') }).click()
+  await expect(dialog.locator('.cr-libdlg-tabs button:not(.cr-chars-icon)')).toHaveText([T('massets.personal')])
+  await dialog.locator('.cr-assetgrid-card', { hasText: name }).locator('.cr-assetgrid-face').click()
+  await page.locator('.cr-asset-detail figcaption button', { hasText: T('massets.toCanvas') }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect.poll(async () => (await linkedTo(reel, gen)).map((n) => [n.type, n.output])).toEqual([['image', url]])
+  await page.getByRole('button', { name: T('toolbar.history') }).first().click()
+  await dialog.locator('.cr-libdlg-nav button', { hasText: T('massets.saved') }).click()
+  await expect(dialog.locator('.cr-libdlg-tabs button:not(.cr-chars-icon)')).toHaveText([T('massets.personal'), T('massets.subjects')])
+  await pruneItems('media-assets', (a) => a.id !== name)
 })
 
 test('assets drawer: folders, tag filter and batch actions', async ({ reel, page }) => {

@@ -9,10 +9,13 @@ interface Prefs { minimap: boolean; hideEdges: boolean; snap: boolean; comfyGest
 /** The node and side of a + handle the history was opened from: what is picked there is linked to that node. */
 export interface HistoryFrom { id: string; source: boolean; at: { x: number; y: number } }
 
+type PickTo = { refs: string } | 'agent' | null
+
 interface UiState extends Prefs {
   panel: Panel
   library: 'history' | 'saved'
   historyFrom: HistoryFrom | null
+  pickTo: PickTo
   assetSearch: boolean
   shortcuts: boolean
   instances: boolean
@@ -34,6 +37,7 @@ export const useUi = create<UiState>((set, get) => ({
   panel: null,
   library: 'history',
   historyFrom: null,
+  pickTo: null,
   assetSearch: false,
   shortcuts: false,
   instances: false,

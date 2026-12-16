@@ -1,7 +1,7 @@
 import { input, pick, rightClick } from '../lib/canvas.mjs'
 import { T } from '../lib/env.mjs'
 import { expect, test } from '../lib/fixtures.mjs'
-import { comfy, pruneItems, readItems } from '../lib/reel.mjs'
+import { comfy, pruneItems, readItems, readPref, writePref } from '../lib/reel.mjs'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -146,6 +146,52 @@ test('asset drawer: a whole folder sent from batch mode lands in a group named a
   const group = added.find((n) => n.type === 'group')
   expect(group.name).toBe(`set-${reel.tag}`)
   expect(added.filter((n) => n.type === 'image')).toHaveLength(3)
+  await clearAssets(reel.tag)
+})
+
+test('subjects other than characters move into the asset tree on the first load, in folders of their kind and with their tags', async ({ reel, page }) => {
+  const { url } = await reel.upload('image')
+  const tags = await readPref('media-asset-tags', [])
+  const roots = (await assetFolders()).filter((f) => !f.parent).map((f) => f.id)
+  const set = (await comfy('/api/comfyreel/folders', { method: 'POST', body: { scope: 'subjects', name: `set-${reel.tag}`, root: 'scene', parent: null } })).id
+  const subject = (id, kind, more = {}) => ({ id: `${id}-${reel.tag}`, name: `${id}-${reel.tag}`, kind, description: '', image: url, created: Date.now(), ...more })
+  await comfy('/api/comfyreel/subjects', { method: 'POST', body: { items: [
+    subject('hero', 'character'), subject('street', 'scene', { folder: set, tags: [`wet-${reel.tag}`] }), subject('lamp', 'prop'),
+  ] } })
+  await writePref('subjects-to-assets', null)
+  await reel.start()
+  expect((await readItems('subjects')).filter((s) => s.id.includes(reel.tag)).map((s) => s.id)).toEqual([`hero-${reel.tag}`])
+  const drawer = await openDrawer(page)
+  await row(drawer, T('massets.type.scene')).locator('.cr-tree-main').click()
+  await row(drawer, `set-${reel.tag}`).locator('.cr-tree-main').click()
+  await expect(row(drawer, `street-${reel.tag}`)).toBeVisible()
+  await row(drawer, T('massets.type.prop')).locator('.cr-tree-main').click()
+  await expect(row(drawer, `lamp-${reel.tag}`)).toBeVisible()
+  await tip(drawer, T('massets.filter')).click()
+  await page.locator('.cr-lib-filter .cr-lib-chips button', { hasText: `wet-${reel.tag}` }).click()
+  await page.locator('.cr-lib-filter footer .is-primary').click()
+  await expect(drawer.locator('.cr-asset-row', { hasText: reel.tag })).toHaveCount(1)
+  await expect(row(drawer, `street-${reel.tag}`)).toContainText(`${T('massets.type.scene')} / set-${reel.tag}`)
+  await tip(drawer, T('massets.filter')).click()
+  await page.locator('.cr-lib-filter header button').click()
+  await page.locator('.cr-lib-filter footer .is-primary').click()
+
+  await row(drawer, `lamp-${reel.tag}`).locator('.cr-tree-main').click()
+  const pop = page.locator('.cr-asset-pop')
+  const before = (await reel.canvas()).nodes
+  await pop.locator('footer button', { hasText: T('massets.toCanvas') }).click()
+  const added = await reel.added(before)
+  expect([added.type, added.output, added.name]).toEqual(['image', url, `lamp-${reel.tag}`])
+
+  await drawer.locator('.cr-asset-manage').click()
+  const dialog = page.locator('.cr-libdlg')
+  await dialog.locator('.cr-libdlg-tabs button', { hasText: T('massets.subjects') }).click()
+  await expect(dialog.locator('.cr-lib-card', { hasText: reel.tag }).locator('> span')).toHaveText([`hero-${reel.tag} · ${T('library.one.character')}`])
+
+  for (const f of (await assetFolders()).filter((x) => !x.parent && !roots.includes(x.id))) await comfy(`/api/comfyreel/folders/${f.id}`, { method: 'DELETE' })
+  await comfy(`/api/comfyreel/folders/${set}`, { method: 'DELETE' })
+  await pruneItems('subjects', (s) => !s.id.includes(reel.tag))
+  await writePref('media-asset-tags', tags)
   await clearAssets(reel.tag)
 })
 

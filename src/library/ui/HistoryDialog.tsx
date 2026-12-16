@@ -7,6 +7,7 @@ import { BASE } from '../../canvas/layout'
 import { backfillHistory, loadHistory, rateHistory, removeHistory, useHistory, type HistoryEntry } from '../library'
 import { mediaDraft } from '../assets'
 import { openSaveAsset } from './AssetDialogs'
+import { sendPicked } from './assetActions'
 import { freeSpot } from '../../canvas/placement'
 import { ratingOf, setRating } from '../../canvas/rating'
 import { useReel } from '../../canvas/store'
@@ -125,7 +126,9 @@ export function HistoryPane({ close }: { close: () => void }) {
     const all = srcs.every((s) => picked.includes(s))
     setPicked(all ? picked.filter((s) => !srcs.includes(s)) : [...new Set([...picked, ...srcs])])
   }
+  const sent = (list: HistoryEntry[]) => sendPicked(list.map((e) => ({ name: e.name, kind: e.kind, src: e.src })))
   const place = (list: HistoryEntry[]) => {
+    if (sent(list)) return close()
     // opened from a node's + handle: the picks go beside that node and are linked to it
     const from = useUi.getState().historyFrom
     const center = from?.at ?? rf.screenToFlowPosition({ x: innerWidth / 2, y: innerHeight / 2 })
@@ -144,6 +147,7 @@ export function HistoryPane({ close }: { close: () => void }) {
     setViewing(e.src)
   }
   const toCanvas = (e: HistoryEntry) => {
+    if (sent([e])) return close()
     const node = nodeOf(e)
     if (node) focus(node)
     else place([e])

@@ -162,7 +162,6 @@
   "subj.created": "主体创建成功",
   "subj.updated": "主体更新成功",
   "subj.saveFailed": "保存失败：",
-  "subj.edit": "编辑主体",
   "subj.viewsSetup": "视角和提示词",
   "subj.viewsHint": "选择要生成的视角并修改提示词，修改会保留到下次。",
   "subj.viewReset": "恢复默认",

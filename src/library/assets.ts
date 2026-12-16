@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import { shownName } from '../canvas/derive'
 import { currentOutput, isMedia, type NodePatch, type ReelNode } from '../canvas/store'
 import type { Kind } from '../generation/models'
+import { call, send } from '../platform/comfy/api'
 import { t } from '../platform/i18n'
 import { listItems, syncItems } from '../platform/comfy/userStore'
 import { shortId } from '../platform/id'
@@ -99,6 +100,13 @@ export const matchesAsset = (a: MediaAsset, query: string, tags: string[]) =>
   (!query.trim() || a.name.toLowerCase().includes(query.trim().toLowerCase())) && (!tags.length || tags.some((x) => a.tags?.includes(x)))
 
 export const useAssets = create<{ assets: MediaAsset[] }>(() => ({ assets: [] }))
+
+const typeNames = (types: string[]) => Object.fromEntries(types.map((x) => [x, t(`massets.type.${x}`)]))
+
+export const importSubjects = () => call('/comfyreel/media-assets/import-subjects', send('POST', {
+  folders: { ...typeNames(['character', 'scene', 'prop', 'other']), effect: t('library.kind.effect') },
+  tags: typeNames(ASSET_TYPES),
+}))
 
 export async function loadAssets() {
   useAssets.setState({ assets: await listItems<MediaAsset>('media-assets') })

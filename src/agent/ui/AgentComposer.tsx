@@ -4,8 +4,9 @@ import { defaultProvider, sendMessage, stopTurn, useBot } from '../bot'
 import { sizeError, uploadFile } from '../../platform/comfy/api'
 import { attach, blankSetting, buildRequest, detach, options, setterSummary, useAgentMode, type Attached } from '../modes'
 import { t } from '../../platform/i18n'
-import { loadSubjects, useLibrary, type Subject } from '../../library/library'
+import { useLibrary, type Subject } from '../../library/library'
 import { ASSET_FOLDER_MIME, ASSET_MIME, endRef, REF_MIME } from '../../canvas/refDrag'
+import { useUi } from '../../canvas/ui/uiState'
 import { droppedAssets, toAgent } from '../../library/ui/assetActions'
 import { useSkills } from '../../skills/skills'
 import { currentOutput, useReel, type ReelNode } from '../../canvas/store'
@@ -62,32 +63,14 @@ export function pickLocal() {
 
 function AttachMenu() {
   const ref = useRef<HTMLButtonElement>(null)
-  const [open, setOpen] = useState<'menu' | 'library' | null>(null)
-  const subjects = useLibrary((s) => s.subjects)
-  const nodes = useReel((s) => s.nodes).filter((n) => (n.type === 'image' || n.type === 'video') && currentOutput(n))
-  const library = () => { setOpen('library'); void loadSubjects() }
+  const [open, setOpen] = useState(false)
+  const library = () => { setOpen(false); useUi.setState({ panel: 'history', library: 'saved', pickTo: 'agent' }) }
   return (
     <>
-      <button ref={ref} className="cr-gen-icon" title={t('director.attach')} onClick={() => setOpen(open ? null : 'menu')}><IconPlus size={18} /></button>
-      <Popover anchor={ref.current} open={open === 'menu'} onClose={() => setOpen(null)} className="cr-zoom-menu cr-attach-menu">
-        <button onClick={() => { setOpen(null); pickLocal() }}><span><IconUpload size={16} />{t('director.localUpload')}</span></button>
+      <button ref={ref} className="cr-gen-icon" title={t('director.attach')} onClick={() => setOpen(!open)}><IconPlus size={18} /></button>
+      <Popover anchor={ref.current} open={open} onClose={() => setOpen(false)} className="cr-zoom-menu cr-attach-menu">
+        <button onClick={() => { setOpen(false); pickLocal() }}><span><IconUpload size={16} />{t('director.localUpload')}</span></button>
         <button onClick={library}><span><IconPalette size={16} />{t('director.fromLibrary')}</span></button>
-      </Popover>
-      <Popover anchor={ref.current} open={open === 'library'} onClose={() => setOpen(null)} className="cr-library-pick">
-        <h4>{t('director.subjects')}</h4>
-        {subjects.length === 0 && <div className="cr-side-empty">{t('director.noSubjects')}</div>}
-        <div className="cr-library-grid">
-          {subjects.map((s) => <button key={s.id} title={s.name} onClick={() => attach(subjectItem(s))}><img src={s.image} /><span>{s.name}</span></button>)}
-        </div>
-        <h4>{t('director.canvasMedia')}</h4>
-        {nodes.length === 0 && <div className="cr-side-empty">{t('director.noCanvasMedia')}</div>}
-        <div className="cr-library-grid">
-          {nodes.map((n) => (
-            <button key={n.id} title={n.data.name} onClick={() => attach(nodeItem(n))}>
-              {n.type === 'video' ? <video src={currentOutput(n)!} muted /> : <img src={currentOutput(n)!} />}<span>{n.data.name}</span>
-            </button>
-          ))}
-        </div>
       </Popover>
     </>
   )
