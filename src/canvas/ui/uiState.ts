@@ -13,7 +13,7 @@ type PickTo = { refs: string } | 'agent' | null
 
 interface UiState extends Prefs {
   panel: Panel
-  library: 'history' | 'saved'
+  library: 'history' | 'saved' | 'uploads'
   historyFrom: HistoryFrom | null
   pickTo: PickTo
   assetSearch: boolean

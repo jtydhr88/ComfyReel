@@ -199,6 +199,19 @@ class HistoryEntry(Base):
     removed: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
+class Upload(Base):
+    __tablename__ = "comfyreel_uploads"
+    __table_args__ = (Index("ix_comfyreel_uploads_user_seq", "user", "seq"), {"sqlite_autoincrement": True})
+
+    seq:     Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user:    Mapped[str] = mapped_column(String)
+    src:     Mapped[str] = mapped_column(String)
+    kind:    Mapped[str] = mapped_column(String)
+    name:    Mapped[str] = mapped_column(String, default="")
+    project: Mapped[str] = mapped_column(String, default="")
+    created: Mapped[int] = mapped_column(Integer)
+
+
 class CustomWorkflow(Base):
     __tablename__ = "comfyreel_custom_workflows"
 

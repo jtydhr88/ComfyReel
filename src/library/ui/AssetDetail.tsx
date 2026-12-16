@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 
+import { useUi } from '../../canvas/ui/uiState'
 import { t } from '../../platform/i18n'
 import { assetLook, assetMedia, type MediaAsset } from '../assets'
 import { useEscape } from '../../ui/escape'
@@ -21,6 +22,7 @@ function Stage({ asset }: { asset: MediaAsset }) {
 
 export function AssetDetail({ list, first, onAdd, onClose }: Props) {
   const [id, setId] = useState(first)
+  const toAgent = useUi((s) => s.pickTo === 'agent')
   const at = list.findIndex((a) => a.id === id)
   const asset = list[at]
   useEscape(onClose)
@@ -34,7 +36,7 @@ export function AssetDetail({ list, first, onAdd, onClose }: Props) {
           <b title={asset.name}>{asset.name || t('massets.unnamed')}</b>
           <small>{t('massets.createdAt')} {stamp(asset.created)}</small>
           <span className="cr-gen-fill" />
-          <button onClick={() => onAdd(asset)}><IconPlus size={14} />{t('massets.toCanvas')}</button>
+          <button onClick={() => onAdd(asset)}><IconPlus size={14} />{t(toAgent ? 'massets.add' : 'massets.toCanvas')}</button>
           <button title={t('massets.download')} onClick={() => downloadAssets([asset])}><IconDownload size={14} /></button>
           <button className="is-danger" title={t('massets.delete')} onClick={() => void deleteAsset(asset, t('massets.deleteMaterial')).then((gone) => gone && onClose())}>
             <IconTrash size={14} />

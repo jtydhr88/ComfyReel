@@ -362,6 +362,7 @@
   "parity.mention.kind.video": "Videos",
   "parity.mention.kind.audio": "Audio",
   "parity.mention.kind.text": "Text",
+  "parity.mention.assets": "Assets",
   "parity.chat.history": "Chat history",
   "parity.chat.search": "Search chats",
   "parity.chat.none": "No chats yet",

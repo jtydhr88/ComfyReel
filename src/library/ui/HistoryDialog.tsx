@@ -7,7 +7,8 @@ import { BASE } from '../../canvas/layout'
 import { backfillHistory, loadHistory, rateHistory, removeHistory, useHistory, type HistoryEntry } from '../library'
 import { mediaDraft } from '../assets'
 import { openSaveAsset } from './AssetDialogs'
-import { sendPicked } from './assetActions'
+import { attachMedia, sendPicked } from './assetActions'
+import { ApplyButton } from './ApplyButton'
 import { freeSpot } from '../../canvas/placement'
 import { ratingOf, setRating } from '../../canvas/rating'
 import { useReel } from '../../canvas/store'
@@ -32,7 +33,7 @@ const RATINGS: Rating[] = ['all', 'unrated', 1, 2, 3, 4, 5]
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
-function Cell({ e }: { e: HistoryEntry }) {
+export function Cell({ e }: { e: Pick<HistoryEntry, 'kind' | 'src' | 'name'> }) {
   const [length, setLength] = useState(0)
   const badge = length > 0 && <span className="cr-hist-length">{clock(length)}</span>
   if (e.kind === 'image') return <img src={e.src} loading="lazy" />
@@ -74,6 +75,7 @@ export function HistoryPane({ close }: { close: () => void }) {
   const nodes = useReel((s) => s.nodes)
   const project = useReel((s) => s.id)
   const entries = useHistory((s) => s.entries)
+  const toAgentOnly = useUi((s) => s.pickTo === 'agent')
   const rf = useReactFlow()
   const focus = useFocusNode()
   const [scope, setScope] = useState<'all' | 'canvas'>('all')
@@ -126,7 +128,8 @@ export function HistoryPane({ close }: { close: () => void }) {
     const all = srcs.every((s) => picked.includes(s))
     setPicked(all ? picked.filter((s) => !srcs.includes(s)) : [...new Set([...picked, ...srcs])])
   }
-  const sent = (list: HistoryEntry[]) => sendPicked(list.map((e) => ({ name: e.name, kind: e.kind, src: e.src })))
+  const media = (list: HistoryEntry[]) => list.map((e) => ({ name: e.name, kind: e.kind, src: e.src }))
+  const sent = (list: HistoryEntry[]) => sendPicked(media(list))
   const place = (list: HistoryEntry[]) => {
     if (sent(list)) return close()
     // opened from a node's + handle: the picks go beside that node and are linked to it
@@ -179,6 +182,7 @@ export function HistoryPane({ close }: { close: () => void }) {
     download: () => chosen.forEach((e) => download(e.src)),
     save: () => saveEntries(chosen),
     add: () => { place(chosen); close() },
+    agent: () => { attachMedia(media(chosen)); close() },
   }
 
   return (
@@ -242,7 +246,7 @@ export function HistoryPane({ close }: { close: () => void }) {
                       {entryRating(e) > 0 && <span className="cr-hist-stars">{'★'.repeat(entryRating(e))}</span>}
                       {!batch && (
                         <span className="cr-hist-acts" onClick={(ev) => ev.stopPropagation()}>
-                          <button title={t('chars.addToCanvas')} onClick={() => toCanvas(e)}><IconPlus size={14} /></button>
+                          {!toAgentOnly && <button title={t('chars.addToCanvas')} onClick={() => toCanvas(e)}><IconPlus size={14} /></button>}
                           <button title={t('tools.download')} onClick={() => download(e.src)}><IconDownload size={14} /></button>
                           <button className="is-danger" title={t('home.delete')} onClick={() => removeOne(e)}><IconTrash size={14} /></button>
                         </span>
@@ -262,6 +266,7 @@ export function HistoryPane({ close }: { close: () => void }) {
             onRate={rateOne}
             onSave={(e) => { setViewing(null); saveEntries([e]) }}
             onAdd={toCanvas}
+            addLabel={t(toAgentOnly ? 'massets.add' : 'chars.addToCanvas')}
             onDelete={removeOne}
             onClose={() => setViewing(null)}
           />
@@ -274,7 +279,7 @@ export function HistoryPane({ close }: { close: () => void }) {
             <button className="cr-hist-act" disabled={!chosen.length} onClick={act.download}><IconDownload size={14} />{t('tools.download')}</button>
             <button ref={rateRef} className="cr-hist-act" disabled={!chosen.length} onClick={() => setPop('rate')}>☆ {t('hist.rate')}</button>
             <button className="cr-hist-act" disabled={!chosen.length} onClick={act.save}>{t('hist.save')}</button>
-            <button className="cr-hist-act is-primary" disabled={!chosen.length} onClick={act.add}><IconPlus size={14} />{t('chars.addToCanvas')}</button>
+            <ApplyButton className="cr-hist-act is-primary" disabled={!chosen.length} onCanvas={act.add} onAgent={act.agent} />
           </footer>
         )}
         <Popover anchor={ratingRef.current} open={pop === 'rating'} onClose={() => setPop(null)} placement="bottom" className="cr-zoom-menu cr-drawer-menu">

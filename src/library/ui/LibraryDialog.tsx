@@ -8,10 +8,11 @@ import { AssetGrid } from './AssetGrid'
 import { HistoryPane } from './HistoryDialog'
 import { IconNav } from './libraryIcons'
 import { SubjectLibrary } from './SubjectLibrary'
+import { UploadsPane } from './UploadsPane'
 import '../../styles/library.css'
 import '../../styles/media-assets.css'
 
-const SECTIONS = ['history', 'saved'] as const
+const SECTIONS = ['history', 'saved', 'uploads'] as const
 
 function SavedPane({ close }: { close: () => void }) {
   const picking = useUi((s) => !!s.pickTo)
@@ -49,7 +50,7 @@ export function LibraryDialog() {
             )
           })}
         </aside>
-        {section === 'history' ? <HistoryPane close={close} /> : <SavedPane close={close} />}
+        {section === 'history' ? <HistoryPane close={close} /> : section === 'saved' ? <SavedPane close={close} /> : <UploadsPane close={close} />}
       </div>
     </div>
   )

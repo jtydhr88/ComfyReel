@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 import { t } from '../../platform/i18n'
 import { addAssetFolder, addAssetTag, canNest, folderPath, TAG_MAX, tagClash, tagLabel, tagList, useAssetLibrary } from '../assetLibrary'
@@ -6,9 +7,11 @@ import { NAME_MAX } from '../assets'
 import { IconFolder } from '../../ui/assetIcons'
 import { IconCheck, IconChevron, IconClose, IconPlus } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
+import { useEscape } from '../../ui/escape'
 import { toast } from '../../ui/Toast'
 
 const ROOT = ''
+const FOLDER_MAX = 20
 
 function NewFolder({ parent, depth, onDone }: { parent: string; depth: number; onDone: () => void }) {
   const [name, setName] = useState('')
@@ -74,6 +77,39 @@ export function FolderPick({ value, onChange }: { value: string | undefined; onC
         {row(ROOT, t('massets.rootFolder'), 0)}
       </Popover>
     </>
+  )
+}
+
+export function FolderDialog({ onSubmit, onClose }: { onSubmit: (name: string) => Promise<void>; onClose: () => void }) {
+  const [name, setName] = useState('')
+  const [busy, setBusy] = useState(false)
+  const ready = !!name.trim() && !busy
+  const submit = async () => {
+    if (!ready) return
+    setBusy(true)
+    await onSubmit(name.trim()).finally(() => setBusy(false))
+  }
+  useEscape(() => { if (!busy) onClose() })
+  return createPortal(
+    <div className="cr-ask-mask">
+      <div className="cr-ask-dialog cr-folder-dialog" role="dialog">
+        <header><b>{t('massets.newFolder')}</b><button title={t('ask.cancel')} disabled={busy} onClick={onClose}><IconClose size={16} /></button></header>
+        <label className="cr-folder-field">
+          <span>{t('massets.folderName')} <em>*</em></span>
+          <span className="cr-folder-input">
+            <input autoFocus value={name} maxLength={FOLDER_MAX} disabled={busy} placeholder={t('massets.folderPlaceholder')}
+              onChange={(e) => setName(e.target.value.slice(0, FOLDER_MAX))}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) void submit() }} />
+            <small>{name.length}/{FOLDER_MAX}</small>
+          </span>
+        </label>
+        <footer>
+          <button disabled={busy} onClick={onClose}>{t('ask.cancel')}</button>
+          <button className="is-primary" disabled={!ready} onClick={() => void submit()}>{t('massets.save')}</button>
+        </footer>
+      </div>
+    </div>,
+    document.body,
   )
 }
 

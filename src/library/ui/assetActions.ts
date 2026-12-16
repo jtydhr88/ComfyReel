@@ -31,7 +31,7 @@ interface PickedMedia { name: string; kind: MediaKind; src: string }
 
 const mediaOf = (assets: MediaAsset[]): PickedMedia[] => assets.flatMap((a) => assetMedia(a).map((m) => ({ name: a.name, kind: m.kind, src: m.src })))
 
-function attachMedia(media: PickedMedia[]) {
+export function attachMedia(media: PickedMedia[]) {
   if (!media.length) return toast(t('massets.noAgentContent'), true)
   media.forEach((m) => attach({ id: '', ...m }))
   useBot.setState({ open: true })

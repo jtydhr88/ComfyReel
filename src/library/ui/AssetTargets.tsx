@@ -35,6 +35,7 @@ export function TagList({ ids }: { ids: string[] }) {
       <div className="cr-lib-menu-head">{t('massets.tags')}<button title={t('massets.newTag')} onClick={() => setAdding(true)}><IconPlus size={14} /></button></div>
       {adding && <NewTag onCreate={(tag) => void tagAssets(ids, tag, true)} onDone={() => setAdding(false)} />}
       {tagList().map((tag) => <button key={tag} onClick={() => void tagAssets(ids, tag, !has(tag))}>{tagLabel(tag)}{has(tag) && <IconCheck />}</button>)}
+      {!tagList().length && <div className="cr-lib-menu-empty">{t('massets.noTags')}</div>}
     </>
   )
 }

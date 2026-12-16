@@ -30,6 +30,7 @@ import { customData, refId } from '../../actions/store'
 import { TextNode } from '../../nodes/TextNode'
 import { freeNear, GAP, sizeOfNew } from '../placement'
 import { nodeDrag, nodeDragStart, nodeDragStop } from '../../library/nodeDrop'
+import { recordUploads } from '../../library/uploads'
 import { editData, isEdit, nodeById, useReel, type ReelNode } from '../store'
 import { useCanvasDrop } from './canvasDrop'
 import { useEdit } from '../../timeline/editStore'
@@ -239,7 +240,10 @@ export function Canvas() {
     if (choice === 'history' || choice === 'library') return setPanel(choice)
     if (choice === 'director') return useBot.setState({ open: true })
     if (choice === 'upload') return void chooseFiles('image/*,video/*,audio/*', true).then((files) => placeUploads(files, at))
-    if (choice === 'breakdown') return void pickFiles('video/*', false).then(([v]) => v && useTool.getState().open(addNode('video', at, { outputs: [v.url], name: v.name }), 'breakdown'))
+    if (choice === 'breakdown') {
+      return void pickFiles('video/*', false).then(recordUploads)
+        .then(([v]) => v && useTool.getState().open(addNode('video', at, { outputs: [v.url], name: v.name }), 'breakdown'))
+    }
     const describes = choice === 'text' && !!m.from?.source && nodeById(m.from.id)?.type === 'image'
     const fresh = describes ? { prompt: t('text.describePrompt') } : {}
     const id = choice === 'edit' ? addNode('video', at, editData()) : action ? addNode('custom', at, customData(action)) : addNode(choice as Kind, at, fresh)

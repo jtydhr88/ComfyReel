@@ -5,6 +5,7 @@ import { t } from '../../platform/i18n'
 import { uploadFile } from '../../platform/comfy/api'
 import { loadAssetLibrary } from '../assetLibrary'
 import { addAssets, mediaDraft, NAME_MAX, typeOfTags, type Draft } from '../assets'
+import { recordUploads } from '../uploads'
 import { useEscape } from '../../ui/escape'
 import { kindOfFile } from '../../ui/files'
 import { IconClose } from '../../ui/icons'
@@ -82,6 +83,7 @@ export function SaveAssetDialog({ drafts, onClose }: { drafts: Draft[]; onClose:
     const nameOf = (d: Draft) => (named ? name.trim() || d.name : names[d.key] ?? d.name)
     try {
       await addAssets(list.map((d) => ({ name: nameOf(d), type, cover: d.cover, folder, tags: tags.length ? tags : undefined, items: [d.item] })))
+      recordUploads(uploaded.map((u) => ({ url: u.url!, kind: u.kind, name: u.name })))
       toast(list.length > 1 ? t('massets.createdMany', list.length) : t('massets.created'))
       onClose()
     } catch {

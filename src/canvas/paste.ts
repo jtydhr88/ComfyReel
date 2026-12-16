@@ -1,6 +1,7 @@
 import type { XYPosition } from '@xyflow/react'
 import { create } from 'zustand'
 
+import { recordUploads } from '../library/uploads'
 import { TEXT_LIMIT } from '../nodes/textDocs'
 import { t } from '../platform/i18n'
 import { uploadFile } from '../platform/comfy/api'
@@ -22,7 +23,9 @@ export async function placeUploads(files: File[], at: XYPosition) {
     const src = URL.createObjectURL(file)
     useUploads.setState({ [id]: { src, kind } })
     try {
-      useReel.getState().patch(id, { outputs: [await uploadFile(file, file.name)] })
+      const url = await uploadFile(file, file.name)
+      useReel.getState().patch(id, { outputs: [url] })
+      recordUploads([{ url, kind, name: baseName(file) }])
     } catch (e) {
       const { nodes, edges, setGraph } = useReel.getState()
       setGraph(nodes.filter((n) => n.id !== id), edges.filter((x) => x.source !== id && x.target !== id))

@@ -12,4 +12,5 @@ export const IconManage = () => stroke(16, (
 export const IconNav = {
   history: () => stroke(16, <><circle cx="10" cy="10" r="7" /><path d="M10 6v4l2.5 2" /></>),
   saved: () => stroke(16, <path d="M5.5 3h9v14L10 13.5 5.5 17z" />),
+  uploads: () => stroke(16, <path d="M10 13V3.5M6 7.5l4-4 4 4M4 13.5v1.5a1.5 1.5 0 001.5 1.5h9a1.5 1.5 0 001.5-1.5v-1.5" />),
 }

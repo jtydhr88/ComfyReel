@@ -3,6 +3,7 @@ import type { DragEvent } from 'react'
 
 import { applyTemplate, PRESET_MIME, useTemplates } from '../../generation/templates'
 import { droppedAssets, useToCanvas } from '../../library/ui/assetActions'
+import { recordUploads } from '../../library/uploads'
 import { isDocument, placeDocuments } from '../../nodes/textDocs'
 import { kindOfFile, uploadAll } from '../../ui/files'
 import { attempt } from '../../ui/Toast'
@@ -34,7 +35,7 @@ export function useCanvasDrop(hand: boolean) {
     // one file dropped on an empty picture, video or audio node of its kind fills that node
     const target = emptyMediaAt(at)
     const media = files.filter((f) => !isDocument(f))
-    if (target && media.length === 1 && kindOfFile(media[0].type) === target.type) attempt(uploadAll(media).then(([picked]) => fillWith(target.id, picked)))
+    if (target && media.length === 1 && kindOfFile(media[0].type) === target.type) attempt(uploadAll(media).then(recordUploads).then(([picked]) => fillWith(target.id, picked)))
     else void placeUploads(media, at)
   }
 }

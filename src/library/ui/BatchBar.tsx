@@ -10,6 +10,8 @@ import { IconFolder } from '../../ui/assetIcons'
 import { IconCheck, IconChevron, IconClose, IconDownload, IconPlus, IconTrash, stroke } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 import { toast } from '../../ui/Toast'
+import { useUi } from '../../canvas/ui/uiState'
+import { ApplyButton } from './ApplyButton'
 import { downloadAssets, toAgent, useToCanvas } from './assetActions'
 import { FolderTargets } from './AssetTargets'
 
@@ -23,6 +25,7 @@ export function BatchBar({ picked, ticked, all, onAll, onClear, onExit, onApplie
   const moveRef = useRef<HTMLButtonElement>(null)
   const tagRef = useRef<HTMLButtonElement>(null)
   const agent = useBot((s) => s.enabled !== false)
+  const reference = useUi((s) => !!s.pickTo && s.pickTo !== 'agent')
   const assets = useAssets((s) => s.assets)
   const folders = useAssetLibrary((s) => s.folders)
   const toCanvas = useToCanvas()
@@ -60,7 +63,7 @@ export function BatchBar({ picked, ticked, all, onAll, onClear, onExit, onApplie
     if (canvas) toCanvas(chosen, { group: groupNameOf(picked, ticked, assets, folders) })
     else toAgent(chosen)
     onExit()
-    if (canvas) onApplied?.()
+    onApplied?.()
   }
   return (
     <div className={`cr-lib-batch${onApplied ? ' is-library' : ''}`}>
@@ -69,13 +72,20 @@ export function BatchBar({ picked, ticked, all, onAll, onClear, onExit, onApplie
         <i className={`cr-lib-check${count ? ' is-on' : ''}`}>{all ? <IconCheck size={12} /> : count > 0 && '–'}</i>{t('massets.selectedCount', count)}
       </button>
       <span className="cr-gen-fill" />
-      <button ref={addRef} className="cr-drawer-icon cr-lib-batch-add" title={t('massets.addTo')} disabled={!count} onClick={() => setPop('add')}>
-        <IconPlus size={16} /><IconChevron size={10} />
-      </button>
-      <button ref={moveRef} className="cr-drawer-icon" title={t('massets.moveTo')} disabled={!count} onClick={() => setPop('move')}><IconFolder size={16} /></button>
-      {onApplied && <button ref={tagRef} className="cr-drawer-icon" title={t('massets.editTag')} disabled={!picked.length} onClick={() => setPop('tag')}><IconTag /></button>}
-      <button className="cr-drawer-icon" title={t('massets.downloadLocal')} disabled={!count} onClick={() => downloadAssets(chosen)}><IconDownload size={16} /></button>
-      <button className="cr-drawer-icon is-danger" title={t('massets.delete')} disabled={!count} onClick={() => void remove()}><IconTrash size={16} /></button>
+      {!onApplied && (
+        <button ref={addRef} className="cr-drawer-icon cr-lib-batch-add" title={t('massets.addTo')} disabled={!count} onClick={() => setPop('add')}>
+          <IconPlus size={16} /><IconChevron size={10} />
+        </button>
+      )}
+      {!reference && (
+        <>
+          <button ref={moveRef} className="cr-drawer-icon" title={t('massets.moveTo')} disabled={!count} onClick={() => setPop('move')}><IconFolder size={16} /></button>
+          {onApplied && <button ref={tagRef} className="cr-drawer-icon" title={t('massets.editTag')} disabled={!picked.length} onClick={() => setPop('tag')}><IconTag /></button>}
+          <button className="cr-drawer-icon" title={t('massets.downloadLocal')} disabled={!count} onClick={() => downloadAssets(chosen)}><IconDownload size={16} /></button>
+          <button className="cr-drawer-icon is-danger" title={t('massets.delete')} disabled={!count} onClick={() => void remove()}><IconTrash size={16} /></button>
+        </>
+      )}
+      {onApplied && <ApplyButton className="cr-hist-act is-primary cr-lib-batch-apply" disabled={!count} onCanvas={() => add(true)} onAgent={() => add(false)} />}
       <Popover anchor={addRef.current} open={pop === 'add'} onClose={() => setPop(null)} className="cr-zoom-menu cr-lib-menu">
         {agent && <button onClick={() => add(false)}>{t('massets.toAgent')}</button>}
         <button onClick={() => add(true)}>{t('massets.toCanvas')}</button>

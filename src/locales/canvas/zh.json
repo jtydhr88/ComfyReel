@@ -362,6 +362,7 @@
   "parity.mention.kind.video": "视频",
   "parity.mention.kind.audio": "音频",
   "parity.mention.kind.text": "文本",
+  "parity.mention.assets": "资产",
   "parity.chat.history": "历史对话",
   "parity.chat.search": "搜索历史对话",
   "parity.chat.none": "暂无历史对话",

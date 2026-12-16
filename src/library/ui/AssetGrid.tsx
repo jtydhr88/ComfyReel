@@ -12,14 +12,16 @@ import { openSaveAsset } from './AssetDialogs'
 import { AssetDetail } from './AssetDetail'
 import { AssetMenu } from './AssetMenu'
 import { BatchBar } from './BatchBar'
-import { NewTag } from './AssetPickers'
+import { FolderDialog, NewTag } from './AssetPickers'
 import { NameInput } from './AssetRow'
 import { AssetThumb } from './AssetThumb'
 import { FolderGlyph } from './folderIcons'
 
 const RENAME_MAX = 20
 
-export function AssetGrid({ close }: { close: () => void }) {
+export interface AssetSelect { on: (a: MediaAsset) => boolean; dim: (a: MediaAsset) => boolean; toggle: (a: MediaAsset) => void }
+
+export function AssetGrid({ close, select }: { close: () => void; select?: AssetSelect }) {
   const assets = useAssets((s) => s.assets)
   const folders = useAssetLibrary((s) => s.folders)
   useAssetLibrary((s) => s.tags)
@@ -65,10 +67,16 @@ export function AssetGrid({ close }: { close: () => void }) {
       add(held)
     }
   }
+  const face = (e: Entry) => {
+    if (e.folder && (select || !batch)) return open(e.folder.id)
+    if (select) return select.toggle(e.asset!)
+    return batch ? pick(e) : setDetail(e.asset!.id)
+  }
   const applied = (list: MediaAsset[]) => { toCanvas(list); close() }
-  const makeFolder = async (name: string | null) => {
+  const makeFolder = async (name: string) => {
+    await addAssetFolder(name, making || undefined)
     setMaking(null)
-    if (name) await addAssetFolder(name, path).then(() => toast(t('massets.createSuccess')))
+    toast(t('massets.createSuccess'))
   }
   const rename = (e: Entry, name: string | null) => {
     setRenaming(null)
@@ -79,26 +87,30 @@ export function AssetGrid({ close }: { close: () => void }) {
   const chips = (
     <div className="cr-assetgrid-chips">
       {[null, ...tagList()].map((x) => <button key={x ?? 'all'} className={tag === x ? 'is-active' : ''} onClick={() => setTag(x)}>{x ? tagLabel(x) : t('massets.all')}</button>)}
-      {!path && adding && <NewTag onCreate={() => {}} onDone={() => setAdding(false)} />}
-      {!path && !adding && <button className="cr-assetgrid-newtag" onClick={() => setAdding(true)}><IconPlus size={14} />{t('massets.newTag')}</button>}
+      {!select && !path && adding && <NewTag onCreate={() => {}} onDone={() => setAdding(false)} />}
+      {!select && !path && !adding && <button className="cr-assetgrid-newtag" onClick={() => setAdding(true)}><IconPlus size={14} />{t('massets.newTag')}</button>}
     </div>
   )
 
   const card = (e: Entry) => {
     const { asset, folder } = e
     const id = (asset ?? folder).id
-    const check = folder ? (ticked.includes(id) ? 'checked' : checkOf(id, picked, assets, folders)) : picked.includes(id) ? 'checked' : 'none'
+    const check = select ? (asset && select.on(asset) ? 'checked' : 'none')
+      : folder ? (ticked.includes(id) ? 'checked' : checkOf(id, picked, assets, folders)) : picked.includes(id) ? 'checked' : 'none'
+    const dim = !!select && !!asset && check === 'none' && select.dim(asset)
     return (
-      <div key={id} className={`cr-assetgrid-card${check !== 'none' ? ' is-picked' : ''}`}>
-        <button className="cr-assetgrid-face" onClick={() => (batch ? pick(e) : folder ? open(id) : setDetail(id))}>
+      <div key={id} className={`cr-assetgrid-card${check !== 'none' ? ' is-picked' : ''}${dim ? ' is-dim' : ''}`}>
+        <button className="cr-assetgrid-face" onClick={() => face(e)}>
           {folder ? <FolderGlyph icon={folder.cover} size={96} /> : <AssetThumb asset={asset} size={148} />}
         </button>
-        <button className={`cr-assetgrid-check${check !== 'none' ? ' is-on' : ''}`} role="checkbox" aria-checked={check === 'checked'} onClick={() => pick(e)}>
-          {check === 'checked' ? <IconCheck size={12} /> : check === 'some' && '–'}
-        </button>
+        {(!select || asset) && (
+          <button className={`cr-assetgrid-check${check !== 'none' ? ' is-on' : ''}`} role="checkbox" aria-checked={check === 'checked'} onClick={() => (select ? select.toggle(asset!) : pick(e))}>
+            {check === 'checked' ? <IconCheck size={12} /> : check === 'some' && '–'}
+          </button>
+        )}
         <div className="cr-assetgrid-name">
           {renaming === id ? <NameInput value={(asset ?? folder).name} max={RENAME_MAX} onDone={(name) => rename(e, name)} /> : <p>{(asset ?? folder).name || t('massets.unnamed')}</p>}
-          {!batch && renaming !== id && <button title={t('massets.more')} onClick={(ev) => setMenu({ entry: e, anchor: ev.currentTarget })}><IconMore size={14} /></button>}
+          {!select && !batch && renaming !== id && <button title={t('massets.more')} onClick={(ev) => setMenu({ entry: e, anchor: ev.currentTarget })}><IconMore size={14} /></button>}
         </div>
       </div>
     )
@@ -123,7 +135,7 @@ export function AssetGrid({ close }: { close: () => void }) {
             <button title={t('ask.cancel')} onClick={() => { setQuery(''); setSearching(false) }}><IconClose size={13} /></button>
           </label>
         ) : <button className="cr-drawer-icon" title={t('massets.search')} onClick={() => setSearching(true)}><IconSearch /></button>}
-        <button ref={createRef} className="cr-assetgrid-new" onClick={() => setCreate(true)}><IconPlus size={14} />{t('massets.createNew')}</button>
+        {!select && <button ref={createRef} className="cr-assetgrid-new" onClick={() => setCreate(true)}><IconPlus size={14} />{t('massets.createNew')}</button>}
       </div>
       {path && chips}
       <Popover anchor={createRef.current} open={create} onClose={() => setCreate(false)} placement="bottom" className="cr-zoom-menu cr-lib-menu">
@@ -131,25 +143,15 @@ export function AssetGrid({ close }: { close: () => void }) {
         <button onClick={() => { setCreate(false); openSaveAsset([]) }}>{t('massets.uploadTitle')}</button>
       </Popover>
       <div className="cr-assetgrid-body">
-        {!entries.length && making === null ? (
+        {!entries.length ? (
           <div className="cr-asset-empty">
             <b>{t(filtering ? 'massets.noMatchingAsset' : 'massets.noAssetYet')}</b>
             {filtering && <p>{t('massets.noMatchDesc')}</p>}
             {filtering
               ? <button onClick={() => { setQuery(''); setSearching(false); setTag(null) }}>{t('massets.clearKeyword')}</button>
-              : <button onClick={() => openSaveAsset([])}>{t('massets.uploadTitle')}</button>}
+              : !select && <button onClick={() => openSaveAsset([])}>{t('massets.uploadTitle')}</button>}
           </div>
-        ) : (
-          <div className="cr-assetgrid-grid">
-            {making !== null && (
-              <div className="cr-assetgrid-card">
-                <span className="cr-assetgrid-face"><FolderGlyph size={96} /></span>
-                <div className="cr-assetgrid-name"><NameInput value={t('massets.newFolder')} max={RENAME_MAX} onDone={(name) => void makeFolder(name)} /></div>
-              </div>
-            )}
-            {entries.map(card)}
-          </div>
-        )}
+        ) : <div className="cr-assetgrid-grid">{entries.map(card)}</div>}
       </div>
       {batch && (
         <BatchBar picked={picked} ticked={ticked} all={shownAssets.length > 0 && shownAssets.every((a) => picked.includes(a.id))}
@@ -157,8 +159,9 @@ export function AssetGrid({ close }: { close: () => void }) {
       )}
       {menu && (
         <AssetMenu target={menu.entry} anchor={menu.anchor} onClose={() => setMenu(null)} onApplied={close}
-          onRename={() => setRenaming((menu.entry.asset ?? menu.entry.folder).id)} onSubfolder={(id) => { open(id); setMaking(id) }} />
+          onRename={() => setRenaming((menu.entry.asset ?? menu.entry.folder).id)} onSubfolder={(id) => setMaking(id)} />
       )}
+      {making !== null && <FolderDialog onSubmit={makeFolder} onClose={() => setMaking(null)} />}
       {detail && <AssetDetail list={shownAssets} first={detail} onAdd={(a) => applied([a])} onClose={() => setDetail(null)} />}
     </div>
   )

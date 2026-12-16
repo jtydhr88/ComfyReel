@@ -293,5 +293,22 @@
   "massets.subjects": "主体库",
   "massets.deleteSubject": "删除主体",
   "massets.deleteSubjectAsk": "确认删除吗，删除后将不可恢复",
-  "massets.createSubject": "创建主体"
+  "massets.createSubject": "创建主体",
+  "massets.uploads": "我上传的",
+  "massets.thisProject": "本项目",
+  "massets.allProjects": "全部项目",
+  "massets.upload": "上传",
+  "massets.noUploads": "暂无上传的资源",
+  "massets.deletedCount": "已删除 {0} 项",
+  "massets.addToCanvas": "添加至画布",
+  "massets.folderName": "文件夹名称",
+  "massets.noTags": "暂无标签",
+  "massets.pickTitle": "引用资产",
+  "massets.pickConfirm": "确定引用",
+  "massets.pickCount": "已选择 {0} 项 / 上限 {1} 项",
+  "massets.pickSegment": "{0} {1}/{2}",
+  "massets.refLimit": "超出资产引用上限",
+  "massets.refUnsupported": "当前模型不支持该素材作为参考",
+  "massets.refPartial": "已引用 {0} 项，{1} 项未添加",
+  "massets.refFailed": "无法添加为参考"
 }

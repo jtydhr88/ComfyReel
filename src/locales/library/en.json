@@ -293,5 +293,22 @@
   "massets.subjects": "Subject Library",
   "massets.deleteSubject": "Delete Subject",
   "massets.deleteSubjectAsk": "Delete this? It cannot be recovered.",
-  "massets.createSubject": "Create Subject"
+  "massets.createSubject": "Create Subject",
+  "massets.uploads": "My uploads",
+  "massets.thisProject": "This project",
+  "massets.allProjects": "All projects",
+  "massets.upload": "Upload",
+  "massets.noUploads": "No uploaded resources yet",
+  "massets.deletedCount": "{0} items deleted",
+  "massets.addToCanvas": "Add to canvas",
+  "massets.folderName": "Folder Name",
+  "massets.noTags": "No tags yet",
+  "massets.pickTitle": "Reference assets",
+  "massets.pickConfirm": "Confirm",
+  "massets.pickCount": "{0} selected / limit {1}",
+  "massets.pickSegment": "{0} {1}/{2}",
+  "massets.refLimit": "Reference limit exceeded",
+  "massets.refUnsupported": "The current model does not support this asset as a reference",
+  "massets.refPartial": "{0} referenced, {1} not added",
+  "massets.refFailed": "Cannot add as reference"
 }

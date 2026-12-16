@@ -5,7 +5,7 @@ import { t } from '../../platform/i18n'
 import { canMoveFolder, canNest, moveAssetFolder, setFolderIcon, useAssetLibrary, type AssetFolder } from '../assetLibrary'
 import { moveAssets, useAssets, type MediaAsset } from '../assets'
 import { assetsUnder, placeOf } from '../assetTree'
-import { IconBack, IconChevronRight } from '../../ui/icons'
+import { IconBack, IconChevronRight, IconClose } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
 import { toast } from '../../ui/Toast'
 import { deleteAsset, deleteFolder, downloadAssets, toAgent, useToCanvas } from './assetActions'
@@ -35,10 +35,17 @@ export function AssetMenu({ target, anchor, onClose, onRename, onSubfolder, onAp
   }
   const blocked = (to: string | undefined) => (asset ? placeOf(asset, folders) === to : to === folder.parent || !canMoveFolder(folder.id, to))
 
+  if (page === 'tags' && asset) {
+    return (
+      <Popover anchor={anchor} open onClose={onClose} placement="bottom" className="cr-zoom-menu cr-lib-menu cr-tag-panel">
+        <div className="cr-tag-panel-head"><b>{t('massets.setTags')}</b><button title={t('massets.close')} onClick={onClose}><IconClose size={12} /></button></div>
+        <TagList ids={[asset.id]} />
+      </Popover>
+    )
+  }
   return (
     <Popover anchor={anchor} open onClose={onClose} placement="bottom" className={`cr-zoom-menu cr-lib-menu${page === 'icon' ? ' is-wide' : ''}`}>
       {page === 'move' && <>{back}<FolderTargets disabled={blocked} onPick={(to) => void move(to)} /></>}
-      {page === 'tags' && asset && <>{back}<TagList ids={[asset.id]} /></>}
       {page === 'icon' && folder && <>{back}<FolderIconPicker value={folder.cover ?? null} onApply={(key) => { onClose(); void setFolderIcon(folder.id, key) }} /></>}
       {page === 'main' && (
         <>
@@ -47,7 +54,7 @@ export function AssetMenu({ target, anchor, onClose, onRename, onSubfolder, onAp
           {folder && sub(t('massets.changeIcon'), 'icon')}
           {folder && canNest(folder.id) && <button onClick={done(() => onSubfolder(folder.id))}>{t('massets.newSubfolder')}</button>}
           {sub(t('massets.moveTo'), 'move')}
-          {asset && sub(t('massets.setTags'), 'tags')}
+          {asset && <button onClick={() => setPage('tags')}>{t('massets.setTags')}</button>}
           <div className="cr-menu-sep" />
           <button onClick={done(() => downloadAssets(held))}>{t('massets.download')}</button>
           <button onClick={done(onRename)}>{t('massets.rename')}</button>

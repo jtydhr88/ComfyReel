@@ -8,6 +8,7 @@ import { t } from '../../platform/i18n'
 import { loadHistory, loadSubjects, subjectLink, useHistory, useLibrary } from '../../library/library'
 import { loadCast, useCast } from '../../library/builtinCast'
 import { recentFirst } from '../../library/recent'
+import { recordUploads } from '../../library/uploads'
 import { IconManage } from '../../library/ui/libraryIcons'
 import { useUi } from '../../canvas/ui/uiState'
 import { outKind } from '../../actions/kinds'
@@ -67,7 +68,7 @@ export function RefPicker({ node }: { node: ReelNode }) {
   const close = () => setOpen(false)
   const upload = () => {
     close()
-    void pickFiles(accepted(node).map((k) => `${k}/*`).join(','), true).then((files) => linkUpstream(node, files.slice(0, 9)))
+    void pickFiles(accepted(node).map((k) => `${k}/*`).join(','), true).then((files) => linkUpstream(node, recordUploads(files.slice(0, 9))))
   }
   return (
     <>

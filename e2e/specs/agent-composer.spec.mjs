@@ -236,7 +236,7 @@ async function attachAsset(page, name) {
   await expect(dialog.locator('.cr-libdlg-nav button[aria-pressed="true"]')).toHaveText(T('massets.saved'))
   await expect(dialog.locator('.cr-libdlg-tabs button:not(.cr-chars-icon)')).toHaveText([T('massets.personal')])
   await dialog.locator('.cr-assetgrid-card', { hasText: name }).locator('.cr-assetgrid-face').click()
-  await page.locator('.cr-asset-detail figcaption button', { hasText: T('massets.toCanvas') }).click()
+  await page.locator('.cr-asset-detail figcaption button', { hasText: T('massets.add') }).click()
   await expect(dialog).toHaveCount(0)
 }
 
