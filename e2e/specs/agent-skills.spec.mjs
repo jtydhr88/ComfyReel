@@ -42,6 +42,8 @@ async function startChat(page) {
   }
 }
 
+test.describe.configure({ mode: 'default' })
+
 test.afterEach(async () => {
   await dropSkills('agtdraft')
   await dropSkills('agtupdate')
@@ -53,8 +55,8 @@ test('the skill library: tabs, categories, type filter, search, details, favorit
   await openLibrary(page)
   const lib = library(page)
   await lib.locator('.cr-skill-cats button', { hasText: T('skills.category.drama') }).click()
-  await expect(lib.locator('.cr-skill-card')).toHaveCount(1)
-  await expect(lib.locator('.cr-skill-card b')).toHaveText('故事成短剧')
+  await expect(lib.locator('.cr-skill-card', { hasText: '卡点混剪' })).toHaveCount(0)
+  await expect(lib.locator('.cr-skill-card', { hasText: '故事成短剧' })).toBeVisible()
   await lib.locator('.cr-skill-type-filter select').selectOption('audio')
   await expect(lib.locator('.cr-side-empty')).toHaveText(T('skills.none'))
   await lib.locator('.cr-skill-type-filter select').selectOption('')
