@@ -92,6 +92,7 @@ CORE_MCP_TOOLS = [
     "create_script",
     "script_action",
     "read_screenplay",
+    "read_script",
     "write_screenplay",
     "get_timeline",
     "edit_timeline",
