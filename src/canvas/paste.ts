@@ -4,17 +4,12 @@ import { create } from 'zustand'
 import { TEXT_LIMIT } from '../nodes/textDocs'
 import { t } from '../platform/i18n'
 import { uploadFile } from '../platform/comfy/api'
-import { baseName, kindOfFile, type MediaKind, type Picked } from '../ui/files'
+import { baseName, kindOfFile, type MediaKind } from '../ui/files'
 import { toast, toastError } from '../ui/Toast'
 import { CLIP_MARK, pasteAt } from './commands'
 import { BASE } from './layout'
 import { freeNear, gridSpots } from './placement'
 import { useReel } from './store'
-
-export function placeFiles(list: Picked[], at: XYPosition) {
-  const spots = gridSpots(at, list.length)
-  list.forEach(({ url, kind, name }, i) => useReel.getState().addNode(kind, freeNear(spots[i], ...spots.cell), { outputs: [url], name }))
-}
 
 export const useUploads = create<Record<string, { src: string; kind: MediaKind }>>(() => ({}))
 

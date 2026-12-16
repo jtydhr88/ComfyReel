@@ -161,6 +161,8 @@ test('create subject from an image node prefills the picture and saves nothing b
   await expect(dialog.locator('.cr-subj-field input')).toHaveValue('')
   await expect(dialog.locator('.cr-subj-foot .is-primary')).toBeDisabled()
   await dialog.locator('.cr-subj-foot button', { hasText: T('ask.cancel') }).click()
+  await expect(page.locator('.cr-ask-dialog')).toContainText(T('subj.exitTitle'))
+  await page.getByRole('button', { name: T('subj.exit'), exact: true }).click()
   await expect(dialog).toHaveCount(0)
   expect((await readItems('subjects')).length).toBe(subjects)
   expect(await readItems('media-assets').then((list) => list.filter((a) => a.name.includes(reel.tag)))).toEqual([])

@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { media, node } from '../__tests__/graph'
 import { serveReel } from '../__tests__/reelApi'
-import { addAssets, assetReady, loadAssets, canCreateSubject, canSaveAsset, draftOf, mediaDraft, removeAssets, subjectPrefill, typeOfTags, updateAssets, useAssets } from './assets'
+import {
+  addAssets, assetLook, assetMedia, assetPrompt, assetReady, assetText, loadAssets, canCreateSubject, canSaveAsset, draftOf, matchesAsset, mediaDraft, moveAssets, removeAssets,
+  renameAsset, retagAssets, subjectPrefill, tagAssets, typeOfTags, updateAssets, useAssets, type MediaAsset,
+} from './assets'
 
 afterEach(() => vi.mocked(fetch).mockReset())
 
@@ -72,5 +75,53 @@ describe('asset store', () => {
     await updateAssets([a], (x) => ({ ...x, name: 'Renamed' }))
     await removeAssets(['old'])
     expect(reel.items['media-assets'].map((x) => x.name)).toEqual(['Fox', 'Renamed'])
+  })
+
+  it('renames, moves, tags and retags assets', async () => {
+    const reel = serveReel({ items: { 'media-assets': [
+      { id: 'a', name: 'A', type: 'other', folder: 'f1', tags: ['mine'], items: [], created: 1 },
+      { id: 'b', name: 'B', type: 'audio', items: [], created: 2 },
+    ] } })
+    await loadAssets()
+    await renameAsset('a', 'x'.repeat(60))
+    await moveAssets(['a'], undefined)
+    await moveAssets(['b'], 'f2')
+    await tagAssets(['a', 'b'], 'scene', true)
+    await tagAssets(['a'], 'mine', false)
+    const row = (id: string) => reel.items['media-assets'].find((x) => x.id === id)!
+    expect(row('a')).toMatchObject({ name: 'x'.repeat(50), tags: ['scene'], type: 'other' })
+    expect(row('a')).not.toHaveProperty('folder')
+    expect(row('b')).toMatchObject({ folder: 'f2', tags: ['scene'] })
+    await tagAssets(['b'], 'scene', false)
+    expect(row('b')).not.toHaveProperty('tags')
+    await retagAssets(['a', 'b'], 'character')
+    await retagAssets(['b'], 'mine')
+    expect([row('a').tags, row('a').type, row('b').tags, row('b').type]).toEqual([['character'], 'character', ['mine'], 'character'])
+  })
+})
+
+describe('reading an asset', () => {
+  const asset = (items: MediaAsset['items'], cover?: string): MediaAsset => ({ id: 'a', name: 'Fox', type: 'other', cover, items, created: 1 })
+  const item = (type: MediaAsset['items'][number]['type'], data: MediaAsset['items'][number]['data']) => ({ type, data, addedAt: 1 })
+
+  it('looks like its first item, or its cover', () => {
+    expect(assetLook(asset([item('audio', { outputs: ['/a.mp3'] })]))).toBe('audio')
+    expect(assetLook(asset([item('text', { text: 'hi' })]))).toBe('text')
+    expect(assetLook(asset([item('script', {})]))).toBe('script')
+    expect(assetLook(asset([item('video', { outputs: ['/v.mp4'] })], '/v.mp4'))).toBe('video')
+    expect(assetLook(asset([item('image', { outputs: ['/i.png'] })], '/i.png'))).toBe('image')
+    expect(assetLook(asset([item('image', { outputs: ['/i.png'] })]))).toBe('none')
+  })
+
+  it('gives its shown media, its prompt and its text', () => {
+    const a = asset([item('image', { outputs: ['/a.png', '/b.png'], current: 1, prompt: ' a fox ' }), item('text', { text: 'snow' }), item('audio', { outputs: [] })])
+    expect(assetMedia(a)).toEqual([{ kind: 'image', src: '/b.png' }])
+    expect(assetPrompt(a)).toBe('a fox')
+    expect(assetText(a)).toBe('snow')
+  })
+
+  it('matches a name and any of the tags picked', () => {
+    const a = { ...asset([]), tags: ['scene', 'mine'] }
+    expect([matchesAsset(a, 'fo', []), matchesAsset(a, 'FOX', ['other', 'mine']), matchesAsset(a, 'cat', []), matchesAsset(a, '', ['style'])]).toEqual([true, true, false, false])
   })
 })

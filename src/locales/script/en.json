@@ -148,7 +148,6 @@
   "p2.ref.duplicate": "Already in the reference list",
   "p2.ref.limit": "Reference limit reached",
   "p2.ref.model": "The current model does not accept this as a reference",
-  "p2.dragHint": "Drag to the canvas or the agent",
   "library.kind.none": "No tag",
   "library.kind.effect": "Effect",
   "library.kind.other": "Other",

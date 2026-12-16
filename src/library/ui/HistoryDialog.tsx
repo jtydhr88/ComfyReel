@@ -13,7 +13,6 @@ import { useReel } from '../../canvas/store'
 import { IconListView } from '../../ui/assetIcons'
 import { useFocusNode } from './AssetsDrawer'
 import { HistoryViewer } from './HistoryViewer'
-import { useEscape } from '../../ui/escape'
 import { IconGrid, IconGrid9, IconStarFilled } from '../../generation/ui/icons'
 import { IconCheck, IconChevron, IconClose, IconDownload, IconFrame, IconPlus, IconTrash, KIND_ICONS } from '../../ui/icons'
 import { Popover } from '../../ui/Popover'
@@ -70,7 +69,7 @@ const day = (ms: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-export function HistoryDialog() {
+export function HistoryPane({ close }: { close: () => void }) {
   const nodes = useReel((s) => s.nodes)
   const project = useReel((s) => s.id)
   const entries = useHistory((s) => s.entries)
@@ -95,7 +94,6 @@ export function HistoryDialog() {
   const [pop, setPop] = useState<'rating' | 'rate' | null>(null)
   const ratingRef = useRef<HTMLButtonElement>(null)
   const rateRef = useRef<HTMLButtonElement>(null)
-  const close = () => useUi.setState({ panel: null, historyFrom: null })
   useEffect(() => {
     void loadHistory()
     const { nodes: all, id } = useReel.getState()
@@ -105,7 +103,6 @@ export function HistoryDialog() {
         .map((src) => ({ src, kind: n.type as Media, name: n.data.name, prompt: n.data.prompt, project: id, node: n.id, created: 0 }))
       : [])))
   }, [])
-  useEscape(close)
 
   const nodeOf = (e: HistoryEntry) => (e.project === project ? nodes.find((n) => n.id === e.node) : undefined)
   const entryRating = (e: HistoryEntry) => {
@@ -181,8 +178,7 @@ export function HistoryDialog() {
   }
 
   return (
-    <div className="cr-dialog-mask" onClick={close}>
-      <div className="cr-hist" onClick={(e) => e.stopPropagation()}>
+    <div className="cr-libdlg-pane">
         <header className="cr-hist-head">
           <b>{t('side.history')}</b>
           <span className="cr-gen-fill" />
@@ -288,7 +284,6 @@ export function HistoryDialog() {
           {[5, 4, 3, 2, 1].map((v) => <button key={v} onClick={() => rate(v)}><span className="cr-drawer-star">{v}<IconStarFilled size={12} /></span></button>)}
           <button onClick={() => rate(0)}>{t('hist.unrate')}</button>
         </Popover>
-      </div>
     </div>
   )
 }

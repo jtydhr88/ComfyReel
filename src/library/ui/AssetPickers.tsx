@@ -77,7 +77,7 @@ export function FolderPick({ value, onChange }: { value: string | undefined; onC
   )
 }
 
-function NewTag({ onCreate, onDone }: { onCreate: (name: string) => void; onDone: () => void }) {
+export function NewTag({ onCreate, onDone }: { onCreate: (name: string) => void; onDone: () => void }) {
   const [name, setName] = useState('')
   const create = async () => {
     const tag = name.trim().slice(0, TAG_MAX)

@@ -18,7 +18,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from ._common import app_path
-from .db_migrations import migrate_folders
+from .db_migrations import add_folder_cover, migrate_folders
 
 
 class Base(DeclarativeBase):
@@ -151,6 +151,7 @@ class Folder(Base):
     root:    Mapped[Optional[str]] = mapped_column(String, nullable=True)
     parent:  Mapped[Optional[str]] = mapped_column(String, nullable=True)
     name:    Mapped[str] = mapped_column(String, default="")
+    cover:   Mapped[Optional[str]] = mapped_column(String, nullable=True)
     pos:     Mapped[int] = mapped_column(Integer)
     created: Mapped[int] = mapped_column(Integer)
     updated: Mapped[int] = mapped_column(Integer)
@@ -251,6 +252,7 @@ def _engine() -> Engine:
 
             Base.metadata.create_all(engine)
             migrate_folders(engine, path)
+            add_folder_cover(engine)
             _engines[path] = engine
         return engine
 

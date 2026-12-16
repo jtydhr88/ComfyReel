@@ -5,7 +5,8 @@ import { sizeError, uploadFile } from '../../platform/comfy/api'
 import { attach, blankSetting, buildRequest, detach, options, setterSummary, useAgentMode, type Attached } from '../modes'
 import { t } from '../../platform/i18n'
 import { loadSubjects, useLibrary, type Subject } from '../../library/library'
-import { endRef, REF_MIME, SUBJECT_MIME } from '../../canvas/refDrag'
+import { ASSET_FOLDER_MIME, ASSET_MIME, endRef, REF_MIME } from '../../canvas/refDrag'
+import { droppedAssets, toAgent } from '../../library/ui/assetActions'
 import { useSkills } from '../../skills/skills'
 import { currentOutput, useReel, type ReelNode } from '../../canvas/store'
 import { ContextMeter } from './AgentContext'
@@ -200,12 +201,13 @@ export function Composer() {
   }
   const dropped = (e: DragEvent) => {
     const node = useReel.getState().nodes.find((n) => n.id === e.dataTransfer.getData(REF_MIME))
-    const subject = useLibrary.getState().subjects.find((s) => s.id === e.dataTransfer.getData(SUBJECT_MIME))
-    if (!node && !subject) return
+    const { assets } = droppedAssets(e.dataTransfer)
+    if (!node && !assets.length) return
     e.preventDefault()
     e.stopPropagation()
     endRef()
-    attach(node ? nodeItem(node) : subjectItem(subject!))
+    if (node) attach(nodeItem(node))
+    else toAgent(assets)
   }
   const submit = () => {
     if (!ready) return
@@ -226,7 +228,7 @@ export function Composer() {
   return (
     <div
       className="cr-composer"
-      onDragOver={(e) => { if (e.dataTransfer.types.includes(REF_MIME) || e.dataTransfer.types.includes(SUBJECT_MIME)) { e.preventDefault(); e.stopPropagation() } }}
+      onDragOver={(e) => { if ([REF_MIME, ASSET_MIME, ASSET_FOLDER_MIME].some((m) => e.dataTransfer.types.includes(m))) { e.preventDefault(); e.stopPropagation() } }}
       onDrop={dropped}
     >
       <div className="cr-gen-refs">

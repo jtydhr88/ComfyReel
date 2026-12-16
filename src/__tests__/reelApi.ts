@@ -38,13 +38,21 @@ export function serveReel(seed: Partial<Reel> = {}): Reel {
       const row = reel.folders.find((f) => f.id === id)
       if (method === 'GET') return Response.json({ folders: reel.folders })
       if (method === 'POST') {
-        reel.folders.push({ id: `f${reel.folders.length + 1}`, name: body!.name, root: body!.parent ? null : body!.root ?? null, parent: body!.parent ?? null })
+        const made = reel.folders.length + 1
+        reel.folders.push({ id: `f${made}`, name: body!.name, root: body!.parent ? null : body!.root ?? null, parent: body!.parent ?? null, scope: body!.scope, created: made })
         return Response.json(reel.folders.at(-1))
       }
       if (!row) return method === 'DELETE' ? Response.json({ ok: true }) : new Response('', { status: 404 })
       if (method === 'PATCH') {
-        Object.assign(row, 'name' in body! ? { name: body!.name } : { root: body!.parent ? null : body!.root ?? null, parent: body!.parent ?? null })
+        Object.assign(row, 'name' in body! ? { name: body!.name } : 'cover' in body! ? { cover: body!.cover } : { root: body!.parent ? null : body!.root ?? null, parent: body!.parent ?? null })
         return Response.json(row)
+      }
+      if (row.scope === 'assets') {
+        const tree = (fid: string): string[] => [fid, ...reel.folders.filter((f) => f.parent === fid).flatMap((f) => tree(f.id))]
+        const gone = tree(id)
+        reel.folders = reel.folders.filter((f) => !gone.includes(f.id))
+        reel.items['media-assets'] = (reel.items['media-assets'] ?? []).filter((a) => !gone.includes(a.folder))
+        return Response.json({ ok: true })
       }
       const subjects = reel.items.subjects ?? []
       reel.items.subjects = subjects.map((s) => (s.folder !== id ? s : row.parent ? { ...s, folder: row.parent } : (({ folder: _, ...rest }) => ({ ...rest, ...(row.root && { kind: row.root }) }))(s)))

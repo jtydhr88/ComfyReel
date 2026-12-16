@@ -74,7 +74,6 @@ export function SubjectDialog({ subject, prefill, onClose }: { subject?: Subject
   const [views, setViews] = useState<Promise<string[]> | null | 'setup'>(null)
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState<string | Error>('')
-  const dirty = useRef(false)
   useEffect(() => {
     void loadVoices()
     loadProviders().catch(() => {})
@@ -89,33 +88,32 @@ export function SubjectDialog({ subject, prefill, onClose }: { subject?: Subject
     })
     return () => { gone = true }
   }, [prefill])
-  const touch = <T,>(set: (v: T) => void) => (v: T) => { dirty.current = true; set(v) }
 
   const addImages = (list: string[]) => {
     setNotice(images.length + list.length > MAX_IMAGES ? t('subj.maxImages', MAX_IMAGES) : '')
-    touch(setImages)([...images, ...list].slice(0, MAX_IMAGES))
+    setImages([...images, ...list].slice(0, MAX_IMAGES))
   }
   const removeImage = async (src: string) => {
-    if (await ask({ title: t('subj.removeImage'), message: t('subj.removeImageHint'), confirm: t('shell.delete'), danger: true })) touch(setImages)(images.filter((x) => x !== src))
+    if (await ask({ title: t('subj.removeImage'), message: t('subj.removeImageHint'), confirm: t('shell.delete'), danger: true })) setImages(images.filter((x) => x !== src))
   }
   const addVideo = async () => {
     const [v] = await pickFiles('video/mp4,video/quicktime', false)
     if (!v) return
     const why = await videoNotice(v.url)
     setNotice(why)
-    if (!why) touch(setVideo)(v.url)
+    if (!why) setVideo(v.url)
   }
   const describe = async () => {
     setDescribing(true)
     try {
-      touch(setDescription)((await askLlm(DESCRIBE, 'You describe reference images precisely.', images)).trim().slice(0, DESC_MAX))
+      setDescription((await askLlm(DESCRIBE, 'You describe reference images precisely.', images)).trim().slice(0, DESC_MAX))
     } catch (e) {
       setNotice(e as Error)
     }
     setDescribing(false)
   }
   const close = async () => {
-    if (!dirty.current || await ask({ title: t('subj.exitTitle'), message: t('subj.exitHint'), confirm: t('subj.exit') })) onClose()
+    if (!saving && await ask({ title: t('subj.exitTitle'), message: t('subj.exitHint'), confirm: t('subj.exit') })) onClose()
   }
   useEscape(() => void close())
   const save = async () => {
@@ -180,7 +178,7 @@ export function SubjectDialog({ subject, prefill, onClose }: { subject?: Subject
                 ? (
                   <figure className="cr-subj-video">
                     <video src={video} controls />
-                    <button className="cr-subj-x" title={t('home.delete')} onClick={() => touch(setVideo)(undefined)}><IconClose size={12} /></button>
+                    <button className="cr-subj-x" title={t('home.delete')} onClick={() => setVideo(undefined)}><IconClose size={12} /></button>
                   </figure>
                 )
                 : <div className="cr-subj-add"><button onClick={() => void addVideo()}><IconVideo size={14} />{t('subj.upload')}</button></div>}
@@ -188,7 +186,7 @@ export function SubjectDialog({ subject, prefill, onClose }: { subject?: Subject
           )}
           <label className="cr-subj-field">
             <span>{t('subj.name')}</span>
-            <input maxLength={NAME_MAX} placeholder={t('subj.namePlaceholder')} value={name} onChange={(e) => touch(setName)(e.target.value)} />
+            <input maxLength={NAME_MAX} placeholder={t('subj.namePlaceholder')} value={name} onChange={(e) => setName(e.target.value)} />
           </label>
           <div className="cr-subj-field">
             <span>
@@ -197,17 +195,17 @@ export function SubjectDialog({ subject, prefill, onClose }: { subject?: Subject
                 <IconSpark size={12} />{t(describing ? 'subj.describing' : 'subj.smartGenerate')}
               </button>
             </span>
-            <textarea maxLength={DESC_MAX} placeholder={t('subj.descPlaceholder')} value={description} onChange={(e) => touch(setDescription)(e.target.value.slice(0, DESC_MAX))} />
+            <textarea maxLength={DESC_MAX} placeholder={t('subj.descPlaceholder')} value={description} onChange={(e) => setDescription(e.target.value.slice(0, DESC_MAX))} />
           </div>
           <div className="cr-subj-field">
             <span>{t('subj.tag')}</span>
             <div className="cr-subj-kinds">
-              {KINDS.map((k) => <button key={k} className={k === kind ? 'is-active' : ''} onClick={() => touch(setKind)(k)}>{t(`library.kind.${k}`)}</button>)}
+              {KINDS.map((k) => <button key={k} className={k === kind ? 'is-active' : ''} onClick={() => setKind(k)}>{t(`library.kind.${k}`)}</button>)}
             </div>
           </div>
           <label className="cr-subj-field" title={t('p2.voicePersonOnly')}>
             <span>{t('subj.voice')}</span>
-            <select value={voice} onChange={(e) => touch(setVoice)(e.target.value)}>
+            <select value={voice} onChange={(e) => setVoice(e.target.value)}>
               <option value="">{t('subj.noVoice')}</option>
               {VOICES.map((v) => <option key={v} value={v}>{t(`voice.${v}`)}</option>)}
               {voices.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}

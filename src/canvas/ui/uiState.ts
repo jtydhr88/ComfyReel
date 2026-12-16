@@ -11,6 +11,7 @@ export interface HistoryFrom { id: string; source: boolean; at: { x: number; y: 
 
 interface UiState extends Prefs {
   panel: Panel
+  library: 'history' | 'saved'
   historyFrom: HistoryFrom | null
   assetSearch: boolean
   shortcuts: boolean
@@ -31,6 +32,7 @@ function loadPrefs(): Prefs {
 export const useUi = create<UiState>((set, get) => ({
   ...loadPrefs(),
   panel: null,
+  library: 'history',
   historyFrom: null,
   assetSearch: false,
   shortcuts: false,
