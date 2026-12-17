@@ -81,7 +81,7 @@ export interface Part { file: string; skip: number; frames: number }
 export function joinGraph(parts: Part[], width: number, height: number, sound?: { src: string; duration: number }): Built {
   let at = 0
   const video = parts.map((p) => {
-    const item = { src: annotated(p.file), start: at / FPS, duration: p.frames / FPS, offset: p.skip / FPS, ...(sound ? { muted: true } : {}) }
+    const item = { src: annotated(p.file), start: at / FPS, duration: p.frames / FPS, offset: p.skip / FPS, ...(sound && at / FPS < sound.duration ? { muted: true } : {}) }
     at += p.frames
     return item
   })

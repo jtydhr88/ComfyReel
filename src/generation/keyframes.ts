@@ -1,10 +1,12 @@
 import { currentOutput, upstream, type ReelNode } from '../canvas/store'
 import { t } from '../platform/i18n'
 import { imageDims } from '../platform/media'
+import { mediaInfo } from '../platform/mediaInfo'
 import { defineChain } from './chains'
 import { alignFrames, FPS, joinGraph, OVERLAP, takeGraph } from './continuation'
 import { chained, type Built } from './ops'
 import { videoSize } from './size'
+import { KEEP } from './soundtrack'
 
 export interface Keyframe { node: string; at?: number; prompt?: string }
 
@@ -91,13 +93,13 @@ export function parseKeyframes(raw: unknown, linked: string[]): Keyframe[] | und
   })
 }
 
-interface KeyframePlan { width: number; height: number; turbo: boolean; frames: string[]; prompts: string[]; spans: Spans }
+interface KeyframePlan { width: number; height: number; turbo: boolean; frames: string[]; prompts: string[]; spans: Spans; sound?: { src: string; duration: number } }
 
 const KIND = 'keyframes'
 
 const LAND = 'The video ends exactly on the last frame picture.'
 
-export async function keyframeTakes(slots: KeyframeSlot[], total: number, main: string, resolve: (text: string) => string, resolution: string, turbo: boolean): Promise<Built> {
+export async function keyframeTakes(slots: KeyframeSlot[], total: number, main: string, resolve: (text: string) => string, resolution: string, turbo: boolean, audio?: string): Promise<Built> {
   const times = keyframeTimes(slots, total)
   const problem = keyframesProblem(slots.length, times, total)
   if (problem) throw new Error(problem)
@@ -105,24 +107,28 @@ export async function keyframeTakes(slots: KeyframeSlot[], total: number, main: 
   const [width, height] = videoSize(w / h, resolution)
   const spans = keyframeSpans(times, total)
   const prompts = spans.lengths.map((_, i) => [main, resolve(slots[i].prompt)].map((s) => s.trim()).filter(Boolean).join('\n'))
-  const plan: KeyframePlan = { width, height, turbo, frames: slots.map((s) => s.src), prompts, spans }
+  const sound = audio ? { src: audio, duration: (await mediaInfo(audio)).duration } : undefined
+  const plan: KeyframePlan = { width, height, turbo, frames: slots.map((s) => s.src), prompts, spans, sound }
   return chained({ kind: KIND, steps: spans.lengths.length + 1, data: plan })
 }
 
 export function keyframeStep(plan: KeyframePlan, i: number, done: string[][]): Promise<Built> | Built {
-  const { spans, frames } = plan
+  const { spans, frames, sound } = plan
   if (i === spans.lengths.length) {
-    return joinGraph(done.map((files, k) => ({ file: files[0], skip: k ? OVERLAP : 0, frames: spans.keep[k] })), plan.width, plan.height)
+    return joinGraph(done.map((files, k) => ({ file: files[0], skip: k ? OVERLAP : 0, frames: spans.keep[k] })), plan.width, plan.height, sound)
   }
   const last = frames[i + 1]
+  const begins = i ? (spans.at[i] + 1) / FPS : 0
+  const audio = sound && sound.duration > begins ? { src: sound.src, start: i ? begins - OVERLAP / FPS : 0 } : undefined
   return takeGraph({
-    prompt: [plan.prompts[i], last ? LAND : ''].filter(Boolean).join('\n'),
+    prompt: [plan.prompts[i], last ? LAND : '', audio ? KEEP : ''].filter(Boolean).join('\n'),
     width: plan.width,
     height: plan.height,
     turbo: plan.turbo,
     frames: spans.lengths[i],
     ...(i === 0 ? { first: frames[0] } : { tail: { video: done[i - 1][0], from: spans.lengths[i - 1] - OVERLAP, sound: true } }),
     ...(last ? { last } : {}),
+    ...(audio ? { audio } : {}),
     prefix: 'comfyreel/keyframes',
   })
 }

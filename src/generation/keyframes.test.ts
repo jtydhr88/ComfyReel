@@ -103,6 +103,61 @@ describe('keyframe takes', () => {
     expect(join.video.map((v: { offset: number }) => v.offset)).toEqual([0, OVERLAP / 24, OVERLAP / 24])
   })
 
+  describe('with a connected recording', () => {
+    const planned = async (seconds: number) => {
+      const frames = [still('a.png', 0), still('b.png', 1), still('c.png', 2)]
+      const voice = node('audio', { name: 'voice', outputs: [media('voice.flac', 0, 0, seconds)] }, 3)
+      const keyframes = [{ node: frames[0].id }, { node: frames[1].id, at: 3.5 }, { node: frames[2].id, at: 7 }]
+      const settings = { ...defaultSettings('video'), mode: 'keyframes' as const, duration: 10, resolution: '480p', keyframes }
+      const video = canvas(node('video', { model: 'minimax-h3', prompt: 'two friends talk', settings }), [...frames, voice])
+      const built = await buildGraph(video)
+      await expectBuilt(built, video)
+      return built.chain!.data as Parameters<typeof keyframeStep>[0]
+    }
+    const done = [[media('k0.mp4')], [media('k1.mp4')], [media('k2.mp4')]]
+
+    it('samples every take against its own stretch of the recording', async () => {
+      const plan = await planned(10)
+      for (let i = 0; i < 3; i++) {
+        const { graph } = await keyframeStep(plan, i, done)
+        const start = i ? (plan.spans.at[i] + 1 - OVERLAP) / 24 : 0
+        expect(graph.sb.inputs).toMatchObject({ start_index: start, duration: plan.spans.lengths[i] / 24 })
+        expect(graph.sg.class_type).toBe('MiniMaxH3AddGuide')
+      }
+    })
+
+    it('lines the stretches up with where each take lands in the joined video', async () => {
+      const plan = await planned(10)
+      const join = timeline(await keyframeStep(plan, 3, done))
+      for (let i = 1; i < 3; i++) {
+        const { graph } = await keyframeStep(plan, i, done)
+        expect(graph.sb.inputs.start_index).toBeCloseTo(join.video[i].start - join.video[i].offset)
+      }
+    })
+
+    it('keeps the picture guide of a continuing take and replaces only its sound guide', async () => {
+      const { graph } = await keyframeStep(await planned(10), 1, done)
+      expect(graph.tg.inputs.image).toBeDefined()
+      expect(graph.tg.inputs.audio).toBeUndefined()
+      expect(graph.sg.inputs.positive).toEqual(['tg', 0])
+    })
+
+    it('lays the recording over the joined video', async () => {
+      const join = timeline(await keyframeStep(await planned(10), 3, done))
+      expect(join.audio).toEqual([{ src: 'comfyreel/voice.flac [output]', start: 0, duration: 10, offset: 0 }])
+      expect(join.video.every((v: { muted?: boolean }) => v.muted)).toBe(true)
+    })
+
+    it('leaves takes that begin after a short recording has ended to make their own sound', async () => {
+      const plan = await planned(3)
+      expect((await keyframeStep(plan, 0, done)).graph.sg).toBeDefined()
+      expect((await keyframeStep(plan, 2, done)).graph.sg).toBeUndefined()
+      const join = timeline(await keyframeStep(plan, 3, done))
+      expect(join.video.map((v: { muted?: boolean }) => !!v.muted)).toEqual([true, false, false])
+      expect(join.audio[0].duration).toBe(3)
+    })
+  })
+
   it('stops with a clear error when keyframes are too close', async () => {
     const [video] = keyed([{ node: '' }, { node: '', at: 0.4 }, { node: '' }], 10)
     await expect(buildGraph(video)).rejects.toThrow('kf.gap')
