@@ -9,6 +9,7 @@ import { loadWorkflowConfig } from './generation/customWorkflows'
 import { loadActions } from './actions/registry'
 import { loadToolPrompts } from './generation/toolPrompts'
 import { loadGenDefaults } from './generation/defaults'
+import { loadH3Weights } from './generation/h3Weights'
 import { loadModels } from './generation/models'
 import { loadInstances } from './platform/comfy/instances'
 import { loadProject, nextCanvasName } from './canvas/projects'
@@ -33,9 +34,11 @@ function Editor({ id }: { id: string }) {
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     setFailed('')
-    const prefs = [loadWorkflowConfig(), loadToolPrompts(), loadGenDefaults(), loadActions()].map((p) => p.catch(() => {}))
-    // the canvas opens at once; the model check runs behind it and controls that need it say they are checking
-    void loadInstances().catch(() => {}).then(loadModels).catch(() => {})
+    const weights = loadH3Weights().catch(() => {})
+    const prefs = [loadWorkflowConfig(), loadToolPrompts(), loadGenDefaults(), weights, loadActions()].map((p) => p.catch(() => {}))
+    // the canvas opens at once; the model check runs behind it and controls that need it say they are checking.
+    // It waits for the picked H3 weight files, which decide what the built-in workflows need
+    void Promise.all([loadInstances().catch(() => {}), weights]).then(loadModels).catch(() => {})
     const ready = Promise.all([loadMaterials(), ...prefs])
     ready.then(() => Promise.all([loadProject(id), nextCanvasName()])).then(([project, name]) => {
       useReel.getState().load(id, project ?? { name, nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } })

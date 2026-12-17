@@ -70,6 +70,8 @@ Folders below are relative to `ComfyUI/models/`. Files may also sit in a subfold
 
 **Reference modes** (all-round, image, video and audio reference) use `minimax_h3_ref2va_pruned_int8_convrot.safetensors` (`diffusion_models`) and `minimax_h3_ref2v_turbo_4step_v0.1_comfyui_bf16.safetensors` (`loras`) with the same text encoder and VAEs.
 
+If you have other precisions of these weights (for example `minimax_h3_fl2va_pruned_bf16.safetensors`), pick them under **MiniMax H3 model files** in the canvas settings. The row appears once ComfyUI lists a second file of the same family.
+
 | Feature | Files and nodes |
 |---|---|
 | Motion capture (depth or body pose control video) | `minimax_h3_fun_controlnet_union_pruned_int8_convrot.safetensors` (`model_patches`); depth with Depth Anything 3: [`depth_anything_3_mono_large.safetensors`](https://huggingface.co/Comfy-Org/Depth-Anything-3/resolve/main/geometry_estimation/depth_anything_3_mono_large.safetensors) (`geometry_estimation`); body pose with SDPose: [`sdpose_wholebody_fp16.safetensors`](https://huggingface.co/Comfy-Org/SDPose/resolve/main/checkpoints/sdpose_wholebody_fp16.safetensors) (`checkpoints`) and `rt_detr_v4-x-hgnet_fp32.safetensors` (`diffusion_models`, the person detector from 3D Director below) |

@@ -56,10 +56,19 @@ export async function uploadFile(file: Blob, name: string): Promise<string> {
   return viewUrl({ filename: data.name, subfolder: data.subfolder ?? 'comfyreel', type: data.type ?? 'input' })
 }
 
+let modelSwaps: Record<string, string> = {}
+
+/** Model files the user picked in place of the ones the built-in workflows name, as default file → picked file. */
+export const setModelSwaps = (swaps: Record<string, string>) => { modelSwaps = swaps }
+
 export async function loadWorkflow(name: string): Promise<PromptGraph> {
   const res = await fetch(`/comfyreel/workflows/${encodeURIComponent(name)}`)
   if (!res.ok) throw new Error(`workflow ${name} not found`)
-  return res.json()
+  const graph: PromptGraph = await res.json()
+  for (const { inputs } of Object.values(graph)) {
+    for (const [key, value] of Object.entries(inputs)) if (typeof value === 'string' && Object.hasOwn(modelSwaps, value)) inputs[key] = modelSwaps[value]
+  }
+  return graph
 }
 
 export const titleTags = (node: PromptGraph[string]) => (node._meta?.title ?? '').toLowerCase().split(/[\s,]+/).filter((w) => w.startsWith('@'))

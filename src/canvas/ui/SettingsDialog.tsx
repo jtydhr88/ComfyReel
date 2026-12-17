@@ -1,4 +1,5 @@
 import { DefaultResolution } from '../../generation/ui/DefaultResolution'
+import { H3Weights } from '../../generation/ui/H3Weights'
 import { t } from '../../platform/i18n'
 import { useEscape } from '../../ui/escape'
 import { IconClose } from '../../ui/icons'
@@ -24,6 +25,7 @@ export function SettingsDialog() {
           <PrefSwitch title={t('controls.hoverPlay')} desc={t('settings.hoverPlayHint')} checked={hoverPlay} onChange={() => toggle('hoverPlay')} />
           <PrefSwitch title={t('controls.edgeFlow')} desc={t('settings.edgeFlowHint')} checked={edgeFlow} onChange={() => toggle('edgeFlow')} />
           <DefaultResolution />
+          <H3Weights />
           <LanguageSeg />
         </div>
       </div>
