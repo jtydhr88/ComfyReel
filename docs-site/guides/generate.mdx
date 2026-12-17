@@ -157,6 +157,8 @@ Tips: give each shot one clear framing and action, and keep shots at 2 seconds o
 
 The clip is made in stretches: the first goes from the first picture to the second, each next one continues from the last second of the stretch before it and ends on its keyframe, and the stretches are joined with matching overlaps, so motion runs through every keyframe without a jump. Keyframes land on the nearest frame the model can reach, within about a third of a second; the editor shows the exact time when it differs. The aspect ratio follows the first keyframe, and the run continues after a page reload.
 
+Link an audio node as well and the recording becomes the soundtrack of the clip: every stretch is generated against its own part of the recording, and the recording is laid over the joined result.
+
 <Frame>
   <img src="/images/video-keyframes.webp" alt="The keyframes editor: a timeline with three picture pins and a prompt per keyframe" />
 </Frame>

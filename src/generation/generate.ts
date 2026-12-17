@@ -243,7 +243,7 @@ async function videoGraph(node: NodeOf<'video'>, inputs: Inputs, loras: LoraPick
 @${draft.data.name} ${toolPrompt('final', FINAL_NOTE)}`.trim() }
   if (mode === 'keyframes') {
     const resolve = (text: string) => bare({ ...inputs, prompt: text }).prompt
-    return keyframeTakes(keyframeSlots(node), settings.duration, bare(inputs).prompt, resolve, settings.resolution, turbo)
+    return keyframeTakes(keyframeSlots(node), { total: settings.duration, main: bare(inputs).prompt, resolve, resolution: settings.resolution, turbo, audio: inputs.audios[0] })
   }
   const action = customOf(node.data.model)
   const ref = action === 'refVideo' ? { model: node.data.model, loras } : null
