@@ -17,7 +17,7 @@ type Slot = (typeof H3_SLOTS)[number]
 type Picks = Partial<Record<Slot['id'], string>>
 
 /** `picks`: the chosen file per slot, absent for the built-in one. `files`: what this ComfyUI has for each slot. */
-export const useH3Weights = create<{ picks: Picks; files: Picks & Partial<Record<Slot['id'], string[]>> }>(() => ({ picks: {}, files: {} }))
+export const useH3Weights = create<{ picks: Picks; files: Partial<Record<Slot['id'], string[]>> }>(() => ({ picks: {}, files: {} }))
 
 function parsePicks(raw: unknown): Picks {
   if (!raw || typeof raw !== 'object') return {}
