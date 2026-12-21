@@ -291,6 +291,7 @@
 .cr-mode-check { width: 14px; display: flex; }
 .cr-mode-group { position: relative; }
 .cr-mode-sub { display: none; position: absolute; left: calc(100% + 6px); top: -6px; width: 160px; padding: var(--space-sm); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--menu-shadow); }
+.cr-mode-sub::before { content: ''; position: absolute; right: 100%; top: 0; width: 8px; height: 100%; }
 .cr-mode-group:hover .cr-mode-sub { display: flex; flex-direction: column; }
 .cr-attach-menu button span { display: inline-flex; align-items: center; gap: var(--space-md); }
 .cr-chat-menu { width: 300px; }
