@@ -79,7 +79,7 @@ async def phone_port(ips: list[str]) -> int | None:
             context.load_cert_chain(*certificate(ips))
             app = web.Application()
             app.router.add_get("/comfyreel/", phone_index)
-            app.router.add_get("/comfyreel/vcam/ws", phone_socket)
+            app.router.add_get("/api/comfyreel/vcam/ws", phone_socket)
             app.router.add_static("/comfyreel/assets", DIST / "assets")
             runner = web.AppRunner(app, access_log=None)
             await runner.setup()

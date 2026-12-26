@@ -9,6 +9,7 @@ import lowPrompt from './prompts/autonomy-low.md?raw'
 import directingPrompt from './prompts/directing.md?raw'
 import originalPrompt from './prompts/original.md?raw'
 import screenplayPrompt from './prompts/screenplay.md?raw'
+import { setOnNodes } from '../motion/fields'
 import { t } from '../platform/i18n'
 import { fill } from '../platform/prompt'
 import { presetBrief, presetOf } from '../script/scriptPresets'
@@ -120,7 +121,7 @@ export function buildRequest(nodes: Attached[]): { refs: Ref[]; context: string 
   const { mode, setter, adapt, attached, preset } = useAgentMode.getState()
   const items = [...nodes, ...attached.filter((a) => !nodes.some((n) => n.id && n.id === a.id))]
   const refs = items.flatMap((a) => (a.kind !== 'node' && a.kind !== 'file' && a.src ? [{ id: a.id, src: a.src, name: a.name, kind: a.kind }] : []))
-  const lines = [MODE_CONTEXT[mode], AUTONOMY[usePrefs.getState().autonomy], NAMES]
+  const lines = [MODE_CONTEXT[mode], AUTONOMY[usePrefs.getState().autonomy], NAMES, setOnNodes()]
   if (setter && mode === 'original') lines.push(setterContext(setter))
   if (adapt && mode === 'adapt') lines.push(`[Adaptation settings — direction: ${options('directions')[adapt.direction]}; episodes: ${adapt.episodes}]`)
   const format = presetOf(preset)

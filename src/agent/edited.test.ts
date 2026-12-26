@@ -18,8 +18,9 @@ describe('what a chat produced', () => {
       ...call('3', 'update_node', { id: 't-3' }, {}),
       ...call('4', 'add_node', { kind: 'video' }, { id: 'v-9' }, 'error'),
       ...call('5', 'assemble_cut', { script: 's-1' }, { id: 'v-cut' }),
+      ...call('6', 'c2v_deliver', { film: 'title' }, { film: 'title', node: 'v-film', name: 'Title' }),
     ])
-    expect(editedIds(m)).toEqual(['i-1', 'v-2', 't-3', 'v-cut'])
+    expect(editedIds(m)).toEqual(['i-1', 'v-2', 't-3', 'v-cut', 'v-film'])
   })
 
   it('merges every assistant message once and keeps only nodes with a result', () => {

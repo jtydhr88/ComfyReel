@@ -1,14 +1,10 @@
 import react from '@vitejs/plugin-react'
-import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs'
-import { extname, resolve, sep } from 'node:path'
+import { readdirSync } from 'node:fs'
+import { resolve } from 'node:path'
 import type { Plugin, ProxyOptions } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 const COMFY = process.env.COMFY_URL ?? 'http://127.0.0.1:8188'
-const ASSETS: Record<string, Record<string, string>> = {
-  scene3d: { '.glb': 'application/octet-stream', '.json': 'application/octet-stream' },
-  fonts: { '.ttf': 'font/ttf', '.otf': 'font/otf', '.woff2': 'font/woff2', '.json': 'application/json' },
-}
 
 const comfy = (ws = false): ProxyOptions => ({
   target: COMFY,
@@ -17,25 +13,6 @@ const comfy = (ws = false): ProxyOptions => ({
     proxy.on('proxyReq', (req) => req.removeHeader('origin'))
     // the dev proxy stalls large deflated frames (latent previews): ask ComfyUI for plain frames
     proxy.on('proxyReqWs', (req) => req.removeHeader('sec-websocket-extensions'))
-  },
-})
-
-const assets = (): Plugin => ({
-  name: 'comfyreel-assets',
-  configureServer: (server) => {
-    for (const [folder, types] of Object.entries(ASSETS)) {
-      const root = resolve(import.meta.dirname, 'assets', folder)
-      server.middlewares.use(`/comfyreel/${folder}`, (req, res) => {
-        const file = resolve(root, `.${decodeURIComponent((req.url ?? '').split('?')[0])}`)
-        const type = types[extname(file)]
-        if (!file.startsWith(root + sep) || !type || !existsSync(file) || !statSync(file).isFile()) {
-          res.statusCode = 404
-          return res.end()
-        }
-        res.setHeader('Content-Type', type)
-        createReadStream(file).pipe(res)
-      })
-    }
   },
 })
 
@@ -49,13 +26,11 @@ const globs = (): Plugin => ({
 
 export default defineConfig({
   base: '/comfyreel/',
-  plugins: [react(), assets(), globs()],
+  plugins: [react(), globs()],
   server: {
     proxy: {
-      '/api': comfy(),
+      '/api': comfy(true),
       '/ws': comfy(true),
-      '/comfyreel/vcam': comfy(true),
-      '^/comfyreel/(workflows|model-paths|model-dir|bot|mcp|mcp_command_result|settings|thumb|builtin-voices|builtin-characters|font-library)(/|\\?|$)': comfy(),
     },
   },
   build: { outDir: 'dist', emptyOutDir: true },

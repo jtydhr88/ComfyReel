@@ -27,6 +27,8 @@ import { ScriptNode } from '../../nodes/ScriptNode'
 import { StyleNode } from '../../nodes/StyleNode'
 import { CustomNode } from '../../nodes/CustomNode'
 import { customData, refId } from '../../actions/store'
+import { withFilmFiles } from '../../motion/files'
+import { motionData } from '../../motion/film'
 import { TextNode } from '../../nodes/TextNode'
 import { freeNear, GAP, sizeOfNew } from '../placement'
 import { nodeDrag, nodeDragStart, nodeDragStop } from '../../library/nodeDrop'
@@ -231,22 +233,23 @@ export function Canvas() {
   const create = (choice: AddChoice, m: Menu) => {
     setMenu(null)
     const action = refId(choice)
-    const kind = (['upload', 'history', 'library', 'director', 'breakdown'] as AddChoice[]).includes(choice) ? null : choice === 'edit' ? 'video' : action ? 'custom' : choice as Kind
-    const [w, h] = kind ? sizeOfNew({ type: kind, data: { settings: defaultSettings(kind), outputs: [], ...(choice === 'edit' ? editData() : {}) } } as never) : [BASE, BASE]
+    const preset = choice === 'edit' ? editData() : choice === 'motion' ? motionData() : null
+    const kind = (['upload', 'history', 'library', 'director', 'breakdown'] as AddChoice[]).includes(choice) ? null : preset ? 'video' : action ? 'custom' : choice as Kind
+    const [w, h] = kind ? sizeOfNew({ type: kind, data: { settings: defaultSettings(kind), outputs: [], ...preset } } as never) : [BASE, BASE]
     // a node added from a + handle sits on that side of the drop point, then moves to the nearest free spot
     const x = m.from ? (m.from.source ? m.flow.x : m.flow.x - w) : m.flow.x - w / 2
     const at = freeNear({ x, y: m.flow.y - h / 2 }, w, h)
     if (choice === 'history') useUi.setState({ historyFrom: m.from ? { id: m.from.id, source: !!m.from.source, at } : null })
     if (choice === 'history' || choice === 'library') return setPanel(choice)
     if (choice === 'director') return useBot.setState({ open: true })
-    if (choice === 'upload') return void chooseFiles('image/*,video/*,audio/*', true).then((files) => placeUploads(files, at))
+    if (choice === 'upload') return void chooseFiles(withFilmFiles('image/*,video/*,audio/*'), true).then((files) => placeUploads(files, at, m.from && !m.from.source ? m.from.id : undefined))
     if (choice === 'breakdown') {
       return void pickFiles('video/*', false).then(recordUploads)
         .then(([v]) => v && useTool.getState().open(addNode('video', at, { outputs: [v.url], name: v.name }), 'breakdown'))
     }
     const describes = choice === 'text' && !!m.from?.source && nodeById(m.from.id)?.type === 'image'
     const fresh = describes ? { prompt: t('text.describePrompt') } : {}
-    const id = choice === 'edit' ? addNode('video', at, editData()) : action ? addNode('custom', at, customData(action)) : addNode(choice as Kind, at, fresh)
+    const id = preset ? addNode('video', at, preset) : action ? addNode('custom', at, customData(action)) : addNode(choice as Kind, at, fresh)
     if (!m.from) return
     const [source, target] = m.from.source ? [m.from.id, id] : [id, m.from.id]
     if (admitLink(source, target)) link(source, target)

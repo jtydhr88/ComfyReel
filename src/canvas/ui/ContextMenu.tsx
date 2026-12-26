@@ -21,6 +21,7 @@ import { EdgeItems, GroupItems, OrderItems, SelectionItems } from './MenuExtras'
 import { placeInGroup } from '../groupOps'
 import { toast } from '../../ui/Toast'
 import { usePano } from '../../tools/image/ui/PanoramaHost'
+import { withFilmFiles } from '../../motion/files'
 import { confirmRegenerate } from '../../script/ui/confirm'
 import '../../styles/canvas.css'
 
@@ -148,7 +149,7 @@ export function ContextMenu({ target, onClose, onAdd }: Props) {
     const flow = target.flow
     body = (
       <>
-        {item(t('add.upload'), () => void chooseFiles('image/*,video/*,audio/*', true).then((files) => placeUploads(files, flow)))}
+        {item(t('add.upload'), () => void chooseFiles(withFilmFiles('image/*,video/*,audio/*'), true).then((files) => placeUploads(files, flow)))}
         {item(t('context.saveAsset'), () => {}, undefined, undefined, true)}
         {item(t('add.title'), () => onAdd(target.at, flow), 'Tab')}
         <div className="cr-menu-sep" />

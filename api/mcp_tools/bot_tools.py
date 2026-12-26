@@ -13,7 +13,16 @@ def bot_turn_state():
     return chat_id, ACTIVE_TURNS.get(chat_id)
 
 
-async def await_ask(chat_id: str, state, spec: dict, timeout: float) -> dict:
+def settle_ask(chat_id: str, state, block: dict, outcome: dict) -> None:
+    block.update(outcome)
+    chat_store.update_message(chat_id, state.message_id, blocks=state.blocks)
+    broadcast("turn_ask_resolved", {
+        "chat_id": chat_id, "message_id": state.message_id,
+        "ask_id": block["ask_id"], **outcome,
+    })
+
+
+async def await_ask(chat_id: str, state, spec: dict, timeout: float, keep_open: bool = False) -> dict:
     ask = bot_asks.create_ask(chat_id, state.message_id, spec)
     block = {"type": "ask", "ask_id": ask.id, "status": "pending", **spec}
     state.blocks.append(block)
@@ -25,16 +34,26 @@ async def await_ask(chat_id: str, state, spec: dict, timeout: float) -> dict:
     try:
         outcome = await asyncio.wait_for(asyncio.shield(ask.future), timeout=timeout)
     except asyncio.TimeoutError:
+        if keep_open:
+            bot_asks.abandon_ask(ask.id)
+            ask.future.add_done_callback(lambda done: settle_ask(chat_id, state, block, done.result()))
+            return {"status": "pending", "ask_id": ask.id}
         bot_asks.resolve_ask(ask.id, "expired")
         outcome = {"status": "expired"}
+    except asyncio.CancelledError:
+        bot_asks.resolve_ask(ask.id, "cancelled")
+        settle_ask(chat_id, state, block, {"status": "cancelled"})
+        raise
 
-    block.update(outcome)
-    chat_store.update_message(chat_id, state.message_id, blocks=state.blocks)
-    broadcast("turn_ask_resolved", {
-        "chat_id": chat_id, "message_id": state.message_id,
-        "ask_id": ask.id, **outcome,
-    })
+    settle_ask(chat_id, state, block, outcome)
     return outcome
+
+
+async def show_approval(spec: dict) -> dict:
+    chat_id, state = bot_turn_state()
+    if state is None:
+        return {"status": "cancelled"}
+    return await await_ask(chat_id, state, spec, bot_asks.ASK_TIMEOUT_S, keep_open=True)
 
 
 async def ask_user(args: dict) -> dict:

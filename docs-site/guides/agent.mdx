@@ -91,6 +91,16 @@ The agent works through the [MCP tools](/guides/mcp): read the canvas and look a
 
 Canvas tools are executed by the open ComfyReel tab of the project, so keep it open while the agent works.
 
+## Films made with code
+
+With [ComfyUI-Code2Video](https://github.com/jtydhr88/ComfyUI-Code2Video) installed, the agent also makes films from code and puts them into [Motion](/guides/motion) nodes. It uses Code2Video when your request fits one of these:
+
+- It says "code", "Code2Video" or "c2v", in any language: "make a 10 second opener with code".
+- It needs what a video generation model cannot give: exact words, numbers and layout, charts from your data, motion on the beat of a track or on spoken words, motion graphics and animated titles over your own footage, or a film whose texts, colors and numbers you change later and render again.
+- It asks for an effect that comes with Code2Video, such as type that animates letter by letter or shapes that melt into one another.
+
+Other requests, such as "a video of a cat on the beach", may go to a video generation model. Add "with Code2Video" to choose it yourself.
+
 ## Where things are stored
 
 - Chats: `user/__comfyreel/data.db` (SQLite).

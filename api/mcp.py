@@ -1,12 +1,15 @@
 from aiohttp import web
 
+from ..bot.bot_asks import shared_context
 from ..bot.mcp_server import McpServer, rpc_error
 from . import chat_store
 from ._common import routes
-from .bot_turns import ACTIVE_TURNS
+from .bot_turns import ACTIVE_TURNS, broadcast
 from .mcp_tools import TOOLS
 from .mcp_tools._context import BOT_CHAT_ID, CLIENT, PROJECT
+from .mcp_tools.bot_tools import show_approval
 from .settings import get_setting, mcp_enabled
+from .shared_film import RENDERS, film_values, guard_shared, place_film
 
 INSTRUCTIONS = (
     "Window into ComfyReel, a node canvas for AI video creation running on this "
@@ -16,14 +19,16 @@ INSTRUCTIONS = (
     "then view_nodes to check the result. In replies to the user call nodes by "
     "their name; node ids are for tool calls only. Describe what you did in the "
     "user's words (\"looked at the pictures\", \"changed shot 3\"), never by tool name "
-    "such as view_nodes or script_action."
+    "such as view_nodes or script_action. A node output "
+    "/api/view?filename=F&subfolder=S&type=T is the file 'S/F [T]' for tools that "
+    "take a media file."
 )
 
 
 # Tools that show a card in the panel chat; an external MCP client has no chat to show it in.
 CHAT_TOOLS = ("plan", "suggest_prompts", "handoff", "episode_check")
 # What an external client can only run while "External MCP clients can generate" is on.
-GENERATING_TOOLS = ("run_nodes", "apply_tool", "script_action", "assemble_cut")
+GENERATING_TOOLS = ("run_nodes", "apply_tool", "script_action", "assemble_cut", *RENDERS)
 EXTERNAL_RUNS_OFF = ("Generating from an external MCP client is turned off in ComfyReel. Ask the user to turn on "
                      "\"External MCP clients can generate\" in ComfyReel's Agent settings, then call this tool again.")
 
@@ -38,9 +43,22 @@ def _chatless_guard(name: str, _arguments: dict) -> str | None:
     return None
 
 
-SERVER = McpServer(name="comfyreel-mcp", title="ComfyReel", version="1.10.1", instructions=INSTRUCTIONS,
+def _shared_context() -> dict:
+    return shared_context(BOT_CHAT_ID.get(), show_approval, **({"film": place_film, "film_values": film_values} if PROJECT.get() else {}))
+
+
+def _show_progress(name: str, arguments: dict, message: str) -> None:
+    chat_id = BOT_CHAT_ID.get()
+    state = ACTIVE_TURNS.get(chat_id)
+    if state is not None:
+        broadcast("turn_tool_progress", {"chat_id": chat_id, "message_id": state.message_id, "name": name, "input": arguments, "text": message})
+
+
+SERVER = McpServer(name="comfyreel-mcp", title="ComfyReel", version="1.11.0", instructions=INSTRUCTIONS,
                    tools={name: {**spec, "needs_chat": True} if name in CHAT_TOOLS else spec for name, spec in TOOLS.items()},
-                   tool_visible=_tool_visible, has_chat=lambda: bool(BOT_CHAT_ID.get()), chatless_guard=_chatless_guard)
+                   tool_visible=_tool_visible, has_chat=lambda: bool(BOT_CHAT_ID.get()), chatless_guard=_chatless_guard,
+                   shared=True, shared_context=_shared_context, shared_guard=guard_shared, on_progress=_show_progress)
+routes.get("/comfyreel/bot/tool_titles")(SERVER.tool_titles)
 
 
 @routes.post("/comfyreel/mcp")

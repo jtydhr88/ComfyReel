@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react'
 
+import { MotionPanel } from '../motion/ui/MotionPanel'
 import { t } from '../platform/i18n'
 import { IconMinus, IconPlus } from '../ui/icons'
 import { useEdit } from './editStore'
@@ -78,7 +79,7 @@ function SizeEditor({ clip }: { clip: Clip }) {
   const { tl, commit } = useEdit()
   const [ow, oh] = outputSize(tl, 1080)
   const [[s, , x], [, , y]] = matrixOf(clip)
-  const b = baseRect(clip, ow, oh, covers(tl))
+  const b = baseRect(clip, ow, oh, covers(tl, clip))
   const set = (data: Partial<Clip>) => commit(patchClip(tl, clip.id, data), `size:${clip.id}:${Object.keys(data).join()}`)
   const zoom = (pct: number) => {
     const n = clampScale(pct / 100)
@@ -114,11 +115,18 @@ export function ClipPanel() {
   const retime = (v: number) => commit(setSpeed(tl, clip.id, v), `speed:${clip.id}`)
   return (
     <div className="cr-tl-panel-body">
+      <MotionPanel key={clip.sourceNodeId} id={clip.sourceNodeId} />
       <h4>{t('edit.speed')}</h4>
       <TimelineSlider label={t('edit.rate')} value={speed} step={0.1} min={MIN_RATE} max={fastest} unit="x" onChange={retime} />
       <TimelineSlider label={t('edit.duration')} value={clip.duration} step={0.1} min={span / fastest} max={span / MIN_RATE} unit="s" onChange={(v) => retime(span / v)} />
       <h4>{t('edit.volume')}</h4>
       <TimelineSlider label={t('edit.gain')} value={clip.decibel ?? 0} min={-60} max={20} step={0.5} unit=" dB" onChange={(v) => commit(patchClip(tl, clip.id, { decibel: v }), `gain:${clip.id}`)} />
+      {clip.type === 'audio' && (['fadeIn', 'fadeOut'] as const).map((side) => (
+        <TimelineSlider
+          key={side} label={t(`edit.${side}`)} value={clip[side] ?? 0} min={0} max={clip.duration} step={0.1} unit="s"
+          onChange={(v) => commit(patchClip(tl, clip.id, { [side]: v || undefined }), `${side}:${clip.id}`)}
+        />
+      ))}
       {clip.type === 'video' && <SizeEditor clip={clip} />}
     </div>
   )

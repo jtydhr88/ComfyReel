@@ -32,6 +32,7 @@ import {
   cutAt,
   detachAudio,
   endOf,
+  layOver,
   mainClips,
   mainTrack,
   MAX_VIDEO_CLIPS,
@@ -172,7 +173,7 @@ export function Editor() {
     if (tl.clips.filter((x) => x.type === 'video').length >= MAX_VIDEO_CLIPS) return notify(t('edit.maxClips', MAX_VIDEO_CLIPS))
     const before = mainClips(tl).find((x) => endOf(x) > time + 1e-9)
     const copy: Clip = { ...c, id: uuid(), zIndex: mainTrack(tl), startTime: before ? before.startTime - 1e-3 : videoEnd(tl), transitionIn: undefined }
-    const next = compact({ ...tl, clips: [...tl.clips, copy] })
+    const next = c.over && mainClips(tl).some((x) => !x.over) ? layOver(tl, copy, time) : compact({ ...tl, clips: [...tl.clips, copy] })
     commit(next)
     select([copy.id])
     seek(next.clips.find((x) => x.id === copy.id)!.startTime)

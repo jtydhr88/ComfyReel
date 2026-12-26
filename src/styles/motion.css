@@ -1,0 +1,20 @@
+.cr-motion-picture { --checker: repeating-conic-gradient(var(--gray-44) 0% 25%, var(--gray-6b) 0% 50%) 0 0 / 20px 20px; }
+.cr-motion-picture.is-clear { background: var(--checker); }
+.cr-motion-picture.cr-act-result .cr-act-media { max-height: none; }
+.cr-motion-over { position: absolute; inset: 0; height: 100%; background: inherit; pointer-events: none; }
+.cr-motion-frames { position: absolute; left: 0; right: 0; bottom: var(--space-xl); text-align: center; font-size: 12px; color: var(--fg); pointer-events: none; }
+
+.cr-motion-form { display: flex; flex-direction: column; gap: var(--space-md); }
+.cr-motion-row { display: flex; align-items: flex-start; gap: var(--space-sm); }
+.cr-motion-row > .ak-params { flex: 1; min-width: 0; }
+.cr-motion-files li { align-items: center; }
+.cr-motion-files li span { flex: 1; min-width: 0; }
+.cr-motion-parts { max-height: 280px; max-width: 260px; overflow-y: auto; }
+
+.cr-motion-broken { display: flex; align-items: flex-start; gap: var(--space-md); padding: 6px 8px; border-radius: var(--radius-md); background: var(--white-04); font-size: 12px; color: var(--danger); }
+.cr-motion-broken span { flex: 1; min-width: 0; }
+.cr-motion-broken .cr-act-link { margin: 0; padding: 0 4px; font-size: 12px; white-space: nowrap; }
+
+.cr-motion-ask { display: flex; align-items: flex-end; gap: var(--space-sm); }
+.cr-motion-ask .cr-act-textarea { min-height: 32px; field-sizing: content; }
+.cr-motion-picture.is-clear .cr-vhold, .cr-motion-picture.is-clear .cr-media { background: none; }

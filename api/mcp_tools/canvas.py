@@ -40,6 +40,8 @@ _SETTINGS = {
                    "lip-sync modes, and used by extend, reshoot and subject modify on its clips). "
                    "audio: duration (seconds), voice (speech voice id), voiceRef, speed, emotion, intensity, pitch, volume, "
                    "stability, modify, soundEffect, lyrics. "
+                   "edit (a smart edit): resolution (480p, 720p, 1080p: the short side of the exported picture, at most "
+                   "that of its widest clip; a new edit has 1080p). "
                    "script: ratio, preset. group and director3d: ratio. "
                    "direction (image and video) and the settings of a look node: style, lighting, styling, palette, "
                    "composition, rhythm (video only), camera {body, lens, focal, aperture}; "
@@ -57,7 +59,7 @@ _NODE_FIELDS = {
 }
 _ACTION_FIELDS = {
     "action": {"type": "string", "description": "custom action id from list_actions (custom nodes)"},
-    "params": {"type": "object", "additionalProperties": True, "description": "custom action params by label or key"},
+    "params": {"type": "object", "additionalProperties": True, "description": "custom action params by label or key; on a Motion node its fields"},
 }
 _TOOLS_ENUM = ["upscale", "cutout", "outpaint", "angles", "relight", "panorama", "layers", "vectorize", "trace", "scene",
                "video_upscale", "extract_audio", "mute_video", "trim_video", "separate_audio", "remove_subtitles",
@@ -115,11 +117,15 @@ async def _submit(action: str, args: dict, timeout: float) -> dict:
                 raise
 
 
+async def _films_among(ids: list[str]) -> set[str]:
+    return {n["id"] for n in (await _submit("get_canvas", {"ids": ids}, 20.0))["nodes"] if n["type"] == "motion"}
+
+
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         report = None
         if approval == "review":
-            ids, report = await review_generation([str(i) for i in args.get("ids") or []])
+            ids, report = await review_generation([str(i) for i in args.get("ids") or []], _films_among)
             if report and report.get("cancelled"):
                 return report
             args = {**args, "ids": ids}
@@ -158,6 +164,9 @@ SPECS: dict[str, dict] = {
         "the second the last frame), connected videos feed smart edit, connected audio is the voice to clone. "
         "text is cut at 2000 characters; a node with text_length has more, read it with read_text. "
         "A script node with script in its entry is a storyboard: read its shots with read_script. "
+        "A motion node shows a film of the c2v_ tools: film is its name there, fields the values on the node now, set_on_node "
+        "the fields whose value differs from the film's own, follows the ones that take their words from a script or text node, needs_render that its picture is older than its fields, "
+        "files the 3D models and Lottie animations the user put on it, as they go into a film's src. "
         "On a large canvas, ask for the nodes you need with ids: you get those nodes, the links between them "
         "and the selected ones among them.",
         {"ids": {**_IDS, "description": "only these nodes; omit for the whole canvas"}}),
@@ -195,8 +204,15 @@ SPECS: dict[str, dict] = {
         ["kind"]),
     "update_node": _tool(
         "Change a node's name, prompt, text, model, settings or position; on a custom node also its action and params, "
-        "and params on a node whose model is a custom action (action:<id>).",
-        {"id": _ID, **_NODE_FIELDS, **_ACTION_FIELDS}, ["id"]),
+        "and params on a node whose model is a custom action (action:<id>). "
+        "On a Motion node params sets its fields, by the names get_canvas lists under fields; null gives a field back "
+        "the film's own value. follow ties text fields of a Motion node to a script or text node: the field shows that part and "
+        "changes with it. run_nodes then renders the node with them.",
+        {"id": _ID, **_NODE_FIELDS, **_ACTION_FIELDS,
+         "follow": {"type": "object", "additionalProperties": True,
+                    "description": "per field name {node: id of the script or text node, part}, or null to stop following and keep the words. "
+                                   "part of a script: title, name:<character name>, cast (all names, one per line), lines (the dialogue); "
+                                   "part of a text node: text. The node is linked into the Motion node"}}, ["id"]),
     "connect": _tool(
         "Link nodes: each pair makes source an input of target. remove=true unlinks instead.",
         {"links": {"type": "array", "items": _schema({"source": _ID, "target": _ID}, ["source", "target"])},
@@ -318,7 +334,8 @@ SPECS: dict[str, dict] = {
         "y (pixels at 1080p), mask circle}; the same source may appear several times. "
         "overlays: picture-in-picture clips {source, start, in, out, track (1 = just above the main track), speed, "
         "volume_db, muted, scale, x, y, mask}. "
-        "audio: {source: audio or video node id, start on the timeline, in, out, volume_db (-60..20), track, "
+        "audio: {source: audio or video node id, start on the timeline, in, out, volume_db (-60..20), "
+        "fade_in and fade_out (seconds; a clip longer than the picture fades out at the picture's end), track, "
         "video_clip or overlay_clip (index of the clip it was detached from)}. "
         "subtitles and texts: {start, end, text, track, style, animation {type, duration}}; "
         "texts may set y (0-100, percent from the top). "
@@ -352,11 +369,13 @@ SPECS: dict[str, dict] = {
         "(voiceovers=false leaves them out) and shots without a video listed in missing. "
         "Or ids: video node ids in the order you want. "
         "transition: optional {type fade|fadeblack|fadewhite|dissolve, duration 0.2-2} between shots; "
-        "music: an audio node id laid under the whole cut; name names the edit node. "
+        "music: an audio node id laid under the whole cut at its own level, and 12 dB lower where someone speaks: under the "
+        "voice-overs, under a script's shots with dialogue, and under the videos you name in speech (ids of the listed videos "
+        "in which someone talks); music_lowered in the answer says where. name names the edit node. "
         "Returns the edit node id and duration; refine it with edit_timeline, add_subtitles or add_transition, "
         "and export with run_nodes on that id when the user wants the file. Trim a source first with apply_tool "
         "trim_video when only part of it belongs in the cut.",
-        {"script": _ID, "ids": _IDS, "name": _STR, "music": _ID, "voiceovers": {"type": "boolean"},
+        {"script": _ID, "ids": _IDS, "name": _STR, "music": _ID, "speech": _IDS, "voiceovers": {"type": "boolean"},
          "transition": _schema({"type": {"type": "string", "enum": ["fade", "fadeblack", "fadewhite", "dissolve"]},
                                 "duration": _NUM}, ["type"])},
         timeout=120.0),

@@ -8,7 +8,7 @@ import type { BoneAdjustments, Joint, JointAngles } from './model'
 import type { BodyPreset, Proportions } from './presets'
 import { JOINT_BONES, LIMB_CHILD, LIMB_OF, partSizes, SHARE } from './rigParts'
 
-const SCENE3D = '/comfyreel/scene3d'
+const SCENE3D = '/api/comfyreel/scene3d'
 const HUMAN_HEIGHT = 1.75
 
 const FEET = ['foot_l', 'foot_r', 'ball_l', 'ball_r', 'ball_leaf_l', 'ball_leaf_r']

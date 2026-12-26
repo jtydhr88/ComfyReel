@@ -12,6 +12,7 @@ import { modelsFor, type Kind } from '../generation/models'
 import { lastUse } from '../generation/lastUsed'
 import { defaultSettings, type Settings, type SettingsOf } from '../generation/settings'
 import type { Opening } from '../opening/store'
+import type { MotionData } from '../motion/film'
 import type { Op } from '../tools/ops'
 import type { ActionValues, OutputKind } from '../actionkit/types'
 import type { Script } from '../script/script'
@@ -95,17 +96,21 @@ export type NodeOf<K extends Kind> = Extract<ReelNode, { type: K }>
 
 export type EditNode = Node<DataOf<'video'> & EditData, 'video'>
 
+export type MotionNode = Node<DataOf<'video'> & MotionData, 'video'>
+
 export const isKind = <K extends Kind>(n: ReelNode | undefined, kind: K): n is NodeOf<K> => n?.type === kind
 
 export const isMedia = (n: ReelNode | undefined): n is NodeOf<'image' | 'video' | 'audio'> => n?.type === 'image' || n?.type === 'video' || n?.type === 'audio'
 
 export const isEdit = (n: ReelNode | undefined): n is EditNode => n?.type === 'video' && n.data.op?.type === 'concat'
 
+export const isMotion = (n: ReelNode | undefined): n is MotionNode => n?.type === 'video' && n.data.op?.type === 'film'
+
 export const kindOf = (n: ReelNode) => (isEdit(n) ? 'edit' : n.type)
 
 type AnyFields = { [K in Kind]: (x: KindData[K]) => void }[Kind] extends (x: infer F) => void ? F : never
 
-export type NodePatch = Partial<BaseData & AnyFields & EditData & { settings: Settings }>
+export type NodePatch = Partial<BaseData & AnyFields & EditData & MotionData & { settings: Settings }>
 
 export interface Project {
   name: string
@@ -239,7 +244,7 @@ export function kindNode<K extends Kind>(id: string, kind: K) {
   return isKind(n, kind) ? n : undefined
 }
 
-export const editData = (name = t('add.edit')): NodePatch => ({ op: { type: 'concat' }, name })
+export const editData = (name = t('add.edit')): NodePatch => ({ op: { type: 'concat' }, name, settings: { ...defaultSettings('video'), resolution: '1080p' } })
 
 export function upstream(id: string): ReelNode[] {
   const { nodes, edges } = useReel.getState()

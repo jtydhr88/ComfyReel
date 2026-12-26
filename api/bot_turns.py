@@ -27,7 +27,7 @@ def broadcast(event: str, payload: dict) -> None:
 
 
 def mcp_endpoint(chat_id: str) -> str:
-    return f"http://127.0.0.1:{PromptServer.instance.port}/comfyreel/mcp?bot_chat={chat_id}"
+    return f"http://127.0.0.1:{PromptServer.instance.port}/api/comfyreel/mcp?bot_chat={chat_id}"
 
 
 def _comfy_mcp_argv() -> list[str]:
@@ -56,7 +56,7 @@ def blocks_text(blocks: list[dict]) -> str:
         kind = b.get("type")
         if kind == "text":
             parts.append(str(b.get("text") or ""))
-        elif kind in ("image", "video", "audio", "pdf"):
+        elif kind in ("image", "video", "audio", "pdf", "model", "lottie"):
             parts.append(f"[attached {kind}: {b.get('url') or ''}]")
         elif kind == "notice" and b.get("text"):
             parts.append(f"[notice: {b.get('text')}]")

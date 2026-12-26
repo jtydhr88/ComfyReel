@@ -2,7 +2,7 @@ import { create } from 'zustand'
 
 import type { Values } from '../charstudio/retouch'
 import type { Attrs } from './characterAttrs'
-import { call, send, viewUrl, type FileRef } from '../platform/comfy/api'
+import { api, call, send, viewUrl, type FileRef } from '../platform/comfy/api'
 import { t } from '../platform/i18n'
 import { listItems, syncItems } from '../platform/comfy/userStore'
 import { shortId } from '../platform/id'
@@ -161,7 +161,7 @@ const VOICES = '/comfyreel/voices'
 const BUILTIN_VOICES = '/comfyreel/builtin-voices'
 
 /** Short sample of a Kokoro speaker. */
-export const voiceSample = (speaker: string) => `${BUILTIN_VOICES}/samples/${speaker}.mp3`
+export const voiceSample = (speaker: string) => `/api${BUILTIN_VOICES}/samples/${speaker}.mp3`
 
 export const useVoices = create<{ voices: Voice[] }>(() => ({ voices: [] }))
 
@@ -170,7 +170,7 @@ interface BuiltinVoice { id: string; lang: string; gender: string; ref: FileRef 
 let builtinVoices: Promise<Voice[]> | null = null
 
 export function loadBuiltinVoices(): Promise<Voice[]> {
-  builtinVoices ??= fetch(BUILTIN_VOICES)
+  builtinVoices ??= api(BUILTIN_VOICES)
     .then(async (res) => (res.ok ? ((await res.json()) as { voices: BuiltinVoice[] }).voices : []))
     .then((rows) => rows.map((v) => ({ id: v.id, name: t(`voice.${v.id}`), desc: t(`voice.desc.${v.id}`), audio: viewUrl(v.ref), lang: v.lang, gender: v.gender, designed: true, builtin: true })))
     .catch(() => { builtinVoices = null; return [] })

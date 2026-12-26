@@ -72,6 +72,7 @@
                   "guides/audio",
                   "guides/script-storyboard",
                   "guides/timeline",
+                  "guides/motion",
                   "guides/director-3d"
                 ]
               },
@@ -117,6 +118,7 @@
                   "zh/guides/audio",
                   "zh/guides/script-storyboard",
                   "zh/guides/timeline",
+                  "zh/guides/motion",
                   "zh/guides/director-3d"
                 ]
               },

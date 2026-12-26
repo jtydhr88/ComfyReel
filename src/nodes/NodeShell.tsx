@@ -2,9 +2,9 @@ import { Handle, Position } from '@xyflow/react'
 import type { CSSProperties, ReactNode } from 'react'
 
 import { ShotNo } from '../script/ui/ShotNo'
-import type { ReelNode } from '../canvas/store'
+import { isMotion, type ReelNode } from '../canvas/store'
 import { openHandleMenu } from '../canvas/handleMenu'
-import { KIND_ICONS } from '../ui/icons'
+import { IconMotion, KIND_ICONS } from '../ui/icons'
 import { JobRing } from './JobStatus'
 import { useLinkHover } from '../canvas/ui/LinkFeedback'
 import { NodeName } from './NodeName'
@@ -28,7 +28,7 @@ interface Props {
 }
 
 export function NodeShell({ node, width, height, info, source, children }: Props) {
-  const Icon = KIND_ICONS[node.type!]
+  const Icon = isMotion(node) ? IconMotion : KIND_ICONS[node.type!]
   const link = useLinkHover((s) => (s.target === node.id ? (s.invalid ? 'is-link-invalid' : 'is-link-target') : s.blocked.includes(node.id) ? 'is-link-blocked' : ''))
   const tilt = useLinkHover((s) => (s.target === node.id && !s.invalid ? s.tilt.join(',') : ''))
   const [rx, ry] = tilt ? tilt.split(',') : []

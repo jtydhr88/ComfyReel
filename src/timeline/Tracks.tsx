@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 
 import { t } from '../platform/i18n'
-import { nodeById } from '../canvas/store'
+import { nodeById, useReel } from '../canvas/store'
 import { IconSoundOff, IconTransition } from '../ui/icons'
 import { useEdit } from './editStore'
 import {
-  audioTrackCount, audioTrackOf, clock, dbToGain, endOf, mainClips, mainTrack, moveClip, patchClip, round, setTransition, speedOf, trimEdge,
+  audioTrackCount, audioTrackOf, clock, dbToGain, endOf, fadesOf, heardUntil, mainClips, mainTrack, moveClip, patchClip, round, setTransition, speedOf, trimEdge,
   type Clip, type TextItem, type Timeline,
 } from './model'
 import { filmstrip, sourceUrl, waveform } from './sources'
@@ -23,7 +23,7 @@ const HEAD = 72
 const ROW = { video: 48, main: 64, audio: 36, text: 28 }
 const INTERVALS: [number, number, number][] = [[80, 1, 10], [40, 2, 10], [15, 5, 5], [5, 10, 5], [2, 30, 6], [0, 60, 6]]
 
-export type Row = { key: string; kind: 'text' | 'subtitle' | 'video' | 'audio'; index: number; height: number }
+export type Row = { key: string; kind: 'text' | 'subtitle' | 'video' | 'audio'; index: number; height: number; over?: boolean }
 
 const edgeOf = (w: number) => Math.min(8, Math.max(CLIP_MIN_WIDTH, w) / 4)
 const timecode = (s: number) => {
@@ -31,22 +31,29 @@ const timecode = (s: number) => {
   return [Math.floor(f / 108000), Math.floor(f / 1800) % 60, Math.floor(f / 30) % 60, f % 30].map((v) => String(v).padStart(2, '0')).join(':')
 }
 
+const isMotionTrack = (tl: Timeline, z: number) => {
+  const clips = tl.clips.filter((c) => c.zIndex === z)
+  return z !== mainTrack(tl) && clips.length > 0 && clips.every((c) => c.over)
+}
+
 function rowsOf(tl: Timeline): Row[] {
   const tracks = (items: TextItem[]) => [...new Set(items.map((x) => x.track))].sort((a, b) => a - b)
   return [
     ...tracks(tl.texts).map((i) => ({ key: `t${i}`, kind: 'text' as const, index: i, height: ROW.text })),
     ...tracks(tl.subtitles).map((i) => ({ key: `s${i}`, kind: 'subtitle' as const, index: i, height: ROW.text })),
-    ...Array.from({ length: tl.videoTrackCount }, (_, z) => ({ key: `v${z}`, kind: 'video' as const, index: z, height: z === mainTrack(tl) ? ROW.main : ROW.video })),
+    ...Array.from({ length: tl.videoTrackCount }, (_, z) => ({
+      key: `v${z}`, kind: 'video' as const, index: z, height: z === mainTrack(tl) ? ROW.main : ROW.video, over: isMotionTrack(tl, z),
+    })),
     ...Array.from({ length: audioTrackCount(tl) }, (_, i) => ({ key: `a${i}`, kind: 'audio' as const, index: i, height: ROW.audio })),
   ]
 }
 
 function VideoStrip({ clip, width, height }: { clip: Clip; width: number; height: number }) {
   const [strip, setStrip] = useState<{ step: number; frames: string[] } | null>(null)
+  const url = useReel(() => sourceUrl(clip.sourceNodeId))
   useEffect(() => {
-    const url = sourceUrl(clip.sourceNodeId)
     if (url) void filmstrip(url).then(setStrip)
-  }, [clip.sourceNodeId])
+  }, [url])
   if (!strip?.frames.length) return <div className="cr-tl-thumbs" />
   const tile = Math.max(1, (height * clip.width) / Math.max(1, clip.height))
   const span = clip.duration * speedOf(clip)
@@ -318,13 +325,16 @@ export function Tracks({ onContext }: { onContext: (at: { x: number; y: number }
     return (
       <div
         key={c.id}
-        className={`cr-tl-clip is-${c.type}${selected.includes(c.id) ? ' is-selected' : ''}`}
+        className={`cr-tl-clip is-${c.type}${c.over ? ' is-over' : ''}${selected.includes(c.id) ? ' is-selected' : ''}`}
         style={{ left, width: w, '--edge': `${edgeOf(w)}px` } as CSSProperties}
         onPointerDown={(e) => begin(e, 'move', c.id)}
         onContextMenu={(e) => { e.preventDefault(); select([c.id]); onContext({ x: e.clientX, y: e.clientY }, c) }}
       >
         {c.type === 'video' ? <VideoStrip clip={c} width={w} height={(c.zIndex === main ? ROW.main : ROW.video) - 4 - (c.embedAudioMuted ? 0 : 14)} /> : <Wave clip={c} width={w} />}
         {c.type === 'video' && !c.embedAudioMuted && <Wave clip={c} width={w} strip />}
+        {c.type === 'audio' && fadesOf(tl, c).map((s, i) => s > 0 && (
+          <span key={i} className={`cr-tl-fade is-${i ? 'out' : 'in'}`} style={{ width: s * scale, ...(i ? { right: (endOf(c) - heardUntil(tl, c)) * scale } : {}) }} />
+        ))}
         {(c.type === 'audio' || !c.embedAudioMuted) && (
           <span className={`cr-tl-volband${c.type === 'video' ? ' is-strip' : ''}`} onPointerDown={(e) => { if ((e.target as HTMLElement).tagName === 'I') begin(e, 'volume', c.id) }}>
             <i style={{ bottom: `${Math.min(1, dbToGain(c.decibel)) * 100}%` }} title={`${c.decibel ?? 0} dB`} />

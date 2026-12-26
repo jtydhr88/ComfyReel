@@ -1,8 +1,9 @@
 import type { XYPosition } from '@xyflow/react'
 
 import { BASE } from '../canvas/layout'
-import { currentOutput, isEdit, isKind, kindOf, nodeById, useReel, type NodePatch, type ReelNode } from '../canvas/store'
+import { currentOutput, isEdit, isKind, isMotion, kindOf, nodeById, useReel, type NodePatch, type ReelNode } from '../canvas/store'
 import { EMOTIONS } from '../generation/generate'
+import { filmState } from '../motion/fields'
 import { keyframesProblem, keyframeTimes, KEYFRAMES_MAX, KEYFRAMES_MIN, parseKeyframes, type Keyframe } from '../generation/keyframes'
 import { AUTO_RATIO, durationsOf, VIDEO_COUNTS, type Kind } from '../generation/models'
 import { parseShots, shotsTotal } from '../generation/shots'
@@ -34,7 +35,7 @@ export function describe(n: ReelNode) {
   const script = isKind(n, 'script') ? n.data.script : undefined
   return {
     id: n.id,
-    type: kindOf(n),
+    type: isMotion(n) ? 'motion' : kindOf(n),
     name: data.name,
     x: Math.round(n.position.x), y: Math.round(n.position.y),
     width: Math.round(n.measured?.width ?? BASE), height: Math.round(n.measured?.height ?? BASE),
@@ -42,11 +43,12 @@ export function describe(n: ReelNode) {
     prompt: data.prompt || undefined,
     text: data.text ? data.text.slice(0, TEXT_LIMIT) : undefined,
     text_length: data.text?.length > TEXT_LIMIT ? data.text.length : undefined,
-    model: n.type === 'group' || n.type === 'custom' ? undefined : data.model,
-    settings: n.type === 'group' || n.type === 'text' || n.type === 'custom' ? undefined : data.settings,
+    model: n.type === 'group' || n.type === 'custom' || isMotion(n) ? undefined : data.model,
+    settings: n.type === 'group' || n.type === 'text' || n.type === 'custom' || isMotion(n) ? undefined : data.settings,
     action: n.type === 'custom' ? n.data.action ?? null : undefined,
     params: data.values && Object.keys(data.values).length ? data.values : undefined,
-    tool: data.op && !isEdit(n) ? data.op : undefined,
+    tool: data.op && !isEdit(n) && !isMotion(n) ? data.op : undefined,
+    ...(isMotion(n) ? filmState(n) : {}),
     ...(isEdit(n) ? editState(n) : {}),
     output: out ?? undefined,
     outputs: data.outputs.length || undefined,

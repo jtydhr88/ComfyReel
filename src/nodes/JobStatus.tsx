@@ -7,7 +7,7 @@ import { usePreview } from '../generation/previews'
 import { hostNames, useInstances } from '../platform/comfy/instances'
 import { useUnreachable } from '../platform/comfy/queue'
 import { nodeIndex } from '../canvas/derived'
-import { nodeById, upstream, useReel, type Job, type ReelNode } from '../canvas/store'
+import { isMotion, nodeById, upstream, useReel, type Job, type ReelNode } from '../canvas/store'
 import { ask } from '../ui/ask'
 import { IconCheck, IconChevron, IconClose, IconCopy, IconRefresh, stroke } from '../ui/icons'
 import { Popover } from '../ui/Popover'
@@ -105,6 +105,7 @@ function CopyId({ id }: { id: string }) {
 }
 
 function upstreamChanged(node: ReelNode): boolean {
+  if (isMotion(node)) return false
   const [old] = JSON.parse(node.data.genKey!) as [Partial<Inputs>]
   const now = gatherInputs(node)
   const texts = upstream(node.id).filter((n) => n.type === 'text').map((n) => n.data.text.trim()).filter(Boolean).join('\n')

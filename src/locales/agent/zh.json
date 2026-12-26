@@ -246,6 +246,8 @@
   "attach.failed.video": "视频上传失败，请重试",
   "attach.failed.audio": "音频上传失败，请重试",
   "attach.failed.pdf": "文档上传失败，请重试",
+  "attach.failed.model": "3D 模型上传失败，请重试",
+  "attach.failed.lottie": "Lottie 动画上传失败，请重试",
   "agent.tool.ask_user.run": "等待用户回复",
   "agent.tool.ask_user.done": "已收到用户回复",
   "agent.tool.ask_user.fail": "未收到用户回复",

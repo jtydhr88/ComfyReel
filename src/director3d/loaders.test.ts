@@ -17,14 +17,14 @@ afterEach(() => {
 
 describe('bundled character models', () => {
   it('fetch, decrypt and parse the encrypted file', async () => {
-    serve({ '/comfyreel/scene3d/models/sealed.glb': await encryptAsset(GLTF) })
+    serve({ '/api/comfyreel/scene3d/models/sealed.glb': await encryptAsset(GLTF) })
     const model = await loadHuman('sealed')
     expect(model?.getObjectByName('pelvis')).toBeTruthy()
     expect(assets.missing).toBe(false)
   })
 
   it('read a plaintext file as it is', async () => {
-    serve({ '/comfyreel/scene3d/models/plain.glb': GLTF })
+    serve({ '/api/comfyreel/scene3d/models/plain.glb': GLTF })
     expect((await loadHuman('plain'))?.getObjectByName('pelvis')).toBeTruthy()
   })
 

@@ -6,7 +6,7 @@ export const isViewUrl = (src: string) => /^\/(api\/)?view\?/.test(src)
 
 export const zoomStep = (zoom: number) => 2 ** Math.ceil(Math.log2(Math.max(zoom, 1 / 64)))
 
-export function previewUrl(src: string, width: number, step: number, dpr = 1): string {
+export function previewUrl(src: string, width: number, step: number, dpr = 1, at = 0): string {
   const size = thumbSize(width * step * dpr)
-  return size && isViewUrl(src) ? `/comfyreel/thumb?${new URLSearchParams({ url: src, max: String(size) })}` : src
+  return size && isViewUrl(src) ? `/api/comfyreel/thumb?${new URLSearchParams({ url: src, max: String(size), ...(at ? { t: String(at) } : {}) })}` : src
 }

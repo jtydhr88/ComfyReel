@@ -144,6 +144,7 @@ async def bot_delete_chat(request: web.Request) -> web.Response:
     state = ACTIVE_TURNS.get(chat["id"])
     if state is not None:
         await _chat_provider(chat).stop(state.handle)
+    bot_asks.cancel_chat_asks(chat["id"], include_run_approvals=True)
     chat_store.delete_chat(chat["id"])
     broadcast("chat_deleted", {"chat_id": chat["id"]})
     return web.json_response({"ok": True})

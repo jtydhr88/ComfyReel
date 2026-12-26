@@ -180,6 +180,8 @@ function castOf(list: Section[]) {
     })]))
 }
 
+export const castNames = (doc: string) => castOf(parse(doc)).characters.map((c) => c.name).filter(Boolean)
+
 export function storyboard(node: NodeOf<'script'>, name: string) {
   const list = parse(node.data.text)
   const episode = list.find((s) => s.name === name)

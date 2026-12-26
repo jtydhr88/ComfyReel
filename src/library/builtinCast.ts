@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-import { viewUrl, type FileRef } from '../platform/comfy/api'
+import { api, viewUrl, type FileRef } from '../platform/comfy/api'
 import { t } from '../platform/i18n'
 import type { Attrs } from './characterAttrs'
 import { addSubject, type Subject } from './library'
@@ -33,7 +33,7 @@ let loading: Promise<void> | null = null
 
 /** The starter characters that ship with ComfyReel; the server copies their images into the input folder. */
 export function loadCast() {
-  loading ??= fetch('/comfyreel/builtin-characters')
+  loading ??= api('/comfyreel/builtin-characters')
     .then(async (res) => (res.ok ? ((await res.json()) as { characters: CastRow[] }).characters : []))
     .then((rows) => useCast.setState({ cast: rows.map(subjectOf) }))
     .catch(() => { loading = null })

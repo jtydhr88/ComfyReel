@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { errorText, toolName, useBot, type BotBlock, type BotMessage } from '../bot'
+import { errorText, toolLabel, toolName, useBot, type BotBlock, type BotMessage } from '../bot'
 import { toolArg } from '../toolText'
 import { focusOn } from '../../canvas/focus'
 import { t } from '../../platform/i18n'
@@ -26,12 +26,20 @@ const isCard = (b: BotBlock) => CARDS.has(toolName(b.name)) || (toolName(b.name)
 const SHOWN = new Set(['text', 'thinking', 'tool_use', 'ask', 'notice', 'handoff'])
 const MIN_DURATION_MS = 100
 
+const refused = (use: BotBlock, result?: BotBlock) =>
+  result?.status === 'error' && !use.name?.startsWith('mcp__') && toolLabel(use.name) === toolName(use.name)
+
 export const textOf = (m: BotMessage) => m.blocks.filter((b) => b.type === 'text' && !b.interim).map((b) => b.text ?? '').join('').trim()
+
+function progressOf(use: BotBlock): string {
+  const frames = use.progress?.match(/frame (\d+) of (\d+)$/)
+  return frames ? t('motion.frame', frames[1], frames[2]) : ''
+}
 
 function Step({ use, result }: { use: BotBlock; result?: BotBlock }) {
   const [open, setOpen] = useState(false)
   const failed = result?.status === 'error'
-  const state = !result ? t('bot.running') : failed ? t('bot.failed') : (result.duration_ms ?? 0) >= MIN_DURATION_MS ? `${(result.duration_ms! / 1000).toFixed(1)}s` : ''
+  const state = !result ? progressOf(use) || t('bot.running') : failed ? t('bot.failed') : (result.duration_ms ?? 0) >= MIN_DURATION_MS ? `${(result.duration_ms! / 1000).toFixed(1)}s` : ''
   return (
     <div className={`cr-step${failed ? ' is-error' : ''}`}>
       <button onClick={() => setOpen(!open)}>
@@ -66,12 +74,14 @@ function StepGroup({ steps }: { steps: Entry[] }) {
     const label = stepLabel(s.use, !s.result ? 'run' : s.result.status === 'error' ? 'fail' : 'done')
     counts.set(label, (counts.get(label) ?? 0) + 1)
   }
-  const running = tools.some((s) => !s.result)
+  const running = tools.filter((s) => !s.result)
+  const progress = open ? '' : running.map((s) => progressOf(s.use)).filter(Boolean).at(-1)
   return (
     <div className="cr-step">
       <button onClick={() => setOpen(!open)}>
-        {running ? <span className="cr-spinner cr-spinner-xs" /> : <span className="cr-step-dot" />}
+        {running.length ? <span className="cr-spinner cr-spinner-xs" /> : <span className="cr-step-dot" />}
         <b className="cr-step-sum">{tools.length ? [...counts].map(([label, n]) => (n > 1 ? `${label} ×${n}` : label)).join(t('bot.stepSep')) : t('bot.notes')}</b>
+        {progress && <span className="cr-step-state">{progress}</span>}
         <span className={`cr-plan-chevron${open ? ' is-open' : ''}`}><IconChevron /></span>
       </button>
       {open && (
@@ -102,6 +112,7 @@ export function items(m: BotMessage, results: Map<string | undefined, BotBlock>)
       return void out.push({ block: b, index })
     }
     const result = b.id ? results.get(b.id) : undefined
+    if (refused(b, result)) return
     const last = out.at(-1)
     if (result && last && 'steps' in last && last.steps.every((s) => isNote(s) || s.result)) last.steps.push(...notes, { use: b, result })
     else out.push({ steps: [...notes, { use: b, result }], index })
@@ -183,7 +194,7 @@ export function Assistant({ m }: { m: BotMessage }) {
 
 export function User({ m }: { m: BotMessage }) {
   const media = m.blocks.filter((b) => b.type === 'image' || b.type === 'video')
-  const files = m.blocks.filter((b) => b.type === 'audio' || b.type === 'pdf')
+  const files = m.blocks.filter((b) => ['audio', 'pdf', 'model', 'lottie'].includes(b.type))
   const skill = m.blocks.find((b) => b.type === 'skill')
   const setter = m.blocks.find((b) => b.type === 'setter')
   const source = m.blocks.find((b) => b.type === 'source')

@@ -5,14 +5,17 @@ import { t } from '../../platform/i18n'
 import type { MaterialKind } from '../../generation/materials'
 import type { Kind } from '../../generation/models'
 import { IconEffectLib, IconMaterials, IconStyleLib } from '../../ui/assetIcons'
-import { IconAction, IconChevronRight, IconHistory, IconPerson, IconScissors, IconSearch, IconSpark, IconUpload, KIND_ICONS, stroke } from '../../ui/icons'
+import { IconAction, IconChevronRight, IconHistory, IconMotion, IconPerson, IconScissors, IconSearch, IconSpark, IconUpload, KIND_ICONS, stroke } from '../../ui/icons'
 import type { ActionDef } from '../../actionkit/types'
 import { actionRef, useActions } from '../../actions/store'
+import { useMotion } from '../../motion/store'
 import { useMaterialModal } from './ToolbarMenus'
 import { Flyout, flyoutAt, type FlyoutAt } from './Flyout'
 import '../../styles/canvas.css'
 
-export type AddChoice = Kind | 'upload' | 'edit' | 'history' | 'library' | 'director' | 'breakdown' | `action:${string}`
+export type AddChoice = Kind | 'upload' | 'edit' | 'history' | 'library' | 'director' | 'breakdown' | 'motion' | `action:${string}`
+
+type Sub = 'materials' | 'actions'
 
 const MARGIN = 12
 
@@ -29,8 +32,9 @@ export function AddMenu({ at, anchor = 'point', onPick, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
   const [query, setQuery] = useState<string | null>(null)
-  const [sub, setSub] = useState<FlyoutAt & { which: 'materials' | 'actions' } | null>(null)
+  const [sub, setSub] = useState<FlyoutAt & { which: Sub } | null>(null)
   const actions = useActions((s) => s.list)
+  const motion = useMotion((s) => s.installed)
 
   useLayoutEffect(() => {
     const r = ref.current!.getBoundingClientRect()
@@ -63,8 +67,8 @@ export function AddMenu({ at, anchor = 'point', onPick, onClose }: Props) {
       </button>
     )
   }
-  const openSub = (el: HTMLElement, which: 'materials' | 'actions') => setSub({ ...flyoutAt(el), which })
-  const subRow = (which: 'materials' | 'actions', icon: ReactNode, label: string) => (!q || label.toLowerCase().includes(q)) && (
+  const openSub = (el: HTMLElement, which: Sub) => setSub({ ...flyoutAt(el), which })
+  const subRow = (which: Sub, icon: ReactNode, label: string) => (!q || label.toLowerCase().includes(q)) && (
     <button className="cr-menu-item" aria-haspopup="menu" aria-expanded={sub?.which === which} onMouseEnter={(e) => openSub(e.currentTarget, which)} onClick={(e) => openSub(e.currentTarget, which)}>
       <span className="cr-add-icon">{icon}</span><span>{label}</span><span className="cr-gen-fill" /><IconChevronRight size={12} />
     </button>
@@ -88,6 +92,7 @@ export function AddMenu({ at, anchor = 'point', onPick, onClose }: Props) {
       {row('text', KIND_ICONS.text)}
       {row('image', KIND_ICONS.image)}
       {row('video', KIND_ICONS.video)}
+      {motion && row('motion', IconMotion)}
       {row('edit', IconScissors)}
       {row('director3d', KIND_ICONS.director3d)}
       {row('director', IconSpark)}

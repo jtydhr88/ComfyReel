@@ -21,6 +21,7 @@ import { longTake, SINGLE_TAKE, takePlan } from './longTake'
 import { alignFrames, FPS, OVERLAP, takeGraph } from './continuation'
 import { mediaInfo } from '../platform/mediaInfo'
 import { SCORED, withPictureMood, withVideoFrames } from './linkMedia'
+import { filmKey, filmNeed } from '../motion/film'
 import type { Built } from './ops'
 import { finishImage } from './finish'
 import { opGraph, opMissing } from '../tools/ops'
@@ -29,7 +30,7 @@ import episodeAssets from '../script/prompts/episode-assets.md?raw'
 import { collageSlot, DIRECT_REFS, MAX_REF_IMAGES, refCollage, refTag } from './refCollage'
 import { imageSize, videoSize } from './size'
 import { COSYVOICE, cosyInstruct, fillerTags, indexTemperature, MUSIC_LEVEL_DB, SFX_LEVEL_DB, SPEECH_GRAPHS, withEffects, withLoudness, withPitch, withVolume } from '../audio/speech'
-import { currentOutput, isEdit, isKind, upstream, type NodeOf, type ReelNode } from '../canvas/store'
+import { currentOutput, isEdit, isKind, isMotion, upstream, type NodeOf, type ReelNode } from '../canvas/store'
 import { nodeDirection, nodeStyle } from './styleNode'
 import { TALK, withTalking } from './talking'
 import { withControl } from '../tools/video/videoOps'
@@ -443,6 +444,7 @@ export function buildGraph(node: ReelNode, take = 0): Promise<Built> {
 }
 
 export function inputKey(node: ReelNode): string {
+  if (isMotion(node)) return filmKey(node)
   const { model, settings, op } = node.data
   const timeline = isEdit(node) ? node.data.timeline : undefined
   const inputs = gatherInputs(node)
@@ -479,6 +481,7 @@ export function missingInput(node: ReelNode): Need | null {
   const media = inputs.images.length + inputs.videos.length + inputs.audios.length > 0
   const { op } = node.data
   if (hostsAction(node)) return nodeNeed(node)
+  if (isMotion(node)) return filmNeed(node)
   if (node.type === 'script') return typed || inputs.videos.length ? null : 'prompt'
   if (node.type === 'text') return typed ? null : 'prompt'
   if (op) return opMissing(op, inputs, typed)

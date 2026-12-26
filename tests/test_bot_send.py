@@ -37,6 +37,16 @@ async def test_attachments_are_downscaled_and_name_the_node(fresh_user_dir):
     assert "node id i-a" in lines[0] and '"poster"' in lines[0]
 
 
+async def test_a_model_or_lottie_file_is_named_as_a_film_reads_it(fresh_user_dir):
+    folder = fresh_user_dir / "input" / "comfyreel"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "robot.glb").write_bytes(b"glTF")
+    refs = bot_send.parse_refs([{"src": "/api/view?filename=robot.glb&subfolder=comfyreel&type=input", "kind": "model", "name": "robot.glb"}])
+    attachments, lines = await bot_send.prepare_attachments(refs)
+    assert refs[0]["kind"] == "model" and not attachments
+    assert '"comfyreel/robot.glb [input]"' in lines[0] and "3D model" in lines[0]
+
+
 async def test_a_missing_ref_is_an_error(fresh_user_dir):
     with pytest.raises(ValueError):
         await bot_send.prepare_attachments(bot_send.parse_refs([{"src": "/api/view?filename=nope.png&type=output"}]))

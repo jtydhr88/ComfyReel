@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { answerAsk, type BotBlock } from '../bot'
 import { focusOn } from '../../canvas/focus'
 import { t } from '../../platform/i18n'
-import { nodeById, useReel } from '../../canvas/store'
+import { isMotion, nodeById, useReel } from '../../canvas/store'
 import { IconCheck, IconLocate, KIND_ICONS } from '../../ui/icons'
 import '../../styles/agent-cards.css'
 
@@ -18,6 +18,7 @@ export function GenReview({ b, onDismiss }: { b: BotBlock; onDismiss: () => void
   const [picked, setPicked] = useState<string[]>(ids)
   const [prompts, setPrompts] = useState<Record<string, string>>(() => Object.fromEntries(ids.map((id) => [id, nodeById(id)?.data.prompt ?? ''])))
   const [auto, setAuto] = useState(false)
+  const films = nodes.filter((n) => ids.includes(n.id) && isMotion(n))
   const toggle = (id: string) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id])
   const submit = (approved: string[]) => {
     const edited = approved.filter((id) => {
@@ -53,6 +54,7 @@ export function GenReview({ b, onDismiss }: { b: BotBlock; onDismiss: () => void
           )
         })}
       </div>
+      {films.length > 0 && films.every((n) => picked.includes(n.id)) && <small className="cr-notice">{t('motion.approval.more')}</small>}
       <footer>
         <label className="cr-pask-auto"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />{t('director.approval.always')}</label>
         <span className="cr-gen-fill" />

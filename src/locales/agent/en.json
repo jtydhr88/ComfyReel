@@ -246,6 +246,8 @@
   "attach.failed.video": "Video upload failed, please retry",
   "attach.failed.audio": "Audio upload failed, please retry",
   "attach.failed.pdf": "Document upload failed, please retry",
+  "attach.failed.model": "3D model upload failed, please retry",
+  "attach.failed.lottie": "Lottie animation upload failed, please retry",
   "agent.tool.ask_user.run": "Waiting for your reply",
   "agent.tool.ask_user.done": "Got your reply",
   "agent.tool.ask_user.fail": "No reply received",

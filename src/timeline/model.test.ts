@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  compact, cutAt, dbToGain, detachAudio, emptyTimeline, fadesOf, mainClips, MIN_CLIP, MIN_TOTAL, moveClip, normalizeTracks,
-  removeClips, setSpeed, setTransition, split, syncSources, topVideoAt, trimEdge, type Source, type Timeline,
+  compact, cutAt, dbToGain, detachAudio, emptyTimeline, fadesOf, heardUntil, layOver, mainClips, MIN_CLIP, MIN_TOTAL, moveClip, normalizeTracks,
+  patchClip, removeClips, setSpeed, setTransition, split, syncSources, topVideoAt, trimEdge, type Source, type Timeline,
 } from './model'
 
 const video = (id: string, duration: number, width = 1280, height = 720): Source => ({ id, kind: 'video', duration, width, height })
@@ -76,6 +76,33 @@ describe('syncSources', () => {
 
   it('grows the total duration past the minimum', () => {
     expect(make([video('a', 50), video('b', 30)]).totalDuration).toBe(80)
+  })
+})
+
+describe('a transparent source', () => {
+  const over = (id: string, duration: number): Source => ({ ...video(id, duration), over: true })
+
+  it('lies on a motion track above the shots, no longer than the cut', () => {
+    const tl = make([over('name', 9), video('a', 4)])
+    expect(mainClips(tl).map((c) => c.sourceNodeId)).toEqual(['a'])
+    expect(clipOf(tl, 'name')).toMatchObject({ over: true, zIndex: 0, startTime: 0, duration: 4 })
+    expect(tl.videoTrackCount).toBe(2)
+  })
+
+  it('starts at the playhead of an open editor, and a second one shares the track where it is free', () => {
+    const one = syncSources(make([video('a', 10)]), [video('a', 10), over('x', 3)], 2)
+    expect(clipOf(one, 'x').startTime).toBe(2)
+    const two = syncSources(one, [video('a', 10), over('x', 3), over('y', 3)], 6)
+    expect(two.videoTrackCount).toBe(2)
+    expect(layOver(two, { ...clipOf(two, 'y'), id: 'copy' }, 6.5).videoTrackCount).toBe(3)
+  })
+
+  it('moves up when the first shot arrives', () => {
+    const alone = make([over('name', 3)])
+    expect(mainClips(alone)).toHaveLength(1)
+    const tl = syncSources(alone, [over('name', 3), video('a', 5)])
+    expect(mainClips(tl).map((c) => [c.sourceNodeId, c.startTime])).toEqual([['a', 0]])
+    expect(clipOf(tl, 'name').zIndex).toBe(0)
   })
 })
 
@@ -237,6 +264,26 @@ describe('setTransition', () => {
     const next = setTransition(tl, tl.clips.map((c) => c.id), { type: 'dissolve', duration: 1 })
     expect(clipOf(next, 'a').transitionIn).toBeUndefined()
     expect(clipOf(next, 'b').transitionIn).toEqual({ type: 'dissolve', duration: 1 })
+  })
+})
+
+describe('audio fades', () => {
+  const cut = (length = 10) => {
+    const tl = make([video('v', length), audio('m', 30)])
+    return patchClip(tl, clipOf(tl, 'm').id, { fadeIn: 2, fadeOut: 3 })
+  }
+
+  it('end with the picture when the music is longer', () => {
+    const tl = cut()
+    expect(fadesOf(tl, clipOf(tl, 'm'))).toEqual([2, 3])
+    expect(heardUntil(tl, clipOf(tl, 'm'))).toBe(10)
+    expect(fadesOf(cut(1), clipOf(tl, 'm'))).toEqual([1, 1])
+  })
+
+  it('stay at the outer ends of a clip that is split', () => {
+    const tl = cut()
+    const [a, b] = split(tl, clipOf(tl, 'm').id, 5).clips.filter((c) => c.type === 'audio')
+    expect([a.fadeIn, a.fadeOut, b.fadeIn, b.fadeOut]).toEqual([2, undefined, undefined, 3])
   })
 })
 

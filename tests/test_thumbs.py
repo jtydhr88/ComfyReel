@@ -102,3 +102,32 @@ def test_video_still_skips_plain_frames(tmp_path):
     still = thumbs.video_still(str(path))
     assert thumbs.plainness(still) < thumbs.PLAIN_SHARE
     assert thumbs.plainness(Image.new("RGB", (64, 64), (0, 200, 0))) == 1.0
+
+
+def test_a_transparent_film_keeps_its_alpha(tmp_path, fresh_user_dir):
+    import torch
+
+    from ComfyReel.nodes.webm import ReelSaveWebm
+
+    frames = torch.zeros(12, 90, 160, 4)
+    frames[:, 60:80, 20:140] = torch.tensor([1.0, 0.5, 0.0, 1.0])
+    saved = ReelSaveWebm().save(frames, 24.0, 20, "comfyreel/over")["ui"]["images"][0]
+    path = thumbs.thumb_for(f"/api/view?filename={saved['filename']}&subfolder={saved['subfolder']}&type=output", 256)
+    with Image.open(path) as im:
+        assert im.mode == "RGBA" and im.getpixel((5, 5))[3] == 0 and im.getpixel((80, 70))[3] > 240
+
+
+def test_a_still_at_a_given_time(tmp_path, fresh_user_dir):
+    import torch
+
+    from ComfyReel.nodes.webm import ReelSaveWebm
+
+    frames = torch.zeros(48, 90, 160, 3)
+    frames[:, :, :80, 0] = 1.0
+    frames[36:, :, :80] = torch.tensor([0.0, 0.0, 1.0])
+    saved = ReelSaveWebm().save(frames, 24.0, 20, "comfyreel/title")["ui"]["images"][0]
+    url = f"/api/view?filename={saved['filename']}&subfolder={saved['subfolder']}&type=output"
+    for at, blue in ((0, False), (1.75, True), (60, True)):
+        with Image.open(thumbs.thumb_for(url, 256, at)) as im:
+            r, _, b = im.convert("RGB").getpixel((20, 45))
+            assert (b > r) is blue

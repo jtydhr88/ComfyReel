@@ -242,8 +242,12 @@ async def test_an_unanswered_generation_review_expires_and_cannot_be_answered_la
     chat = chat_store.create_chat(user="default", project="p", provider="codex", run_mode="ask")
     msg = chat_store.create_message(chat_id=chat["id"], role="assistant", blocks=[], status="streaming")
     ACTIVE_TURNS[chat["id"]] = _TurnState(TurnHandle(), chat["id"], msg["id"], "")
-    result = (await (await bot_client.post(f"/comfyreel/mcp?bot_chat={chat['id']}", json=_rpc(
-        "tools/call", {"name": "run_nodes", "arguments": {"ids": ["i-a"]}}))).json())["result"]
+    await _open_page(bot_client, project="p")
+    call = asyncio.create_task(bot_client.post(f"/comfyreel/mcp?bot_chat={chat['id']}", json=_rpc(
+        "tools/call", {"name": "run_nodes", "arguments": {"ids": ["i-a"]}})))
+    asked = await _answer_commands(bot_client, lambda c: {"ok": True, "result": {"nodes": [{"id": "i-a", "type": "image"}]}})
+    assert [c["action"] for c in asked] == ["get_canvas"]
+    result = (await (await call).json())["result"]
     assert '"expired"' in result["content"][0]["text"]
     ask = next(d for e, d in SENT if e == "comfyreel-bot" and d["event"] == "turn_ask")
     assert ask["kind"] == "gen_review" and [o["id"] for o in ask["options"]] == ["i-a", "always"]

@@ -1,5 +1,6 @@
 import { ratioOf } from '../generation/models'
-import { isEdit, type ReelNode } from './store'
+import { filmHeight } from '../motion/size'
+import { isEdit, isMotion, type ReelNode } from './store'
 
 export const BASE = 350
 const MAX_LONG = 622
@@ -20,7 +21,8 @@ export function nodeSize(node: ReelNode, aspect: number | null): [number, number
   if (node.type === 'text') return node.data.size ?? [BASE, BASE]
   if (node.type === 'memo') return node.data.size ?? [BASE, MEMO_HEIGHT]
   if (node.type === 'style') return [STYLE_SIZE, STYLE_SIZE]
-  if (node.type === 'custom') return [CUSTOM_WIDTH, BASE]
+  if (isMotion(node) && node.data.film) return [CUSTOM_WIDTH, filmHeight(node.data.film, CUSTOM_WIDTH, aspect ?? 16 / 9, node.data.files?.length ?? 0)]
+  if (node.type === 'custom' || isMotion(node)) return [CUSTOM_WIDTH, BASE]
   if (isEdit(node)) return [EDIT_WIDTH, BASE]
   return sizeFor(aspect ?? ratioOf(node.data.settings.ratio))
 }

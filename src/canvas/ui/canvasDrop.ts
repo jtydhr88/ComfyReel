@@ -10,7 +10,7 @@ import { attempt } from '../../ui/Toast'
 import { fillWith } from '../fill'
 import { placeUploads } from '../paste'
 import { ASSET_FOLDER_MIME, ASSET_MIME } from '../refDrag'
-import { isEdit, nodeById, type ReelNode } from '../store'
+import { isEdit, isMotion, nodeById, type ReelNode } from '../store'
 
 export function useCanvasDrop(hand: boolean) {
   const rf = useReactFlow()
@@ -36,6 +36,6 @@ export function useCanvasDrop(hand: boolean) {
     const target = emptyMediaAt(at)
     const media = files.filter((f) => !isDocument(f))
     if (target && media.length === 1 && kindOfFile(media[0].type) === target.type) attempt(uploadAll(media).then(recordUploads).then(([picked]) => fillWith(target.id, picked)))
-    else void placeUploads(media, at)
+    else void placeUploads(media, at, rf.getIntersectingNodes({ x: at.x, y: at.y, width: 1, height: 1 }).map((n) => nodeById(n.id)).find(isMotion)?.id)
   }
 }

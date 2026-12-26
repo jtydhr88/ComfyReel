@@ -10,7 +10,7 @@ import { rememberSize, sizeOf } from '../canvas/mediaSize'
 import { previewUrl } from '../canvas/thumbs'
 import { useZoomStep } from '../canvas/ui/useZoomStep'
 import { audioToVideo, framesToVideo, imageToImage, upscaleImage } from '../generation/quickActions'
-import { currentOutput, isEdit, nodeById, useReel, type NodeOf, type ReelNode } from '../canvas/store'
+import { currentOutput, isEdit, isMotion, nodeById, useReel, type NodeOf, type ReelNode } from '../canvas/store'
 import { pickFiles, type Picked } from '../ui/files'
 import { recordUploads } from '../library/uploads'
 import { IconAudio, IconLayers, IconMic, IconSound, IconSpark, IconUpload, IconVideo, IconWand, KIND_ICONS } from '../ui/icons'
@@ -25,6 +25,7 @@ import { MODES } from '../tools/ui/tools'
 import { ReplaceButton } from '../tools/image/ui/Replace'
 import { CompareOriginal } from './CompareOriginal'
 import { useUploads } from '../canvas/paste'
+import { MotionCard } from '../motion/ui/MotionCard'
 import { EditCard, FOLLOW_WIDTH, useFollowHeight } from '../timeline/EditCard'
 import { AudioWave } from './AudioWave'
 import { Failure, Running, Stale } from './JobStatus'
@@ -130,6 +131,7 @@ export function MediaNode(props: NodeProps<NodeOf<'image' | 'video' | 'audio'>>)
   const [dims, setDims] = useState<{ src: string; size: string } | null>(null)
   const local = useUploads((s) => s[node.id])
   const follow = useFollowHeight(node.id)
+  if (isMotion(node)) return <MotionCard node={node} />
   if (isEdit(node)) {
     const [ew, eh] = follow ? [FOLLOW_WIDTH, follow] : nodeSize(node, null)
     return (

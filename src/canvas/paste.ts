@@ -4,18 +4,28 @@ import { create } from 'zustand'
 import { recordUploads } from '../library/uploads'
 import { TEXT_LIMIT } from '../nodes/textDocs'
 import { t } from '../platform/i18n'
+import { filmFileKind, holdFiles, type FilmFileKind } from '../motion/files'
+import { motionData } from '../motion/film'
 import { uploadFile } from '../platform/comfy/api'
 import { baseName, kindOfFile, type MediaKind } from '../ui/files'
 import { toast, toastError } from '../ui/Toast'
 import { CLIP_MARK, pasteAt } from './commands'
-import { BASE } from './layout'
+import { BASE, CUSTOM_WIDTH } from './layout'
 import { freeNear, gridSpots } from './placement'
 import { useReel } from './store'
 
 export const useUploads = create<Record<string, { src: string; kind: MediaKind }>>(() => ({}))
 
-export async function placeUploads(files: File[], at: XYPosition) {
+async function placeFilmFiles(files: File[], at: XYPosition, target?: string) {
+  const kinds = await Promise.all(files.map(filmFileKind))
+  const known = files.flatMap((file, i) => (kinds[i] ? [{ file, kind: kinds[i] as FilmFileKind }] : []))
+  if (known.length < files.length) toast(t('pask.unsupported'), true)
+  if (known.length) await holdFiles(known, target, () => useReel.getState().addNode('video', freeNear(at, CUSTOM_WIDTH, BASE), motionData())).catch(toastError)
+}
+
+export async function placeUploads(files: File[], at: XYPosition, target?: string) {
   const media = files.filter((f) => kindOfFile(f.type))
+  if (media.length < files.length) await placeFilmFiles(files.filter((f) => !media.includes(f)), at, target)
   const spots = gridSpots(at, media.length)
   await Promise.all(media.map(async (file, i) => {
     const kind = kindOfFile(file.type)!

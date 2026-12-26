@@ -8,6 +8,7 @@ import { useLibrary, type Subject } from '../../library/library'
 import { ASSET_FOLDER_MIME, ASSET_MIME, endRef, REF_MIME } from '../../canvas/refDrag'
 import { useUi } from '../../canvas/ui/uiState'
 import { droppedAssets, toAgent } from '../../library/ui/assetActions'
+import { filmFileKind, withFilmFiles } from '../../motion/files'
 import { useSkills } from '../../skills/skills'
 import { currentOutput, useReel, type ReelNode } from '../../canvas/store'
 import { ContextMeter } from './AgentContext'
@@ -35,14 +36,14 @@ const subjectItem = (s: Subject): Attached => ({ id: '', name: s.name, kind: s.v
 
 function Thumb({ a }: { a: Attached }) {
   if (a.kind === 'image') return <img className="cr-chip-img" src={a.src} />
-  if (a.kind === 'file' || a.kind === 'pdf') return <IconDoc size={14} />
+  if (['file', 'pdf', 'model', 'lottie'].includes(a.kind)) return <IconDoc size={14} />
   const Icon = KIND_ICONS[(a.type ?? a.kind) as keyof typeof KIND_ICONS] ?? IconFilm
   return <Icon size={14} />
 }
 
 async function upload(files: File[]) {
   for (const f of files) {
-    const kind = /\.(pdf|docx)$/i.test(f.name) ? 'pdf' : kindOfFile(f.type)
+    const kind = /\.(pdf|docx)$/i.test(f.name) ? 'pdf' : kindOfFile(f.type) ?? await filmFileKind(f)
     const doc = /\.(txt|md|markdown)$/i.test(f.name)
     const tooLarge = await sizeError(f, f.name)
     if (tooLarge) toast(tooLarge, true)
@@ -56,7 +57,7 @@ export function pickLocal() {
   const input = document.createElement('input')
   input.type = 'file'
   input.multiple = true
-  input.accept = 'image/*,video/*,audio/*,.pdf,.docx,.txt,.md,.markdown'
+  input.accept = withFilmFiles('image/*,video/*,audio/*,.pdf,.docx,.txt,.md,.markdown')
   input.onchange = () => void upload([...(input.files ?? [])])
   input.click()
 }
@@ -145,6 +146,7 @@ export function Composer() {
   const [mention, setMention] = useState<{ start: number; query: string } | null>(null)
   const [slash, setSlash] = useState<{ start: number; query: string } | null>(null)
   const [error, setError] = useState('')
+  const [sending, setSending] = useState(false)
   const [active, setActive] = useState(0)
   const [slashTab, setSlashTab] = useState<SkillTab>('general')
   const mentioned = useRef<Attached[]>([])
@@ -192,21 +194,28 @@ export function Composer() {
     if (node) attach(nodeItem(node))
     else toAgent(assets)
   }
-  const submit = () => {
-    if (!ready) return
+  const submit = async () => {
+    if (!ready || sending) return
     const isMedia = (a: Attached) => a.kind === 'image' || a.kind === 'video'
     // an agent that cannot take pictures still learns which nodes were selected, as node references
     const auto = takesMedia ? selected : selected.map((a) => (isMedia(a) ? { ...a, kind: 'node' as const, src: undefined } : a))
     if (!takesMedia && selected.some(isMedia)) toast(t('director.autoRefDropped', providers.find((p) => p.id === providerId)?.label ?? providerId))
     const { refs, context } = buildRequest(auto)
-    setDismissed([])
     const tag = mode === 'original' && setter ? `${t('director.setterPrefix')}${setterSummary(setter)}` : ''
+    setError('')
+    setSending(true)
+    try {
+      await sendMessage(draft.trim(), refs, context, skill ?? (mode === 'directing' ? activeRole()?.ref ?? null : null), tag)
+    } catch (e) {
+      return setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSending(false)
+    }
+    setDismissed([])
     useBot.setState({ draft: '' })
     useAgentMode.setState({ attached: [] })
     mentioned.current = []
     useSkills.setState({ picked: null })
-    setError('')
-    sendMessage(draft.trim(), refs, context, skill ?? (mode === 'directing' ? activeRole()?.ref ?? null : null), tag).catch((e) => setError(e instanceof Error ? e.message : String(e)))
   }
   return (
     <div
@@ -235,6 +244,7 @@ export function Composer() {
         ref={area}
         className="cr-gen-prompt"
         value={draft}
+        readOnly={sending}
         placeholder={skill ? t('skills.placeholder') : t(`director.placeholder.${mode}`)}
         onChange={(e) => { useBot.setState({ draft: e.target.value }); track(e.target.value, e.target.selectionStart) }}
         onPaste={(e) => { const files = [...e.clipboardData.files]; if (files.length) { e.preventDefault(); void upload(files) } }}
@@ -243,7 +253,7 @@ export function Composer() {
           else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && shown) { e.preventDefault(); setActive((active + (e.key === 'ArrowDown' ? 1 : shown - 1)) % shown) }
           else if (e.key === 'Enter' && items.length) { e.preventDefault(); pick(items[Math.min(active, items.length - 1)]) }
           else if (e.key === 'Enter' && slash) { e.preventDefault(); if (skills.length) pickSkill(skills[Math.min(active, skills.length - 1)].ref) }
-          else if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit() }
+          else if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit() }
         }}
       />
       <Popover anchor={area.current} open={items.length > 0} onClose={() => setMention(null)} className="cr-zoom-menu cr-mention">
@@ -277,7 +287,7 @@ export function Composer() {
               {halting ? <span className="cr-spinner cr-spinner-xs" /> : <IconStop />}
             </button>
           )
-          : <button className="cr-gen-go" disabled={!ready} onClick={submit}><IconArrowUp /></button>}
+          : <button className="cr-gen-go" disabled={!ready || sending} onClick={() => void submit()}>{sending ? <span className="cr-spinner cr-spinner-xs" /> : <IconArrowUp />}</button>}
       </div>
     </div>
   )

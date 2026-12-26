@@ -116,7 +116,7 @@ describe('opGraph wiring', () => {
   })
 
   it('has a case for every registered op', () => {
-    expect(new Set([...CASES.map(([, op]) => op.type), 'concat'])).toEqual(new Set(Object.keys(OPS)))
+    expect(new Set([...CASES.map(([, op]) => op.type), 'concat', 'film'])).toEqual(new Set(Object.keys(OPS)))
   })
 
   it.each(Object.entries(AGENT_TOOLS))('agent tool %s builds from default params', async (name) => {

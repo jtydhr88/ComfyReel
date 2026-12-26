@@ -15,9 +15,14 @@ describe('zoom-sized previews', () => {
   })
 
   it('uses a thumb for ComfyUI files drawn small and the file itself when drawn large', () => {
-    expect(previewUrl(SRC, 350, 0.25, 2)).toBe(`/comfyreel/thumb?url=${encodeURIComponent(SRC)}&max=256`)
-    expect(previewUrl(SRC, 350, 1, 1.75)).toBe(`/comfyreel/thumb?url=${encodeURIComponent(SRC)}&max=1024`)
+    expect(previewUrl(SRC, 350, 0.25, 2)).toBe(`/api/comfyreel/thumb?url=${encodeURIComponent(SRC)}&max=256`)
+    expect(previewUrl(SRC, 350, 1, 1.75)).toBe(`/api/comfyreel/thumb?url=${encodeURIComponent(SRC)}&max=1024`)
     expect(previewUrl(SRC, 622, 1, 1.75)).toBe(SRC)
+  })
+
+  it('asks for the still at the time a film gives', () => {
+    expect(previewUrl(SRC, 350, 1, 1, 1.8)).toBe(`/api/comfyreel/thumb?url=${encodeURIComponent(SRC)}&max=512&t=1.8`)
+    expect(previewUrl(SRC, 350, 1, 1, 0)).toBe(previewUrl(SRC, 350, 1))
   })
 
   it('leaves other URLs alone', () => {

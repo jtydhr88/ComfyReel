@@ -16,6 +16,8 @@
 .cr-act-prompt:focus, .cr-act-textarea:focus { border-color: var(--gray-6b); }
 
 .ak-params { display: flex; flex-direction: column; gap: var(--space-md); }
+.ak-part { display: flex; flex-direction: column; gap: var(--space-md); padding-top: var(--space-lg); border-top: 0.5px solid var(--border); }
+.ak-part-name { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--fg); }
 .ak-param { display: grid; grid-template-columns: minmax(72px, 36%) 1fr; align-items: center; gap: var(--space-md); }
 .ak-param-label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; line-height: 1.35; color: var(--fg-2); }
 .ak-param-control { display: flex; align-items: center; gap: var(--space-md); min-width: 0; }

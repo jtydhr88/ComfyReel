@@ -11,6 +11,7 @@ import comfy.model_management
 import comfy.utils
 import folder_paths
 
+from ...alpha_video import decoded, has_alpha
 from .audio import RATE, mix_audio
 from .layers import Overlay, disk, paste
 
@@ -62,13 +63,13 @@ class VisualClip:
         stream.thread_type = "AUTO"
         start = self.source_time(self.start - (self.transition or {}).get("duration", 0))
         self.container.seek(int(start / stream.time_base), stream=stream, backward=True)
-        self.frames = self.container.decode(stream)
+        self.frames = decoded(self.container, stream)
         self.current = next(self.frames, None)
         self.upcoming = next(self.frames, None)
 
-    def place(self, rgb: np.ndarray):
+    def place(self, pixels: np.ndarray):
         width, height = self.size
-        h, w = rgb.shape[:2]
+        h, w = pixels.shape[:2]
         scale = max(width / w, height / h) if self.fit == "cover" else min(width / w, height / h)
         sw, sh = max(1, round(w * scale)), max(1, round(h * scale))
         x, y = (width - sw) // 2, (height - sh) // 2
@@ -76,12 +77,15 @@ class VisualClip:
             s = float(self.transform[0][0])
             x, y = round(float(self.transform[0][2]) + x * s), round(float(self.transform[1][2]) + y * s)
             sw, sh = max(1, round(sw * s)), max(1, round(sh * s))
-        img = np.asarray(Image.fromarray(rgb).resize((sw, sh), Image.BILINEAR))
+        img = np.asarray(Image.fromarray(pixels).resize((sw, sh), Image.BILINEAR))
+        alpha = None if img.shape[2] == 3 else img[..., 3:].astype(np.float32) / 255
+        img = img[..., :3]
         if not self.circle:
-            return img, None, x, y
+            return img, alpha, x, y
         d = min(sw, sh)
         ox, oy = (sw - d) // 2, (sh - d) // 2
-        return img[oy:oy + d, ox:ox + d], disk(d), x + ox, y + oy
+        cut = np.s_[oy:oy + d, ox:ox + d]
+        return img[cut], disk(d) if alpha is None else disk(d) * alpha[cut], x + ox, y + oy
 
     def layer(self, t: float):
         if self.kind == "image":
@@ -96,7 +100,7 @@ class VisualClip:
         if self.current is None:
             return None
         if self.cache[0] is not self.current:
-            self.cache = (self.current, self.place(self.current.to_ndarray(format="rgb24")))
+            self.cache = (self.current, self.place(self.current.to_ndarray(format="rgba" if has_alpha(self.current) else "rgb24")))
         return self.cache[1]
 
     def paint(self, below: np.ndarray, t: float) -> np.ndarray:

@@ -1,6 +1,7 @@
 import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useRef, useState } from 'react'
 
+import { api } from '../../platform/comfy/api'
 import { t } from '../../platform/i18n'
 import { MAX_DURATION } from '../model'
 import { scene, useDirector } from '../store'
@@ -149,7 +150,7 @@ export function PhoneCamera({ cameraId, disabled }: { cameraId: string; disabled
     void (async () => {
       if (typeof WebSocket === 'undefined') return setPhase('unsupported')
       if (!engine) return fail(t('d3v.sceneNotReady'))
-      const res = await fetch('/comfyreel/vcam/info').catch(() => null)
+      const res = await api('/comfyreel/vcam/info').catch(() => null)
       const next: Info | null = res?.ok ? await res.json() : null
       if (closed) return
       if (!next) return fail(t('d3v.startFailed'))

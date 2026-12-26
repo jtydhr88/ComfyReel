@@ -48,7 +48,7 @@ async function listUploaded(): Promise<Font[]> {
 }
 
 async function fetchLibrary(path = LIBRARY, init?: RequestInit): Promise<Library> {
-  const res = await fetch(path, { cache: 'no-store', ...init })
+  const res = await api(path, { cache: 'no-store', ...init })
   if (!res.ok) throw new Error(`${path}: ${res.status}`)
   return res.json()
 }
@@ -89,7 +89,7 @@ function loadFace(font: Font) {
   let face = faces.get(font.family)
   if (!face) {
     face = (async () => {
-      const res = await (font.source === 'uploaded' ? api(font.url) : fetch(font.url))
+      const res = await api(font.url)
       if (!res.ok) throw new Error(`font ${font.family}: ${res.status}`)
       document.fonts.add(await new FontFace(font.family, await res.arrayBuffer(), { weight: font.weight }).load())
       useFonts.setState((s) => ({ loaded: new Set(s.loaded).add(font.family) }))

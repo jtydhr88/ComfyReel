@@ -46,7 +46,7 @@ beforeEach(() => {
   useWorkflowConfig.setState({ files: {}, tools: {}, refSlots: {} })
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const path = decodeURIComponent(String(url).split('?')[0])
-    if (path.startsWith('/comfyreel/workflows/')) return setupFetch(url, init)
+    if (path.startsWith('/api/comfyreel/workflows/')) return setupFetch(url, init)
     if (path === '/api/object_info') return Response.json(INFO)
     const file = path.replace('/api/comfyreel/', '')
     if (file.startsWith('prefs/')) {

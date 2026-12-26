@@ -19,6 +19,7 @@
 - **音频**：音乐、音效、配音、声音克隆、音色设计和 26 个内置音色。
 - **剧本与分镜**：从大纲、故事或参考视频到分镜、资产、分镜图、视频和配音。
 - **智能剪辑**：多轨时间轴，支持 AI 剪辑、标题和字幕；导出 MP4、Premiere 或剪映草稿。
+- **动效**（需安装 [ComfyUI-Code2Video](https://github.com/jtydhr88/ComfyUI-Code2Video)）：人名条、片头标题、字幕、图表和片尾名单，每个都是一个节点，文字和颜色在表单里改；人名可以从连着的剧本里取，透明底的片段放在智能剪辑的动效轨上。想让 Agent 来做，就在要求里提到“代码”“Code2Video”或“c2v”，或者直接要准确的文字、数据图表、卡节拍的动画、叠在素材上的动画标题和它自带的特效；其他要求可能会交给视频生成模型（[怎么提要求](https://comfyreel.org/zh/guides/agent#用代码做片子)）。
 - **3D 导演台**：用人偶、道具、灯光和机位排布场景，录制运镜，把手机当作相机。
 - **角色**：角色造型室、十二个内置角色、主体库。
 - **ComfyReel Agent 与 MCP**：Claude Code、Codex、Qwen Code、DeepSeek Harness、Hermes、CodeBuddy、OpenCode、Antigravity 或本地大模型可以驱动所有功能；任何本地 MCP 客户端也可以。
@@ -34,6 +35,16 @@ pip install -r ComfyReel/requirements.txt
 ```
 
 重启 ComfyUI，打开 `http://127.0.0.1:8188/comfyreel/`（换成你的 ComfyUI 地址和端口）。3D 导演台的角色和动作随 ComfyReel 一起提供。字体库会在你第一次打开文字工具时自动下载（约 95 MB）。详见[快速开始](https://comfyreel.org/zh/guides/getting-started)。
+
+### 用代码做的片子
+
+动效节点，以及让 agent 用代码做的片子，都需要 [ComfyUI-Code2Video](https://github.com/jtydhr88/ComfyUI-Code2Video)。把它和 ComfyReel 装在同一个目录下，然后重启 ComfyUI：
+
+```bash
+cd ComfyUI/custom_nodes
+git clone https://github.com/jtydhr88/ComfyUI-Code2Video
+pip install -r ComfyUI-Code2Video/requirements.txt
+```
 
 ## 模型
 

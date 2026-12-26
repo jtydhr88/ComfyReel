@@ -7,6 +7,7 @@ import { LONG_JOBS } from './generation/longVideo'
 import { loadMaterials } from './generation/materials'
 import { loadWorkflowConfig } from './generation/customWorkflows'
 import { loadActions } from './actions/registry'
+import { loadMotion } from './motion/store'
 import { loadToolPrompts } from './generation/toolPrompts'
 import { loadGenDefaults } from './generation/defaults'
 import { loadModels } from './generation/models'
@@ -36,6 +37,7 @@ function Editor({ id }: { id: string }) {
     const prefs = [loadWorkflowConfig(), loadToolPrompts(), loadGenDefaults(), loadActions()].map((p) => p.catch(() => {}))
     // the canvas opens at once; the model check runs behind it and controls that need it say they are checking
     void loadInstances().catch(() => {}).then(loadModels).catch(() => {})
+    void loadMotion().catch(() => {})
     const ready = Promise.all([loadMaterials(), ...prefs])
     ready.then(() => Promise.all([loadProject(id), nextCanvasName()])).then(([project, name]) => {
       useReel.getState().load(id, project ?? { name, nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } })

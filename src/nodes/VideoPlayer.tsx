@@ -41,7 +41,7 @@ const remember = (id: string, part: { volume?: number; time?: number }) => playb
  * every loading media element keeps one of the browser's six connections to ComfyUI, and a canvas full of them leaves none for
  * new results and job polls.
  */
-export function VideoPlayer({ id, src, selected, onMeta, bar = true }: { id: string; src: string; selected: boolean; onMeta: (w: number, h: number) => void; bar?: boolean }) {
+export function VideoPlayer({ id, src, selected, onMeta, bar = true, still }: { id: string; src: string; selected: boolean; onMeta: (w: number, h: number) => void; bar?: boolean; still?: number }) {
   const video = useRef<HTMLVideoElement>(null)
   const [hover, setHover] = useState(false)
   const [rested, setRested] = useState(false)
@@ -112,7 +112,7 @@ export function VideoPlayer({ id, src, selected, onMeta, bar = true }: { id: str
             src={src}
             playsInline
             preload="metadata"
-            poster={isViewUrl(src) && source === 'ok' ? previewUrl(src, POSTER_PX, 1) : undefined}
+            poster={isViewUrl(src) && source === 'ok' ? previewUrl(src, POSTER_PX, 1, 1, still) : undefined}
             onLoadedMetadata={(e) => {
               onMeta(e.currentTarget.videoWidth, e.currentTarget.videoHeight)
               setLength(e.currentTarget.duration)
@@ -122,11 +122,11 @@ export function VideoPlayer({ id, src, selected, onMeta, bar = true }: { id: str
             onTimeUpdate={(e) => !playing && setTime(e.currentTarget.currentTime)}
             onPlay={() => setPlaying(true)}
             onPause={(e) => { setPlaying(false); remember(id, { time: e.currentTarget.ended ? 0 : e.currentTarget.currentTime }) }}
-            onEnded={(e) => { e.currentTarget.currentTime = 0; setTime(0) }}
+            onEnded={(e) => { if (still) e.currentTarget.load(); else e.currentTarget.currentTime = 0; setTime(0) }}
             onError={() => source === 'ok' && failed()}
           />
         )
-        : <img className="cr-media" src={previewUrl(src, POSTER_PX, 1)} loading="lazy" decoding="async" draggable={false} onError={failed} />}
+        : <img className="cr-media" src={previewUrl(src, POSTER_PX, 1, 1, still)} loading="lazy" decoding="async" draggable={false} onError={failed} />}
       {bar && <div className={`cr-vbar nodrag nopan nowheel${playing ? ' is-playing' : ''}`} onPointerLeave={() => setPop(null)}>
         <button className="cr-vbar-play" title={playing ? t('tb.pause') : t('tb.play')} onClick={toggle}>{playing ? <IconPause size={14} /> : <IconPlay size={14} />}</button>
         <span>{clock(time)}</span>

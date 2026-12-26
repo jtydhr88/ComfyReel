@@ -159,6 +159,7 @@ export const IconDirector3d = ({ size = 18 }: P) => stroke(size, (
 export const IconAction = ({ size = 18 }: P) => stroke(size, (
   <><rect x="3" y="3" width="6" height="6" rx="1.5" /><rect x="11" y="11" width="6" height="6" rx="1.5" /><path d="M9 6h3a2 2 0 012 2v3M11 14H8a2 2 0 01-2-2V9" /></>
 ))
+export const IconMotion = ({ size = 18 }: P) => stroke(size, <><rect x="3" y="3.5" width="14" height="13" rx="2.5" /><path d="M9.5 13V7M7 7h5M5.5 9.5v1M14.5 9.5v1" /></>)
 
 export const KIND_ICONS = {
   text: IconText, image: IconImage, video: IconVideo, audio: IconAudio, group: IconGroup, script: IconScript, director3d: IconDirector3d, memo: IconLink, style: IconBrush,

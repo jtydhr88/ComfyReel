@@ -1,0 +1,30 @@
+---
+title: "Motion"
+description: "Lower thirds, titles, captions, charts and credits as nodes, and as a track over your shots."
+---
+
+A Motion node holds a piece of motion graphics: a lower third, an opening title, captions, an animated chart, a callout, a credits roll or anything else you describe to the agent. The piece is made by the [ComfyUI-Code2Video](https://github.com/jtydhr88/ComfyUI-Code2Video) node pack; with the pack installed, **Motion** is in the add menu below **Video**.
+
+## Make one
+
+Choose **Motion** in the add menu, write what you want in the line on the node and send it. The agent makes the piece and it lands in that node. You can also ask in the agent chat; the piece then arrives as a new Motion node. [Films made with code](/guides/agent#films-made-with-code) says how to word the request.
+
+Add it from the + handle of a video node to link that shot, then ask for a lower third, captions or a callout over it. For a piece to lay over shots in a smart edit, ask for a transparent background.
+
+Link images, videos, audio, texts and scripts into the node to give the agent its material. A 3D model (.glb) or a Lottie animation (.json) goes straight onto the node: choose **Upload** from its + handle, or drop the file on it. The agent chat takes both as attachments too.
+
+## Change it
+
+The form on the node has the texts, colours and numbers of the piece. The picture follows while you type; **Render** makes the video. Earlier versions stay in the node's pager. A film made of sections has its fields grouped under the section names.
+
+With a script or a text node linked, the button beside a text field takes its text from there: the title, all characters one per line, a single character or the dialogue. The field follows the script when it changes. In the agent chat, ask for the same: "the names on the lower thirds follow the script".
+
+For layout, timing and everything else, write it in the line below the form. The agent changes the piece and the node gets the new version. What you set in the form stays, and the agent tells you what it kept. It can also set a field for you or put the original value back.
+
+When the film cannot use a value you filled in, a line under the picture says so, with **Ask the Agent to fix** beside it.
+
+**Save as a custom action** turns the piece into a [custom action](/guides/custom-actions) with the same form.
+
+## Over your shots
+
+Link a Motion node with a transparent background into a smart edit: its clip goes onto a motion track above the shots. Drag it to change when it appears. Select it to get its form beside the preview; after **Render** the clip shows the new version.

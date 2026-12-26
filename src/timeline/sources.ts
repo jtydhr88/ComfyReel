@@ -1,5 +1,5 @@
 import { videoDims } from '../platform/media'
-import { currentOutput, isEdit, nodeById, upstream, type ReelNode } from '../canvas/store'
+import { currentOutput, isEdit, isMotion, nodeById, upstream, type ReelNode } from '../canvas/store'
 import { emptyTimeline, syncSources, type Source, type Timeline } from './model'
 
 interface Meta { duration: number; width: number; height: number }
@@ -17,6 +17,14 @@ export function probe(url: string): Promise<Meta> {
   return metas.get(url)!
 }
 
+export async function measured(node: ReelNode): Promise<Meta> {
+  const url = currentOutput(node)!
+  const first = await probe(url)
+  const meta = first.duration ? first : await probe(url)
+  if (!meta.duration) throw new Error(`the page could not read the file of "${node.data.name}"; call again`)
+  return meta
+}
+
 const strips = new Map<string, Promise<{ step: number; frames: string[] }>>()
 
 const stepFor = (duration: number) => (duration <= 15 ? 0.5 : duration <= 60 ? 1 : duration <= 180 ? 2 : duration <= 600 ? 5 : 10)
@@ -32,7 +40,7 @@ export function filmstrip(url: string): Promise<{ step: number; frames: string[]
         c.height = 64
         c.width = Math.round(64 * v.videoWidth / Math.max(1, v.videoHeight))
         c.getContext('2d')!.drawImage(v, 0, 0, c.width, c.height)
-        frames.push(c.toDataURL('image/jpeg', 0.6))
+        frames.push(c.toDataURL('image/webp', 0.6))
         const next = frames.length * step
         if (next < v.duration) v.currentTime = next
         else { v.removeAttribute('src'); resolve({ step, frames }) }
@@ -70,11 +78,13 @@ export const sourceUrl = (id: string) => {
   return n ? currentOutput(n) : null
 }
 
+export const liesOver = (n: ReelNode) => isMotion(n) && new URL(currentOutput(n) ?? '', location.origin).searchParams.get('filename')?.endsWith('.webm') === true
+
 export async function connectedSources(node: ReelNode): Promise<Source[]> {
   const ups = upstream(node.id).filter((n) => (n.type === 'video' || n.type === 'audio') && currentOutput(n))
   return Promise.all(ups.map(async (n) => {
     const meta = await probe(currentOutput(n)!)
-    return { id: n.id, kind: n.type as 'video' | 'audio', ...meta }
+    return { id: n.id, kind: n.type as 'video' | 'audio', ...meta, ...(liesOver(n) ? { over: true } : {}) }
   }))
 }
 

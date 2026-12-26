@@ -19,6 +19,7 @@ export function editedIds(m: BotMessage): string[] {
     if (['update_node', 'edit_timeline', 'write_screenplay', 'add_subtitles', 'add_transition'].includes(name) && input.id) ids.push(String(input.id))
     if (name === 'run_nodes' && Array.isArray(out?.started)) ids.push(...out.started)
     if (name === 'script_action') ids.push(...(out?.created ?? []))
+    if (name === 'c2v_deliver' && out?.node) ids.push(String(out.node))
     if (name === 'director_apply' && out?.target_node) ids.push(String(out.target_node))
     if (name === 'assemble_cut' && out?.id) ids.push(String(out.id))
     if (name === 'extract_frames') ids.push(...(out?.frames ?? []).map((f: { id: string }) => f.id))

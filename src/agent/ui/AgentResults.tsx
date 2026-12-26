@@ -4,13 +4,16 @@ import { useBot } from '../bot'
 import { chatIds, resultNodes } from '../edited'
 import { focusOn } from '../../canvas/focus'
 import { t } from '../../platform/i18n'
-import { currentOutput, useReel, type ReelNode } from '../../canvas/store'
+import { currentOutput, isMotion, useReel, type ReelNode } from '../../canvas/store'
+import { previewUrl } from '../../canvas/thumbs'
 import { Popover } from '../../ui/Popover'
 import { KIND_ICONS, stroke } from '../../ui/icons'
 import '../../styles/agent-cards.css'
 
 type Filter = 'all' | 'image' | 'video' | 'audio'
 const FILTERS: Filter[] = ['all', 'image', 'video', 'audio']
+
+const TILE_PX = 256
 
 const IconResults = ({ size = 16 }: { size?: number }) => stroke(size, (
   <>
@@ -19,13 +22,15 @@ const IconResults = ({ size = 16 }: { size?: number }) => stroke(size, (
   </>
 ))
 
-function Tile({ n }: { n: ReelNode }) {
+export function Tile({ n }: { n: ReelNode }) {
   const src = currentOutput(n)!
   const Icon = KIND_ICONS[n.type as 'audio']
+  const film = isMotion(n) ? n.data.film : undefined
   return (
-    <button className="cr-result" title={t('director.locate', n.data.name)} onClick={() => focusOn([n.id])}>
+    <button className={`cr-result${film?.transparent ? ' is-clear' : ''}`} title={t('director.locate', n.data.name)} onClick={() => focusOn([n.id])}>
       {n.type === 'image' && <img src={src} alt={n.data.name} loading="lazy" />}
-      {n.type === 'video' && <video src={src} muted preload="metadata" onMouseEnter={(e) => void e.currentTarget.play().catch(() => {})} onMouseLeave={(e) => e.currentTarget.pause()} />}
+      {n.type === 'video' && <video src={src} poster={film && previewUrl(src, TILE_PX, 1, 1, film.poster)} muted preload="metadata"
+        onMouseEnter={(e) => void e.currentTarget.play().catch(() => {})} onMouseLeave={(e) => e.currentTarget.pause()} />}
       {n.type === 'audio' && <span className="cr-result-audio"><Icon size={22} /></span>}
       <span className="cr-result-name">{n.data.name}{n.data.outputs.length > 1 && <i>×{n.data.outputs.length}</i>}</span>
     </button>

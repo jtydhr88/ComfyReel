@@ -1,0 +1,1 @@
+[Fields the user set on Motion nodes, with the values they have there now: {list}. The c2v_ tools take the values of a film's own node into the film. They do not read a copy of it: another version, format or cut of a copy has the values listed here.]

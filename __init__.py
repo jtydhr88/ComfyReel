@@ -12,19 +12,23 @@ WORKFLOWS = ROOT / "workflows"
 WEB_DIRECTORY = "./web"
 
 routes = PromptServer.instance.routes
+pages = web.RouteTableDef()
 
 
-@routes.get("/comfyreel")
+@pages.get("/comfyreel")
 async def comfyreel_redirect(request: web.Request) -> web.Response:
     raise web.HTTPFound("/comfyreel/")
 
 
-@routes.get("/comfyreel/")
+@pages.get("/comfyreel/")
 async def comfyreel_index(request: web.Request) -> web.StreamResponse:
     index = DIST / "index.html"
     if not index.is_file():
         return web.Response(status=503, text="ComfyReel is not built yet: run `npm install && npm run build` in " + str(ROOT))
     return web.FileResponse(index, headers={"Cache-Control": "no-cache"})
+
+
+PromptServer.instance.app.add_routes(pages)
 
 
 @routes.get("/comfyreel/workflows/{name}")

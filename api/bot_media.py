@@ -7,6 +7,8 @@ import av
 import folder_paths
 from PIL import Image
 
+from ..alpha_video import decoded, on_grey, picture
+
 _ATTACH_MAX_PX = 1024
 _ATTACH_JPEG_QUALITY = 85
 ATTACH_MAX_COUNT = 12
@@ -28,19 +30,25 @@ def view_path(url: str) -> str:
     return path
 
 
+def input_name(url: str) -> str:
+    view_path(url)
+    query = parse_qs(urlparse(url).query)
+    return "/".join([*query.get("subfolder", []), query["filename"][0]]) + f" [{query.get('type', ['output'])[0]}]"
+
+
 def video_frame(path: str) -> Image.Image:
     with av.open(path) as container:
         stream = container.streams.video[0]
         if stream.duration and stream.time_base:
             container.seek(int(stream.duration / 2), stream=stream)
-        for frame in container.decode(stream):
-            return frame.to_image()
+        for frame in decoded(container, stream):
+            return picture(frame)
     raise ValueError("video has no frames")
 
 
 def render_attachment(url: str) -> dict:
     path = view_path(url)
-    im = video_frame(path) if path.lower().endswith(VIDEO_EXT) else Image.open(path)
+    im = on_grey(video_frame(path)) if path.lower().endswith(VIDEO_EXT) else Image.open(path)
     with im:
         im = im.convert("RGB")
         im.thumbnail((_ATTACH_MAX_PX, _ATTACH_MAX_PX))

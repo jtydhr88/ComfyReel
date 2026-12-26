@@ -13,7 +13,7 @@ from ._cli_common import (
     TOOL_RESULT_CAP,
     merge_usage,
 )
-from . import bot_asks, lms
+from . import bot_asks, lms, shared_tools
 from .agent_host import AgentHost
 from .errors import coded
 from .providers import (
@@ -144,7 +144,8 @@ class LocalLlmProvider(AgentProvider):
                        "params": {}}, timeout=30,
         )
         tools = (data.get("result") or {}).get("tools") or []
-        return [t for t in tools if t.get("name") in self._host.core_tools]
+        offered = {*self._host.core_tools, *shared_tools.tools()}
+        return [t for t in tools if t.get("name") in offered]
 
     async def _mcp_call_tool(self, session: aiohttp.ClientSession,
                              endpoint: str, name: str,

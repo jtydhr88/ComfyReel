@@ -5,7 +5,7 @@ const SRC = join(import.meta.dirname, '..', 'src')
 const LOCALES = join(SRC, 'locales')
 const LANGS = ['zh', 'en']
 const KIT = join(SRC, 'actionkit', 'locales')
-const DOMAINS = ['actions', 'agent', 'audio', 'direction', 'canvas', 'charstudio', 'common', 'd3import', 'defaults', 'director3d', 'fonts', 'generation', 'home', 'image-tools', 'library', 'opening', 'script', 'skills', 'storyboard', 'timeline', 'video-tools']
+const DOMAINS = ['actions', 'agent', 'audio', 'direction', 'canvas', 'charstudio', 'common', 'd3import', 'defaults', 'director3d', 'fonts', 'generation', 'home', 'image-tools', 'library', 'motion', 'opening', 'script', 'skills', 'storyboard', 'timeline', 'video-tools']
 const verbose = process.argv.includes('--verbose')
 
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]))

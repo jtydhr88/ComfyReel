@@ -19,6 +19,7 @@ Documentation with screenshots for every feature: **[comfyreel.org](https://comf
 - **Audio**: music, sound effects, voice-over, voice cloning, voice design and 26 built-in voices.
 - **Script and storyboard**: from an outline, a story or a reference video to shots, assets, shot images, videos and voice-overs.
 - **Smart edit**: a multi-track timeline with AI editing, titles and subtitles; export to MP4, Premiere or CapCut.
+- **Motion** (with [ComfyUI-Code2Video](https://github.com/jtydhr88/ComfyUI-Code2Video) installed): lower thirds, titles, captions, charts and credits as nodes with a form for their texts and colours; names come from a linked script, and transparent pieces lie on a motion track in the smart edit. To have the agent make one, say "code", "Code2Video" or "c2v" in the request, or ask for exact text, charts from data, motion on the beat, animated titles over your footage or an effect of the pack; other requests may go to a video generation model ([how to ask](https://comfyreel.org/guides/agent#films-made-with-code)).
 - **3D Director**: block scenes with figures, props, lights and cameras, record moves, use a phone as a camera.
 - **Characters**: character studio, a built-in cast of twelve characters, subject library.
 - **ComfyReel Agent and MCP**: Claude Code, Codex, Qwen Code, DeepSeek Harness, Hermes, CodeBuddy, OpenCode, Antigravity or a local LLM can drive every feature; any local MCP client can too.
@@ -34,6 +35,16 @@ pip install -r ComfyReel/requirements.txt
 ```
 
 Restart ComfyUI and open `http://127.0.0.1:8188/comfyreel/` (your ComfyUI address and port). The 3D Director's characters and motions come with ComfyReel. The font library downloads by itself the first time you open a text tool (about 95 MB). Details: [Getting started](https://comfyreel.org/guides/getting-started).
+
+### Films made with code
+
+The Motion nodes, and the films the agent makes with code, need [ComfyUI-Code2Video](https://github.com/jtydhr88/ComfyUI-Code2Video). Install it next to ComfyReel, then restart ComfyUI:
+
+```bash
+cd ComfyUI/custom_nodes
+git clone https://github.com/jtydhr88/ComfyUI-Code2Video
+pip install -r ComfyUI-Code2Video/requirements.txt
+```
 
 ## Models
 

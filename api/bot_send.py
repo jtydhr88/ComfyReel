@@ -2,12 +2,13 @@ import asyncio
 from typing import Optional
 
 from . import chat_store
-from .bot_media import ATTACH_MAX_COUNT, MEDIA_ERRORS, render_attachment, view_path
+from .bot_media import ATTACH_MAX_COUNT, MEDIA_ERRORS, input_name, render_attachment, view_path
 from .bot_pdf import document_text
 from .bot_turns import ACTIVE_TURNS, QUEUED, begin_turn, broadcast
 
 MEDIA_KINDS = ("image", "video")
-REF_KINDS = (*MEDIA_KINDS, "audio", "pdf")
+FILM_FILES = {"model": "3D model", "lottie": "Lottie animation"}
+REF_KINDS = (*MEDIA_KINDS, "audio", "pdf", *FILM_FILES)
 
 
 def parse_refs(raw: object) -> list[dict]:
@@ -32,6 +33,9 @@ def ref_line(i: int, r: dict) -> str:
         text = document_text(path)
         body = text or "(no text could be extracted; read the file directly if you can)"
         return f"[Attached document {i + 1}{label}: file {path}]\n{body}"
+    if r["kind"] in FILM_FILES:
+        return (f'[Attached {FILM_FILES[r["kind"]]} {i + 1}{label}: file "{input_name(r["src"])}" for a film made with the c2v_ tools; '
+                "it goes into the film's src as written here.]")
     target = f"node id {r['id']}" if r["id"] else "not on the canvas"
     use = "Use the node id as an input or with apply_tool." if r["id"] else f"To use it, place it with add_node kind {r['kind']} and url."
     path = f" (file {view_path(r['src'])})" if r["kind"] == "audio" else ""

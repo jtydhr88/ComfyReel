@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react'
 
 import { t } from '../platform/i18n'
-import { IconEye, IconEyeOff, IconGrip, IconSound, IconSoundOff } from '../ui/icons'
+import { IconEye, IconEyeOff, IconGrip, IconMotion, IconSound, IconSoundOff } from '../ui/icons'
 import { useEdit } from './editStore'
 import type { Timeline } from './model'
 import type { Row } from './Tracks'
@@ -73,6 +73,7 @@ export function TrackHeads({ rows, width, ruler }: { rows: Row[]; width: number;
     if (r.kind === 'video') {
       return (
         <>
+          {r.over && <span className="cr-tl-motion" title={t('edit.motionTrack')}><IconMotion size={14} /></span>}
           {eye('videoTrackHiddenPerTrack', r.index, t('edit.hideTrack'))}
           {sound('videoAudioMutedPerTrack', r.index, t('edit.muteVideoTrack'))}
         </>

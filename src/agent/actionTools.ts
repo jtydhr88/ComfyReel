@@ -8,9 +8,10 @@ import { outKind } from '../actions/kinds'
 import { nodeMissing } from '../actions/node'
 import { actionById, actionRef, customData, refId, useActions } from '../actions/store'
 import { placeNode } from '../canvas/placement'
-import { nodeById, useReel, type NodePatch, type ReelNode } from '../canvas/store'
+import { isMotion, nodeById, useReel, type NodePatch, type ReelNode } from '../canvas/store'
 import { canGenerate } from '../generation/generate'
 import { run } from '../generation/jobs'
+import { fieldsPatch } from '../motion/fields'
 import { nodeOf, viewportCenter, type Args } from './command'
 
 export function findAction(ref: unknown): ActionDef {
@@ -80,9 +81,11 @@ export function customFields(args: Args): NodePatch {
 }
 
 export function paramsPatch(node: ReelNode, args: Args): NodePatch {
+  if (args.follow != null && !isMotion(node)) throw new Error('follow only applies to a Motion node')
+  if (isMotion(node) && (args.params != null || args.follow != null)) return fieldsPatch(node, args.params, args.follow)
   const patch: NodePatch = node.type === 'custom' && args.action != null ? customFields({ ...args, name: node.data.name }) : {}
   if (args.params == null) return patch
   const def = actionById(node.type === 'custom' ? patch.action ?? node.data.action : refId(node.data.model))
-  if (!def) throw new Error('params only apply to a custom node or a node whose model is a custom action')
+  if (!def) throw new Error('params only apply to a Motion node, a custom node or a node whose model is a custom action')
   return { ...patch, values: { ...(patch.action ? {} : node.data.values), ...argValues(def, args.params) } }
 }

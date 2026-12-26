@@ -36,7 +36,7 @@ claude mcp add --transport http comfyreel "http://127.0.0.1:8188/comfyreel/mcp?p
 | 自定义工作流 | `custom_workflow`（检查 API 格式工作流的标记，并为某个功能安装它） |
 | 对话 | `plan`（步骤可列出节点）、`suggest_prompts`、`episode_check`、`handoff`、`run_subagents` 和 `ask_user`（后两个只在 ComfyReel Agent 对话中可用；`ask_user` 可以问一个问题，也可以用 `questions[]` 一次问最多 8 个，选择题或填空均可） |
 
-`run_nodes` 和 `apply_tool` 会立即返回；用相同的 id 调用 `wait_nodes`，再用 `view_nodes` 检查结果。关闭自动生成时，会发起生成的工具会先在 ComfyReel Agent 对话里请求你确认；`run_nodes` 可以逐个节点过目、改提示词或跳过。ComfyReel Agent 设置里的 **外部 MCP 客户端可直接生成** 开启时（默认），对话以外的客户端也能直接生成。
+`run_nodes` 和 `apply_tool` 会立即返回；用相同的 id 调用 `wait_nodes`，再用 `view_nodes` 检查结果。关闭自动生成时，会发起生成的工具会先在 ComfyReel Agent 对话里请求你确认；`run_nodes` 可以逐个节点过目、改提示词或跳过。装了 ComfyUI-Code2Video 时，列表里还有它的 `c2v_` 工具：要求里提到代码、Code2Video 或 c2v，或者需要准确的文字、图表、节奏或它自带的特效时，就用这些工具[制作片子](/zh/guides/agent#用代码做片子)，`c2v_deliver` 会把做好的片子放进客户端所连项目的[动效](/zh/guides/motion)节点。ComfyReel Agent 设置里的 **外部 MCP 客户端可直接生成** 开启时（默认），对话以外的客户端也能直接生成，`c2v_render` 也包括在内。
 
 <Note>
 MCP 服务器是你本地 ComfyUI 的一部分，自身没有登录机制。任何能访问你 ComfyUI 端口的人都能使用它，所以开启 MCP 时请让 ComfyUI 只监听本机或可信网络。

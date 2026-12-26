@@ -21,7 +21,7 @@ export interface Sources extends Pool<string> {
   prompt: string
 }
 
-export function assign<T>(def: ActionDef, pool: Pool<T>, painted?: string): Record<string, T> {
+export function assign<T>(def: Pick<ActionDef, 'io'>, pool: Pool<T>, painted?: string): Record<string, T> {
   const out: Record<string, T> = {}
   const take = (it: ActionInput, queue: T[]) => {
     const value = pool.bound[it.key] ?? queue.shift()

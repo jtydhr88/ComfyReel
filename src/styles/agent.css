@@ -105,6 +105,7 @@
 .cr-pask footer button:disabled { opacity: 0.4; cursor: not-allowed; }
 .cr-pask-auto { display: inline-flex; align-items: center; gap: var(--space-sm); font-size: 12px; color: var(--muted); cursor: pointer; }
 .cr-pask-link { align-self: flex-start; padding: 0; font-size: 12px; color: var(--accent); background: none; }
+.cr-pask-line { margin: 0; font-size: 12px; line-height: 18px; color: var(--fg-2); overflow-wrap: anywhere; white-space: pre-wrap; }
 .cr-pask-detail { max-height: 160px; overflow: auto; padding: var(--space-md); border-radius: var(--radius-md); background: var(--gray-1c); font-size: 12px; color: var(--fg-2); white-space: pre-wrap; }
 .cr-pask .cr-plan-ask { margin: 0; border-radius: var(--radius-lg); border-top: 0.5px solid var(--border); }
 .cr-pask-row { display: inline-flex; align-items: center; gap: var(--space-xs); padding: 2px 0; font-size: 13px; color: var(--muted); }

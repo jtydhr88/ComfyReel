@@ -7,6 +7,7 @@ import { approvalDetail } from '../toolText'
 import { PlanAsk } from './AgentCards'
 import { EPISODE_KIND, EpisodeCard, EpisodeRecord } from './AgentEpisode'
 import { GenReview, REVIEW_KIND, ReviewRecord } from './AgentReview'
+import { TOOL_KINDS, ToolAsk, toolAskOption, toolAskTitle } from './ToolAsk'
 import { IconCheck, IconChevron, IconChevronRight } from '../../ui/icons'
 import '../../styles/agent.css'
 
@@ -18,13 +19,16 @@ const useDismissed = create<string[]>(() => [])
 
 const approvalOf = (b: BotBlock) => b.kind === 'run_approval' && !!b.action
 
+const toolAskOf = (b: BotBlock) => TOOL_KINDS.includes(b.kind ?? '')
+
 function optionLabel(b: BotBlock, o: AskOption) {
   if (approvalOf(b)) return t(`director.approval.${o.id}`)
+  if (toolAskOf(b)) return toolAskOption(b, o.id, o.label)
   if (b.kind === 'plan') return t(o.id === 'run' ? 'agent.plan.run' : 'director.approval.cancel')
   return o.label
 }
 
-const titleOf = (b: BotBlock) => (approvalOf(b) ? t(`director.approval.${b.action}`) : b.prompt ?? '')
+const titleOf = (b: BotBlock) => (approvalOf(b) ? t(`director.approval.${b.action}`) : toolAskOf(b) ? toolAskTitle(b) : b.prompt ?? '')
 
 const choiceOf = (b: BotBlock): Choice => ({ options: b.options ?? [], max_selections: b.max_selections ?? 1, allow_other: !!b.allow_other })
 
@@ -52,7 +56,8 @@ function Approval({ b }: { b: BotBlock }) {
   return (
     <div className="cr-pask">
       <div className="cr-pask-q">{titleOf(b)}</div>
-      {b.detail && <button className="cr-pask-link" onClick={() => setDetail(!detail)}>{t('director.approval.view')}</button>}
+      {b.action === 'film' && <small className="cr-notice">{t('motion.approval', b.detail!)}</small>}
+      {b.detail && b.action !== 'film' && <button className="cr-pask-link" onClick={() => setDetail(!detail)}>{t('director.approval.view')}</button>}
       {detail && <div className="cr-pask-detail">{approvalDetail(b.detail!)}</div>}
       <footer>
         <label className="cr-pask-auto"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />{t('director.approval.always')}</label>
@@ -148,6 +153,7 @@ export function AskCard({ b }: { b: BotBlock }) {
   if (b.kind === REVIEW_KIND) return <GenReview key={b.ask_id} b={b} onDismiss={() => dismiss(b)} />
   if (b.kind === EPISODE_KIND) return <EpisodeCard key={b.ask_id} b={b} onDismiss={() => dismiss(b)} />
   if (approvalOf(b)) return <Approval key={b.ask_id} b={b} />
+  if (toolAskOf(b)) return <ToolAsk key={b.ask_id} b={b} onAnswer={(id) => reply(b, { selected: [id], other_text: '' })} />
   if (b.kind === 'plan') {
     return (
       <div className="cr-pask">

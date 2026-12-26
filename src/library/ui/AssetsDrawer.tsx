@@ -8,6 +8,7 @@ import { isViewUrl, previewUrl } from '../../canvas/thumbs'
 import { renameNode } from '../../canvas/rename'
 import { currentOutput, kindOf, useReel, type ReelNode } from '../../canvas/store'
 import { focusNodes } from '../../canvas/ui/viewMoves'
+import { stillAt } from '../../motion/film'
 import { IconCollapseAll, IconCollapseLeft, IconExpandAll, IconFolder, IconListView, IconLocate } from '../../ui/assetIcons'
 import { AssetLibrary } from './AssetLibrary'
 import { useEscape } from '../../ui/escape'
@@ -41,7 +42,7 @@ function Thumb({ node }: { node: ReelNode }) {
   const src = currentOutput(node)
   const Icon = KIND_ICONS[node.type!]
   if (src && node.type === 'image') return <img className="cr-tree-thumb" src={src} loading="lazy" />
-  if (src && node.type === 'video' && isViewUrl(src)) return <img className="cr-tree-thumb" src={previewUrl(src, 256, 1)} loading="lazy" />
+  if (src && node.type === 'video' && isViewUrl(src)) return <img className="cr-tree-thumb" src={previewUrl(src, 256, 1, 1, stillAt(node))} loading="lazy" />
   if (src && node.type === 'video') return <video className="cr-tree-thumb" src={src} muted preload="metadata" />
   return <span className="cr-tree-thumb is-icon"><Icon size={16} /></span>
 }

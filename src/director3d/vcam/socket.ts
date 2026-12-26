@@ -42,7 +42,7 @@ export class VcamSocket {
   }
 
   private open() {
-    const url = new URL('/comfyreel/vcam/ws', location.href)
+    const url = new URL('/api/comfyreel/vcam/ws', location.href)
     url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
     url.search = new URLSearchParams({ role: this.role, session: this.session, token: this.token }).toString()
     const ws = new WebSocket(url)

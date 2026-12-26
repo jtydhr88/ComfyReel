@@ -29,10 +29,13 @@ export interface Clip {
   speed?: number
   decibel?: number
   embedAudioMuted?: boolean
+  fadeIn?: number
+  fadeOut?: number
   linkedVideoClipId?: string
   transitionIn?: Transition
   transform?: Matrix
   maskShape?: 'circle'
+  over?: boolean
 }
 
 export interface TextStyle {
@@ -61,7 +64,7 @@ export interface TextStyle {
 export interface TextItem { id: string; startTime: number; endTime: number; text: string; track: number; style: TextStyle; animation?: { type: TextAnimation; duration: number } }
 
 export interface Timeline {
-  /** the picture's aspect ('9:16'), chosen by the user; unset, the cut takes the shape of its largest clip */
+  /** the picture's aspect ('9:16'), chosen by the user; unset, the cut takes the shape of its widest clip */
   ratio?: string
   /** how clips of another shape fill the picture: cover (cropped around the centre, the default) or contain (letterboxed) */
   fit?: 'cover' | 'contain'
@@ -85,7 +88,7 @@ export interface Timeline {
   subtitleTrackHiddenPerTrack?: boolean[]
 }
 
-export interface Source { id: string; kind: 'video' | 'audio'; duration: number; width: number; height: number }
+export interface Source { id: string; kind: 'video' | 'audio'; duration: number; width: number; height: number; over?: boolean }
 
 export const round = (v: number) => Math.round(v * 1000) / 1000
 
@@ -99,9 +102,15 @@ export const mainClips = (tl: Timeline) => tl.clips.filter((c) => c.type === 'vi
 export const dbToGain = (db: number | undefined) => (db === undefined ? 1 : db <= -60 ? 0 : 10 ** (db / 20))
 
 export function fadesOf(tl: Timeline, c: Clip): [number, number] {
+  if (c.type === 'audio') {
+    const length = heardUntil(tl, c) - c.startTime
+    return [Math.min(c.fadeIn ?? 0, length), Math.min(c.fadeOut ?? 0, length)]
+  }
   const next = tl.clips.find((x) => x.type === 'video' && x.zIndex === c.zIndex && Math.abs(x.startTime - endOf(c)) < 1e-3)
   return [(c.transitionIn?.duration ?? 0) / 2, (next?.transitionIn?.duration ?? 0) / 2]
 }
+
+export const heardUntil = (tl: Timeline, c: Clip) => Math.min(endOf(c), videoEnd(tl))
 
 export function emptyTimeline(): Timeline {
   return {
@@ -175,6 +184,7 @@ function newClip(s: Source, startTime: number, zIndex: number): Clip {
     width: s.width,
     height: s.height,
     ...(s.kind === 'audio' ? { decibel: 0 } : {}),
+    ...(s.over ? { over: true } : {}),
   }
 }
 
@@ -182,9 +192,28 @@ function refit(c: Clip, s: Source): Clip {
   const sourceDuration = round(s.duration)
   if (s.duration <= 0 || (sourceDuration === c.sourceDuration && (c.type === 'audio' || (s.width === c.width && s.height === c.height)))) return c
   const speed = speedOf(c)
-  const sourceOffset = round(Math.min(c.sourceOffset, Math.max(0, sourceDuration - MIN_CLIP * speed)))
-  const duration = round(Math.max(MIN_CLIP, Math.min(c.duration, (sourceDuration - sourceOffset) / speed)))
+  const least = Math.min(MIN_CLIP, c.duration)
+  const sourceOffset = round(Math.min(c.sourceOffset, Math.max(0, sourceDuration - least * speed)))
+  const duration = round(Math.max(least, Math.min(c.duration, (sourceDuration - sourceOffset) / speed)))
   return { ...c, sourceDuration, sourceOffset, duration, ...(c.type === 'video' ? { width: s.width, height: s.height } : {}) }
+}
+
+function overTrack(tl: Timeline, c: Clip): number {
+  return Array.from({ length: mainTrack(tl) }, (_, z) => z)
+    .find((z) => tl.clips.filter((x) => x.zIndex === z).every((x) => x.over) && !overlaps(tl, c, c.startTime, z)) ?? -1
+}
+
+export function layOver(tl: Timeline, clip: Clip, at: number): Timeline {
+  const end = Math.max(0, ...mainClips(tl).filter((c) => c.id !== clip.id).map(endOf))
+  const startTime = round(at <= end - MIN_CLIP ? at : 0)
+  const placed: Clip = { ...clip, startTime, duration: round(Math.max(MIN_CLIP, Math.min(clip.duration, end - startTime))), transitionIn: undefined }
+  const rest = { ...tl, clips: tl.clips.filter((c) => c.id !== clip.id) }
+  const z = overTrack(rest, placed)
+  if (z >= 0) return { ...rest, clips: [...rest.clips, { ...placed, zIndex: z }] }
+  return {
+    ...rest, videoTrackCount: rest.videoTrackCount + 1, clips: [...rest.clips.map((c) => ({ ...c, zIndex: c.zIndex + 1 })), { ...placed, zIndex: 0 }],
+    videoAudioMutedPerTrack: [false, ...rest.videoAudioMutedPerTrack], videoTrackHiddenPerTrack: [false, ...rest.videoTrackHiddenPerTrack],
+  }
 }
 
 const BEFORE = 0.0009
@@ -194,14 +223,19 @@ const NEXT = 0.0001
 export function syncSources(tl: Timeline, sources: Source[], at?: number): Timeline {
   const byId = new Map(sources.map((s) => [s.id, s]))
   const ids = new Set(byId.keys())
-  let next: Timeline = { ...tl, clips: tl.clips.filter((c) => ids.has(c.sourceNodeId)).map((c) => refit(c, byId.get(c.sourceNodeId)!)) }
+  let next: Timeline = { ...tl, clips: tl.clips.filter((c) => ids.has(c.sourceNodeId)).map((c) => refit({ ...c, over: byId.get(c.sourceNodeId)!.over }, byId.get(c.sourceNodeId)!)) }
   const under = at === undefined ? undefined : mainClips(next).find((c) => endOf(c) > at)
   let added = 0
-  for (const s of sources) {
+  const lone = mainClips(next).filter((c) => c.over)
+  for (const s of [...sources].sort((a, b) => Number(!!a.over) - Number(!!b.over))) {
     const known = s.kind === 'video' ? next.videoSourceNodeIds : next.audioSourceNodeIds
     if (known.includes(s.id) || s.duration <= 0) continue
     if (s.kind === 'video') {
       if (next.clips.filter((c) => c.type === 'video').length >= MAX_VIDEO_CLIPS) continue
+      if (s.over && mainClips(next).length) {
+        next = layOver({ ...next, videoSourceNodeIds: [...next.videoSourceNodeIds, s.id] }, newClip(s, 0, 0), at ?? 0)
+        continue
+      }
       const start = under ? under.startTime - BEFORE + NEXT * added++ : Math.max(0, ...mainClips(next).map(endOf))
       next = { ...next, videoSourceNodeIds: [...next.videoSourceNodeIds, s.id], clips: [...next.clips, newClip(s, start, mainTrack(next))] }
     } else {
@@ -210,6 +244,7 @@ export function syncSources(tl: Timeline, sources: Source[], at?: number): Timel
       next = { ...next, audioSourceNodeIds: [...next.audioSourceNodeIds, s.id], clips: [...next.clips, newClip(s, round(at), next.videoTrackCount)] }
     }
   }
+  if (mainClips(next).some((c) => !c.over)) for (const c of lone) next = layOver(next, c, 0)
   next = {
     ...next,
     videoSourceNodeIds: next.videoSourceNodeIds.filter((id) => ids.has(id)),
@@ -227,8 +262,8 @@ export function split(tl: Timeline, id: string, t: number): Timeline {
   if (!c || !canSplit(c, t)) return tl
   if (c.type === 'video' && tl.clips.filter((x) => x.type === 'video').length >= MAX_VIDEO_CLIPS) return tl
   const left = round(t - c.startTime)
-  const a: Clip = { ...c, id: uuid(), duration: left }
-  const b: Clip = { ...c, id: uuid(), startTime: round(t), duration: round(c.duration - left), sourceOffset: round(c.sourceOffset + left * speedOf(c)), transitionIn: undefined }
+  const a: Clip = { ...c, id: uuid(), duration: left, fadeOut: undefined }
+  const b: Clip = { ...c, id: uuid(), startTime: round(t), duration: round(c.duration - left), sourceOffset: round(c.sourceOffset + left * speedOf(c)), transitionIn: undefined, fadeIn: undefined }
   const clips = tl.clips.flatMap((x) => (x.id === id ? [a, b] : [x.linkedVideoClipId === id ? { ...x, linkedVideoClipId: a.id } : x]))
   return tidy({ ...tl, clips })
 }
@@ -323,7 +358,7 @@ export function setSpeed(tl: Timeline, id: string, speed: number): Timeline {
   const c = tl.clips.find((x) => x.id === id)
   if (!c) return tl
   const span = c.duration * speedOf(c)
-  const s = Math.max(0.0625, Math.min(span / MIN_CLIP, speed))
+  const s = Math.max(0.0625, Math.min(Math.max(1, span / MIN_CLIP), speed))
   const duration = round(span / s)
   const delta = duration - c.duration
   const clips = tl.clips.map((x) => {
@@ -356,7 +391,7 @@ export function detachAudio(tl: Timeline, id: string): Timeline {
   if (!c || c.type !== 'video' || c.embedAudioMuted) return tl
   const audio: Clip = {
     ...c, id: uuid(), type: 'audio', zIndex: freeAudioTrack(tl, c), width: 0, height: 0, decibel: c.decibel ?? 0, linkedVideoClipId: c.id,
-    transitionIn: undefined, embedAudioMuted: undefined, transform: undefined, maskShape: undefined,
+    transitionIn: undefined, embedAudioMuted: undefined, transform: undefined, maskShape: undefined, over: undefined,
   }
   return tidy({ ...tl, clips: [...tl.clips.map((x) => (x.id === id ? { ...x, embedAudioMuted: true } : x)), audio] })
 }
@@ -368,4 +403,4 @@ export function topVideoAt(tl: Timeline, t: number): Clip | undefined {
 }
 
 /** Whether clips fill the picture, cropped around the centre. */
-export const covers = (tl: Pick<Timeline, 'fit'>) => tl.fit !== 'contain'
+export const covers = (tl: Pick<Timeline, 'fit'>, clip?: Clip) => tl.fit !== 'contain' && !clip?.over

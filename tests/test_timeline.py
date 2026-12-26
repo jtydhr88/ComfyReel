@@ -248,3 +248,23 @@ def test_accepts_media_when_a_comfy_folder_is_on_another_drive(fresh_user_dir, m
     drive = "Q:" if clip.drive.upper() != "Q:" else "R:"
     monkeypatch.setattr(timeline, "ROOTS", (lambda: drive + os.sep + "input", *timeline.ROOTS))
     assert media_path("a.mp4 [output]") == os.path.realpath(clip)
+
+
+def test_a_transparent_clip_shows_the_track_below(fresh_user_dir):
+    make_clip(fresh_user_dir / "output" / "red.mp4", (255, 0, 0), seconds=1)
+    with av.open(str(fresh_user_dir / "output" / "over.webm"), "w") as out:
+        video = out.add_stream("libvpx-vp9", rate=24)
+        video.width, video.height, video.pix_fmt = 64, 48, "yuva420p"
+        frame = np.full((48, 64, 4), (0, 0, 255, 255), np.uint8)
+        frame[:, 32:, 3] = 0
+        for _ in range(24):
+            out.mux(video.encode(av.VideoFrame.from_ndarray(frame, format="rgba")))
+        out.mux(video.encode(None))
+    spec = {"width": 64, "height": 48, "fps": 24, "video": [
+        {"src": "red.mp4 [output]", "start": 0, "duration": 1, "track": 0},
+        {"src": "over.webm [output]", "start": 0, "duration": 1, "track": 1, "muted": True},
+    ]}
+    ui = ReelTimeline().render(json.dumps(spec), "over")["ui"]
+    clear, solid = pixels(fresh_user_dir / "output" / ui["images"][0]["filename"], 0.5, [(48, 24), (16, 24)])
+    assert clear[0] > 200 and clear[2] < 60
+    assert solid[2] > 200 and solid[0] < 60

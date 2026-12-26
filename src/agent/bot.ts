@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { cancelTurnJobs, forgetTurn } from './turnJobs'
 
 import { api } from '../platform/comfy/api'
-import { t } from '../platform/i18n'
+import { lang, t } from '../platform/i18n'
 import { CLIENT_ID, onComfyEvent } from '../platform/comfy/ws'
 
 export interface AskOption { id: string; label: string; description?: string }
@@ -41,6 +41,7 @@ export interface BotBlock {
   episode?: number
   total?: number
   interim?: boolean
+  progress?: string
   code?: string
   params?: Record<string, string | number>
 }
@@ -109,10 +110,12 @@ const get = useBot.getState
 const set = useBot.setState
 
 export const toolName = (name = '') => name.replace(/^mcp__\w+__/, '')
+let titles: Record<string, string> = {}
+
 export const toolLabel = (name?: string) => {
   const key = `bot.tool.${toolName(name)}`
   const label = t(key)
-  return label === key ? toolName(name) : label
+  return label === key ? titles[toolName(name)] ?? toolName(name) : label
 }
 
 let project = ''
@@ -186,7 +189,7 @@ async function ensureChat(): Promise<BotChat> {
   return chat
 }
 
-export interface Ref { id: string; src: string; name: string; kind: 'image' | 'video' | 'audio' | 'pdf' }
+export interface Ref { id: string; src: string; name: string; kind: 'image' | 'video' | 'audio' | 'pdf' | 'model' | 'lottie' }
 
 export interface Source { chat_id: string; title: string }
 
@@ -263,6 +266,12 @@ export function markInterim(m: BotMessage): BotMessage {
   return { ...m, blocks }
 }
 
+export function markProgress(m: BotMessage, name: string, input: object, progress: string): BotMessage {
+  const done = new Set(m.blocks.filter((b) => b.type === 'tool_result').map((b) => b.id))
+  const running = m.blocks.filter((b) => b.type === 'tool_use' && !done.has(b.id) && toolName(b.name) === name && JSON.stringify(b.input ?? {}) === JSON.stringify(input)).at(-1)
+  return { ...m, blocks: m.blocks.map((b) => (b === running ? { ...b, progress } : b)) }
+}
+
 const reducers: Record<string, (e: any) => void> = {
   chat_created: (e) => upsertChat(e.chat),
   chat_updated: (e) => upsertChat(e.chat),
@@ -295,6 +304,7 @@ const reducers: Record<string, (e: any) => void> = {
   turn_interim: (e) => patchMessage(e.chat_id, e.message_id, markInterim),
   turn_thinking: (e) => patchMessage(e.chat_id, e.message_id, (m) => grow(m, 'thinking', e.text)),
   turn_tool_use: (e) => patchMessage(e.chat_id, e.message_id, (m) => append(m, { type: 'tool_use', name: e.name, input: e.input, id: e.id })),
+  turn_tool_progress: (e) => patchMessage(e.chat_id, e.message_id, (m) => markProgress(m, e.name, e.input, e.text)),
   turn_tool_result: (e) => patchMessage(e.chat_id, e.message_id, (m) => append(m, { type: 'tool_result', name: e.name, text: e.text, status: e.status, id: e.id, duration_ms: e.duration_ms })),
   turn_notice: (e) => patchMessage(e.chat_id, e.message_id, (m) => append(m, { type: 'notice', level: e.level, code: e.code, text: e.text })),
   turn_ask: (e) => patchMessage(e.chat_id, e.message_id, (m) => append(m, { type: 'ask', status: 'pending', ...e })),
@@ -316,8 +326,10 @@ const reducers: Record<string, (e: any) => void> = {
 
 export const handleBotEvent = (e: { event: string }) => reducers[e.event]?.(e)
 
+const loadTitles = () => json<Record<string, string>>(`/comfyreel/bot/tool_titles?locale=${lang}`).then((found) => { titles = found }, () => {})
+
 export async function refreshBot() {
-  const [, settings] = await Promise.all([loadProviders(), json<BotSettings>('/comfyreel/settings')])
+  const [, settings] = await Promise.all([loadProviders(), json<BotSettings>('/comfyreel/settings'), loadTitles()])
   set({ settings })
   if (get().enabled) await loadChats()
   else set({ chats: [] })

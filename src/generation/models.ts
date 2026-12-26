@@ -189,7 +189,7 @@ async function unmetOn(host: string, names: string[], graphs: PromptGraph[], cla
 async function localDirs(found: Record<string, string[]>) {
   await Promise.all(MODELS.map(async ({ dir, graphs: [graph] }) => {
     if (!dir) return
-    const res = await fetch(`/comfyreel/model-dir/${encodeURIComponent(dir.name)}`)
+    const res = await api(`/comfyreel/model-dir/${encodeURIComponent(dir.name)}`)
     if (!res.ok) return
     const have: string[] = await res.json()
     found[graph].push(...dir.files.filter((f) => !have.includes(f)).map((f) => `${dir.name}/${f}`))

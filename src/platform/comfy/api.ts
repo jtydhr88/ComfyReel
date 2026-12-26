@@ -57,7 +57,7 @@ export async function uploadFile(file: Blob, name: string): Promise<string> {
 }
 
 export async function loadWorkflow(name: string): Promise<PromptGraph> {
-  const res = await fetch(`/comfyreel/workflows/${encodeURIComponent(name)}`)
+  const res = await api(`/comfyreel/workflows/${encodeURIComponent(name)}`)
   if (!res.ok) throw new Error(`workflow ${name} not found`)
   return res.json()
 }
@@ -78,7 +78,7 @@ export async function loadNamed<T extends string>(workflow: string, ...names: T[
 let modelPaths: Record<string, string> = {}
 
 export async function loadModelPaths() {
-  const res = await fetch('/comfyreel/model-paths')
+  const res = await api('/comfyreel/model-paths')
   modelPaths = res.ok ? await res.json() : {}
 }
 

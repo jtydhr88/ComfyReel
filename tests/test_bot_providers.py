@@ -30,6 +30,12 @@ def test_the_agent_runs_without_the_users_own_cli_setup_and_turns_are_timed():
     assert RUNNER.timer is not None and RUNNER.stop_grace is True and RUNNER.interim_text is True
 
 
+def test_the_language_rule_every_agent_gets_covers_the_notes_before_tool_calls():
+    for prompt in (HOST.claude_prompt, HOST.codex_instructions, HOST.qwen_guide, HOST.local_llm_prompt):
+        rule = next(line for line in prompt.splitlines() if "language of the user's messages" in line)
+        assert "The reply" in rule and "every note before a tool call" in rule
+
+
 async def test_the_web_search_setting_reaches_the_turn(client, fake_provider):
     write_settings(**{"bot-web-search": True})
     chat = (await (await client.post("/comfyreel/bot/chats", json={"provider": "fake-test", "project": "p"})).json())["chat"]

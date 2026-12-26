@@ -11,8 +11,8 @@ beforeEach(() => {
   vi.useFakeTimers()
   posts = 0
   vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {
-    if (input === '/comfyreel/font-library/download' && init?.method === 'POST') posts++
-    else if (input !== '/comfyreel/font-library' || init?.method) return new Response('', { status: 404 })
+    if (input === '/api/comfyreel/font-library/download' && init?.method === 'POST') posts++
+    else if (input !== '/api/comfyreel/font-library' || init?.method) return new Response('', { status: 404 })
     return Response.json(replies.length > 1 ? replies.shift() : replies[0])
   }))
 })

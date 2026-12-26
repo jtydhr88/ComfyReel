@@ -1,10 +1,13 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 
 import type {
-  ActionUi, CheckboxProps, IconButtonProps, NumberFieldProps, SelectProps, SliderProps, TextFieldProps, ToggleProps,
+  ActionUi, CheckboxProps, ColorProps, IconButtonProps, NumberFieldProps, SelectProps, SliderProps, TextFieldProps, ToggleProps,
 } from '../../actionkit/ParamsForm'
+import { ColorButton, toHexa } from '../../opening/ui/ColorPicker'
 import { IconArrowUp, IconLayers, IconTrash } from '../../ui/icons'
+import { typed } from '../numberLimits'
 import '../../styles/generation.css'
+import '../../styles/opening.css'
 import '../../styles/actions.css'
 
 function Slider({ label, value, min, max, step, onChange }: SliderProps) {
@@ -17,6 +20,15 @@ function Slider({ label, value, min, max, step, onChange }: SliderProps) {
 }
 
 function NumberField({ label, value, min, max, step, integer, onChange }: NumberFieldProps) {
+  const [text, setText] = useState(String(value ?? ''))
+  const limits = { min, max, integer }
+  const reset = () => setText(String(value ?? ''))
+  useEffect(() => { if (typed(text, limits).value !== value) reset() }, [value])
+  const commit = (raw: string) => {
+    const next = typed(raw, limits)
+    setText(next.text)
+    if (next.value !== undefined) onChange(next.value)
+  }
   return (
     <div className="cr-params-input cr-act-number">
       <input
@@ -26,8 +38,9 @@ function NumberField({ label, value, min, max, step, integer, onChange }: Number
         min={min}
         max={max}
         step={step}
-        value={value ?? ''}
-        onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
+        value={text}
+        onChange={(e) => commit(e.target.value)}
+        onBlur={reset}
       />
     </div>
   )
@@ -65,6 +78,10 @@ function TextArea({ label, value, placeholder, onChange }: TextFieldProps) {
   return <textarea className="cr-act-textarea" aria-label={label} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
 }
 
+const Color = ({ label, value, onChange }: ColorProps) => (
+  <ColorButton label={label} title={label} value={value} fallback="#ffffff" onChange={(hex, alpha) => onChange(toHexa(hex, alpha))} />
+)
+
 const ICONS: Record<IconButtonProps['icon'], () => ReactNode> = {
   up: () => <IconArrowUp size={14} />,
   down: () => <span className="cr-act-flip"><IconArrowUp size={14} /></span>,
@@ -80,4 +97,4 @@ function IconButton({ icon, label, active, disabled, onClick }: IconButtonProps)
   )
 }
 
-export const ACTION_UI: ActionUi = { Slider, NumberField, Toggle, Checkbox, Select, TextField, TextArea, IconButton }
+export const ACTION_UI: ActionUi = { Slider, NumberField, Toggle, Checkbox, Select, TextField, TextArea, Color, IconButton }

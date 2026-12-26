@@ -18,6 +18,11 @@ def _chat(run_mode="ask"):
     return chat
 
 
+async def _types(client, **types):
+    commands = await _answer_commands(client, lambda c: {"ok": True, "result": {"nodes": [{"id": i, "type": types.get(i[0], "image")} for i in c["args"]["ids"]]}})
+    assert [c["action"] for c in commands] == ["get_canvas"]
+
+
 async def _ask():
     for _ in range(200):
         asks = [d for e, d in SENT if e == "comfyreel-bot" and d["event"] == "turn_ask"]
@@ -36,6 +41,7 @@ async def test_only_approved_nodes_run_and_the_agent_hears_about_the_rest(bot_cl
     chat = _chat()
     await _open_page(bot_client, project="p")
     call = _run(bot_client, chat, ["i-a", "i-b", "v-c"])
+    await _types(bot_client)
     ask = await _ask()
     assert ask["kind"] == "gen_review" and ask["min_selections"] == 0
     answer = {"selected": ["i-a", "v-c"], "other_text": json.dumps({"edited": ["v-c", "zz"]})}
@@ -50,7 +56,9 @@ async def test_only_approved_nodes_run_and_the_agent_hears_about_the_rest(bot_cl
 
 async def test_rejecting_everything_runs_nothing(bot_client):
     chat = _chat()
+    await _open_page(bot_client, project="p")
     call = _run(bot_client, chat, ["i-a"])
+    await _types(bot_client)
     ask = await _ask()
     await bot_client.post(f"/comfyreel/bot/chats/{chat['id']}/asks/{ask['ask_id']}/answer", json={"selected": []})
     result = json.loads((await (await call).json())["result"]["content"][0]["text"])
@@ -63,6 +71,7 @@ async def test_approve_always_switches_the_chat_to_auto(bot_client):
     chat = _chat()
     await _open_page(bot_client, project="p")
     call = _run(bot_client, chat, ["i-a"])
+    await _types(bot_client)
     ask = await _ask()
     await bot_client.post(f"/comfyreel/bot/chats/{chat['id']}/asks/{ask['ask_id']}/answer", json={"selected": ["i-a", "always"]})
     await _answer_commands(bot_client, lambda c: {"ok": True, "result": {"started": ["i-a"], "skipped": []}})
