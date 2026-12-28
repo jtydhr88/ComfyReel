@@ -1,8 +1,8 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, rmSync, symlinkSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { constants, setPriority } from 'node:os'
 import { createRequire } from 'node:module'
-import { join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { report } from './coverage.mjs'
@@ -30,6 +30,7 @@ const CHROMES = [
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const started = []
+const bases = []
 
 async function up(url) {
   try {
@@ -57,13 +58,17 @@ function launch(cmd, args, name) {
 async function ensureComfy() {
   if (await up(`${COMFY}/comfyreel/settings`)) return
   if (!values.comfy) throw new Error(`no ComfyUI with ComfyReel at ${COMFY}: start one, or pass --comfy <path to ComfyUI main.py>`)
-  const base = join(OUT, 'comfy')
-  const nodes = join(base, 'custom_nodes')
-  mkdirSync(nodes, { recursive: true })
-  if (!existsSync(join(nodes, 'ComfyReel'))) symlinkSync(ROOT, join(nodes, 'ComfyReel'), 'junction')
+  mkdirSync(OUT, { recursive: true })
+  const base = mkdtempSync(join(OUT, 'comfy-'))
+  bases.push(base)
+  const paths = join(OUT, 'custom-nodes.yaml')
+  writeFileSync(paths, JSON.stringify({ e2e: { custom_nodes: dirname(ROOT) } }))
   const port = new URL(COMFY).port || '80'
   const python = process.env.PYTHON ?? 'python'
-  launch(python, [resolve(values.comfy), '--cpu', '--listen', '0.0.0.0', '--port', port, '--disable-auto-launch', '--base-directory', base], 'ComfyUI')
+  launch(python, [
+    resolve(values.comfy), '--cpu', '--listen', '0.0.0.0', '--port', port, '--disable-auto-launch', '--base-directory', base,
+    '--extra-model-paths-config', paths, '--disable-all-custom-nodes', '--whitelist-custom-nodes', basename(ROOT),
+  ], 'ComfyUI')
   await waitUp(`${COMFY}/comfyreel/settings`, 'ComfyUI', 180)
 }
 
@@ -72,8 +77,13 @@ async function ensureChrome() {
   const chrome = CHROMES.find((c) => existsSync(c))
   if (!chrome) throw new Error('Chrome not found: set CHROME or E2E_CDP')
   const port = new URL(CDP).port
+  const profile = join(OUT, 'chrome')
+  if (!existsSync(profile)) {
+    mkdirSync(profile, { recursive: true })
+    writeFileSync(join(profile, 'Local State'), JSON.stringify({ password_manager: { os_password_blank: false, os_password_last_changed: '4611686018427387904' } }))
+  }
   launch(chrome, [
-    `--remote-debugging-port=${port}`, `--user-data-dir=${join(OUT, 'chrome')}`, '--no-first-run', '--no-default-browser-check', '--mute-audio',
+    `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--mute-audio',
     '--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets,BlockInsecurePrivateNetworkRequests', '--window-size=1600,1000',
     ...(values.headed ? [] : ['--headless=new']), 'about:blank',
   ], 'Chrome')
@@ -86,6 +96,7 @@ function stopStarted() {
     if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/t', '/f'], { stdio: 'ignore' })
     else child.kill('SIGTERM')
   }
+  for (const base of bases) rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
 }
 
 async function main() {

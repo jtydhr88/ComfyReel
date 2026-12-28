@@ -19,7 +19,7 @@ const tile = async (data: object) => {
 
 it('shows a film as its card does, whole when it is transparent', async () => {
   const film = (more: object) => tile({ op: { type: 'film' }, film: { transparent: true, ...more } })
-  expect(await film({ poster: 0 })).toEqual([true, expect.stringMatching(/^\/comfyreel\/thumb\?url=.*max=256$/)])
+  expect(await film({ poster: 0 })).toEqual([true, expect.stringMatching(/^\/api\/comfyreel\/thumb\?url=.*max=256$/)])
   expect(await film({ poster: 0.6, transparent: false })).toEqual([false, expect.stringMatching(/&t=0\.6$/)])
   expect(await tile({})).toEqual([false, null])
 })

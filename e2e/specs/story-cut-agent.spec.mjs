@@ -140,7 +140,7 @@ test('AI edit panel sends the request to the director and unlocks when done', as
   const id = await reel.add('edit', { name: `ai-${reel.tag}`, inputs: [src.id] })
   await reel.select(id)
   const panel = page.locator('.cr-ai-edit')
-  await panel.locator('textarea').fill(`make a 10 second teaser ${reel.tag}`)
+  await panel.locator('[contenteditable=true]').fill(`make a 10 second teaser ${reel.tag}`)
   await panel.locator('.cr-gen-pick').first().click()
   await page.locator('.cr-ai-modes').getByRole('button', { name: new RegExp(T('aiEdit.mode.interview')) }).click()
   await panel.locator('.cr-gen-pick').nth(1).click()
