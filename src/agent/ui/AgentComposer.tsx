@@ -12,7 +12,7 @@ import { filmFileKind, withFilmFiles } from '../../motion/files'
 import { useSkills } from '../../skills/skills'
 import { currentOutput, useReel, type ReelNode } from '../../canvas/store'
 import { ContextMeter } from './AgentContext'
-import { AgentPicker, ModePicker, RunModePicker, SubagentsPicker } from './AgentPickers'
+import { AgentPicker, ModePicker, RunModePicker, SubagentsButton } from './AgentPickers'
 import { VoiceInput } from './AgentVoice'
 import { activeRole } from './DirectorRoles'
 import { kindOfFile } from '../../ui/files'
@@ -273,11 +273,11 @@ export function Composer() {
         onClose={() => setSlash(null)}
       />
       {error && <div className="cr-notice is-error">{error}</div>}
-      <SubagentsPicker />
       <div className="cr-gen-bar">
         <AttachMenu />
         <ModePicker />
         <AgentPicker />
+        <SubagentsButton />
         {mode !== 'directing' && <><SkillButton /><RunModePicker /></>}
         <span className="cr-gen-fill" />
         <ContextMeter />

@@ -5,9 +5,8 @@ import { useAgentMode, type Mode } from '../modes'
 import { setPrefs, setSubagents } from '../prefs'
 import { t } from '../../platform/i18n'
 import { IconCheck, IconChevron, IconChevronRight, IconHand, IconSpark } from '../../ui/icons'
-import { IconAuto } from './directorIcons'
+import { IconAudience, IconAuto } from './directorIcons'
 import { Popover } from '../../ui/Popover'
-import { PrefSwitch } from '../../ui/PrefSwitch'
 import { openAgentSettings } from '../../ui/agentSettings'
 
 export function AgentPicker() {
@@ -88,12 +87,13 @@ export function RunModePicker() {
   )
 }
 
-export function SubagentsPicker() {
+export function SubagentsButton() {
   const on = useBot((s) => s.subagents)
+  const label = `${t('director.subagents')}: ${t('director.subagentsDesc')}`
   return (
-    <div className={`cr-subagents-pick${on ? ' is-on' : ''}`}>
-      <PrefSwitch title={t('director.subagents')} desc={t('director.subagentsDesc')} checked={on} onChange={setSubagents} />
-    </div>
+    <button className={`cr-gen-icon${on ? ' is-on' : ''}`} title={label} aria-label={label} aria-pressed={on} onClick={() => setSubagents(!on)}>
+      <IconAudience size={16} />
+    </button>
   )
 }
 

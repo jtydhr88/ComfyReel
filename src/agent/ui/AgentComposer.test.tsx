@@ -64,8 +64,8 @@ it('sends the sub-agents switch with each message, off at first, and remembers i
     if (String(input instanceof Request ? input.url : input).endsWith('/send')) bodies.push(JSON.parse(String(init!.body)))
     return reply(input, init)
   })
-  const box = () => host.querySelector<HTMLInputElement>('.cr-subagents-pick input')!
-  expect(box().checked).toBe(false)
+  const box = () => host.querySelector<HTMLButtonElement>('.cr-gen-bar [aria-pressed]')!
+  expect(box().getAttribute('aria-pressed')).toBe('false')
   await send()
   await act(async () => box().click())
   await act(async () => useBot.setState({ draft: 'again' }))
@@ -74,6 +74,6 @@ it('sends the sub-agents switch with each message, off at first, and remembers i
   expect(usePrefs.getState().subagents).toBe(true)
   useBot.setState({ subagents: false })
   await act(async () => startPrefs()())
-  expect(box().checked).toBe(true)
+  expect(box().getAttribute('aria-pressed')).toBe('true')
   await act(async () => box().click())
 })
