@@ -291,6 +291,8 @@
   "director.locateAll": "在画布中查看全部",
   "director.agent": "Agent",
   "director.model": "模型",
+  "director.subagents": "多 Agent 协作",
+  "director.subagentsDesc": "把任务分给几个子 Agent 同时做，更费额度",
   "director.run.ask": "手动生成",
   "director.run.askDesc": "每次生成前先询问你",
   "director.run.auto": "自动生成",

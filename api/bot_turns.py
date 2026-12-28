@@ -95,6 +95,6 @@ drain_queue = RUNNER.drain
 
 
 def begin_turn(chat: dict, *, text: str, provider_text: str,
-               attachments: list[dict], user_msg: dict, client_id: str) -> dict:
+               attachments: list[dict], user_msg: dict, client_id: str, subagents: bool = False) -> dict:
     return RUNNER.begin(chat, text=text, provider_text=provider_text, attachments=attachments,
-                        user_msg=user_msg, client_id=client_id)
+                        user_msg=user_msg, client_id=client_id, subagents=subagents)

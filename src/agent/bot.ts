@@ -85,6 +85,7 @@ interface BotState {
   messages: BotMessage[]
   newProvider: string
   newRunMode: 'auto' | 'ask'
+  subagents: boolean
   draft: string
   stopping: string | null
   /** Queued messages a stop holds back until the user sends or deletes them. */
@@ -101,6 +102,7 @@ export const useBot = create<BotState>(() => ({
   messages: [],
   newProvider: '',
   newRunMode: 'ask',
+  subagents: false,
   draft: '',
   stopping: null,
   held: [],
@@ -195,7 +197,8 @@ export interface Source { chat_id: string; title: string }
 
 export async function sendMessage(text: string, refs: Ref[], context = '', skill: string | null = null, setter = '', source: Source | null = null) {
   const chat = await ensureChat()
-  return (await json<{ user_message: BotMessage }>(`/comfyreel/bot/chats/${chat.id}/send`, send({ text, refs, context, skill, setter, source, client_id: CLIENT_ID }))).user_message
+  const body = { text, refs, context, skill, setter, source, client_id: CLIENT_ID, subagents: get().subagents }
+  return (await json<{ user_message: BotMessage }>(`/comfyreel/bot/chats/${chat.id}/send`, send(body))).user_message
 }
 
 export async function stopTurn() {

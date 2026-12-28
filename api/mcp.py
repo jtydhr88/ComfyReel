@@ -54,7 +54,7 @@ def _show_progress(name: str, arguments: dict, message: str) -> None:
         broadcast("turn_tool_progress", {"chat_id": chat_id, "message_id": state.message_id, "name": name, "input": arguments, "text": message})
 
 
-SERVER = McpServer(name="comfyreel-mcp", title="ComfyReel", version="1.11.0", instructions=INSTRUCTIONS,
+SERVER = McpServer(name="comfyreel-mcp", title="ComfyReel", version="1.12.0", instructions=INSTRUCTIONS,
                    tools={name: {**spec, "needs_chat": True} if name in CHAT_TOOLS else spec for name, spec in TOOLS.items()},
                    tool_visible=_tool_visible, has_chat=lambda: bool(BOT_CHAT_ID.get()), chatless_guard=_chatless_guard,
                    shared=True, shared_context=_shared_context, shared_guard=guard_shared, on_progress=_show_progress)

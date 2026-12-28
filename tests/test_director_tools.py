@@ -2,11 +2,14 @@ from __future__ import annotations
 
 import asyncio
 
+import pytest
 from conftest import SENT
 
 from ComfyReel.api import chat_store
-from ComfyReel.api.bot_turns import ACTIVE_TURNS, _TurnState
+from ComfyReel.api.bot_turns import ACTIVE_TURNS, QUEUED, _TurnState
+from ComfyReel.bot.guide import HOST
 from ComfyReel.bot.providers import TurnHandle
+from ComfyReel.bot.subagents import SUBAGENTS_OFF
 
 
 def _rpc(name, arguments):
@@ -16,7 +19,7 @@ def _rpc(name, arguments):
 def _turn(provider="codex"):
     chat = chat_store.create_chat(user="default", project="p", provider=provider)
     msg = chat_store.create_message(chat_id=chat["id"], role="assistant", blocks=[], status="streaming")
-    ACTIVE_TURNS[chat["id"]] = _TurnState(TurnHandle(), chat["id"], msg["id"], "")
+    ACTIVE_TURNS[chat["id"]] = _TurnState(TurnHandle(), chat["id"], msg["id"], "", subagents=True)
     return chat
 
 
@@ -86,7 +89,7 @@ async def test_stopping_the_turn_stops_its_subagents(bot_client, fake_provider):
     assert nested["result"]["isError"] is True
     await bot_client.post(f"/comfyreel/bot/chats/{chat['id']}/stop")
     text = (await (await call).json())["result"]["content"][0]["text"]
-    assert '"status": "stopped"' in text
+    assert "cancelled" in text and ACTIVE_TURNS[chat["id"]].children == []
     ACTIVE_TURNS.clear()
 
 
@@ -106,3 +109,28 @@ async def test_a_handed_off_request_shows_its_source_chat(bot_client, fake_provi
     user = (await (await bot_client.post(f"/comfyreel/bot/chats/{chat['id']}/send", json=body)).json())["user_message"]
     assert user["blocks"][0] == {"type": "source", "chat_id": "c-old", "title": "Rainy night"}
     await wait_bot_done(bot_client, chat["id"])
+
+
+async def _tool_names(client, query=""):
+    listed = await (await client.post(f"/comfyreel/mcp{query}", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})).json()
+    return {t["name"] for t in listed["result"]["tools"]}
+
+
+@pytest.mark.parametrize("on", [False, True])
+async def test_the_switch_sent_with_a_message_decides_whether_its_turn_has_subagents(bot_client, fake_provider, on):
+    fake_provider.gate = asyncio.Event()
+    chat = chat_store.create_chat(user="default", project="p", provider="fake-test")
+    url, query = f"/comfyreel/bot/chats/{chat['id']}", f"?bot_chat={chat['id']}"
+    for text in ("draw", "queued"):
+        assert (await bot_client.post(url + "/send", json={"text": text, **({"subagents": True} if on else {})})).status == 200
+    assert QUEUED.pop(chat["id"])[0]["subagents"] is on
+    assert ("run_subagents" in await _tool_names(bot_client, query)) is on
+    assert "run_subagents" not in await _tool_names(bot_client)
+    if not on:
+        refusal = (await (await bot_client.post(f"/comfyreel/mcp{query}", json=_rpc("run_subagents", {"agents": [{"task": "a"}]}))).json())["result"]
+        assert refusal["isError"] is True and SUBAGENTS_OFF in refusal["content"][0]["text"]
+    await bot_client.post(url + "/stop")
+
+
+def test_the_guide_does_not_mention_subagents():
+    assert not [text for text in (HOST.claude_prompt, HOST.local_llm_prompt, HOST.codex_instructions, HOST.qwen_guide) if "agents" in text]

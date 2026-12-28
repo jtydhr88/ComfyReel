@@ -182,6 +182,7 @@ test('workspace files: the step opens the file, and its text can be quoted into 
 test('sub-agents run in parallel and report back on the card', async ({ reel, page }) => {
   await reel.start()
   await openAgent(page)
+  await page.locator('.cr-subagents-pick label').click()
   const bot = await turn(page, `AGT分工 ${reel.tag}`)
   await expect(bot.locator('.cr-step b').first()).toHaveText(T('agent.tool.run_subagents.done', 2))
   const rows = bot.locator('.cr-subagents > div')

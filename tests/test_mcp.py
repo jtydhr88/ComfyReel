@@ -43,7 +43,7 @@ async def test_mcp_is_off_by_default(bot_client):
 async def test_tools_list_matches_the_core_list(bot_client):
     tools = (await (await bot_client.post("/comfyreel/mcp", json=_rpc("tools/list"))).json())["result"]["tools"]
     names = {t["name"] for t in tools}
-    assert names == set(CORE_MCP_TOOLS) - {"ask_user"}
+    assert names == set(CORE_MCP_TOOLS) - {"ask_user", "run_subagents"}
     chat = chat_store.create_chat(user="default", project="p", provider="codex")
     with_chat = await (await bot_client.post(f"/comfyreel/mcp?bot_chat={chat['id']}", json=_rpc("tools/list"))).json()
     assert "ask_user" in {t["name"] for t in with_chat["result"]["tools"]}

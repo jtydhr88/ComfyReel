@@ -7,6 +7,7 @@ const KEY = 'comfyreel.director'
 
 export interface DirectorPrefs {
   runMode: 'auto' | 'ask'
+  subagents: boolean
   notify: boolean
   sound: boolean
   showHot: boolean
@@ -22,7 +23,10 @@ export interface DirectorPrefs {
 
 export type Autonomy = 'low' | 'balanced' | 'high'
 
-const BASE: DirectorPrefs = { runMode: 'ask', notify: false, sound: true, showHot: true, notifyTip: true, docked: false, w: 400, h: 640, r: 12, b: 12, role: null, autonomy: 'balanced' }
+const BASE: DirectorPrefs = {
+  runMode: 'ask', subagents: false, notify: false, sound: true, showHot: true, notifyTip: true,
+  docked: false, w: 400, h: 640, r: 12, b: 12, role: null, autonomy: 'balanced',
+}
 
 function load(): DirectorPrefs {
   try { return { ...BASE, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } } catch { return BASE }
@@ -33,6 +37,11 @@ export const usePrefs = create<DirectorPrefs>(load)
 export function setPrefs(patch: Partial<DirectorPrefs>) {
   usePrefs.setState(patch)
   try { localStorage.setItem(KEY, JSON.stringify(usePrefs.getState())) } catch { }
+}
+
+export function setSubagents(on: boolean) {
+  setPrefs({ subagents: on })
+  useBot.setState({ subagents: on })
 }
 
 export const notifySupported = () => typeof Notification !== 'undefined'
@@ -52,7 +61,7 @@ function chime() {
 }
 
 export function startPrefs() {
-  useBot.setState({ newRunMode: usePrefs.getState().runMode })
+  useBot.setState({ newRunMode: usePrefs.getState().runMode, subagents: usePrefs.getState().subagents })
   return useBot.subscribe((state, prev) => {
     const done = state.chats.filter((c) => !c.busy && prev.chats.find((p) => p.id === c.id)?.busy)
     if (!done.length) return

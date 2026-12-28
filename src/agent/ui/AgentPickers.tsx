@@ -2,11 +2,12 @@ import { useRef, useState } from 'react'
 
 import { defaultProvider, loadProviders, openChat, providerDetail, saveSettings, updateChat, useBot } from '../bot'
 import { useAgentMode, type Mode } from '../modes'
-import { setPrefs } from '../prefs'
+import { setPrefs, setSubagents } from '../prefs'
 import { t } from '../../platform/i18n'
 import { IconCheck, IconChevron, IconChevronRight, IconHand, IconSpark } from '../../ui/icons'
 import { IconAuto } from './directorIcons'
 import { Popover } from '../../ui/Popover'
+import { PrefSwitch } from '../../ui/PrefSwitch'
 import { openAgentSettings } from '../../ui/agentSettings'
 
 export function AgentPicker() {
@@ -84,6 +85,15 @@ export function RunModePicker() {
         {row('auto', IconAuto)}
       </Popover>
     </>
+  )
+}
+
+export function SubagentsPicker() {
+  const on = useBot((s) => s.subagents)
+  return (
+    <div className={`cr-subagents-pick${on ? ' is-on' : ''}`}>
+      <PrefSwitch title={t('director.subagents')} desc={t('director.subagentsDesc')} checked={on} onChange={setSubagents} />
+    </div>
   )
 }
 

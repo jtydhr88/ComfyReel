@@ -291,6 +291,8 @@
   "director.locateAll": "Show all on canvas",
   "director.agent": "Agent",
   "director.model": "Model",
+  "director.subagents": "Sub-agents",
+  "director.subagentsDesc": "Several agents share the task; uses more quota",
   "director.run.ask": "Manual",
   "director.run.askDesc": "Asks you before every generation",
   "director.run.auto": "Automatic",

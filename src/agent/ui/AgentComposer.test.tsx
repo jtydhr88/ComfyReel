@@ -4,6 +4,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 
 import { useAgentMode } from '../modes'
 import { useBot, type ProviderInfo } from '../bot'
+import { startPrefs, usePrefs } from '../prefs'
 import { Composer } from './AgentComposer'
 
 const original = vi.mocked(fetch).getMockImplementation()!
@@ -53,4 +54,26 @@ it('holds the message until the server has it and empties the composer then', as
   await act(async () => release(Response.json({ chat: { id: 'c', project: '', user: '', provider: 'p' } })))
   expect(box().value).toBe('')
   expect(useAgentMode.getState().attached).toEqual([])
+})
+
+it('sends the sub-agents switch with each message, off at first, and remembers it', async () => {
+  const bodies: Record<string, unknown>[] = []
+  answer = async () => Response.json({ chat: { id: 'c', project: '', user: '', provider: 'p' } })
+  const reply = vi.mocked(fetch).getMockImplementation()!
+  vi.mocked(fetch).mockImplementation(async (input, init) => {
+    if (String(input instanceof Request ? input.url : input).endsWith('/send')) bodies.push(JSON.parse(String(init!.body)))
+    return reply(input, init)
+  })
+  const box = () => host.querySelector<HTMLInputElement>('.cr-subagents-pick input')!
+  expect(box().checked).toBe(false)
+  await send()
+  await act(async () => box().click())
+  await act(async () => useBot.setState({ draft: 'again' }))
+  await send()
+  expect(bodies.map((b) => b.subagents)).toEqual([false, true])
+  expect(usePrefs.getState().subagents).toBe(true)
+  useBot.setState({ subagents: false })
+  await act(async () => startPrefs()())
+  expect(box().checked).toBe(true)
+  await act(async () => box().click())
 })
