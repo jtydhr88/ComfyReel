@@ -1,1 +1,0 @@
-export{n as SubjectPanel}from"./SubjectPanel-CcG5js52.js";

@@ -122,4 +122,4 @@ function projectUrl(id: string | null, start?: string) {
 
 export const openProject = (id: string | null, start?: string) => location.assign(projectUrl(id, start))
 
-export const openProjectTab = (id: string) => window.open(projectUrl(id), '_blank')
+export const openProjectTab = (id: string) => (navigator.userAgent.includes('Electron/') ? openProject(id) : window.open(projectUrl(id), '_blank'))
