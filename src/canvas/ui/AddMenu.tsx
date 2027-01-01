@@ -74,7 +74,7 @@ export function AddMenu({ at, anchor = 'point', onPick, onClose }: Props) {
     </button>
   )
   const actionRow = (def: ActionDef) => (
-    <button key={def.id} className="cr-menu-item" title={def.description} onClick={() => onPick(actionRef(def.id))}>
+    <button key={def.id} className="cr-menu-item" title={def.description || def.name} onClick={() => onPick(actionRef(def.id))}>
       <span className="cr-add-icon"><IconAction size={20} /></span><span>{def.name}</span>
     </button>
   )

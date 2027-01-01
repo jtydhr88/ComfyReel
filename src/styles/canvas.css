@@ -355,6 +355,9 @@
 .cr-add-head button:hover { background: var(--chip-hover); }
 .cr-add-head .cr-add-search { margin: 0; }
 .cr-add-icon { width: 20px; height: 20px; margin-right: 2px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.cr-add-sub { min-width: 180px; max-width: 360px; }
+.cr-add-menu .cr-menu-item { white-space: nowrap; }
+.cr-add-menu .cr-add-icon + span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cr-context .cr-menu-rating { padding: 0 8px; }
 .cr-context .cr-menu-rating button { width: 14px; font-size: 12px; }
 
