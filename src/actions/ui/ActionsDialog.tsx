@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { problemText, readWorkflow } from '../../actionkit/check'
+import { checkAction, problemText, readWorkflow } from '../../actionkit/check'
+import { isStale, relink } from '../../actionkit/link'
 import { suggestIo } from '../../actionkit/markers'
 import { createAction } from '../../actionkit/rebind'
 import type { ActionDef, ObjectInfo } from '../../actionkit/types'
@@ -12,15 +13,19 @@ import { IconClose, IconDownload, IconPencil, IconTrash, IconUpload } from '../.
 import { attempt } from '../../ui/Toast'
 import { asImported, parsed, whereShown } from '../describe'
 import { reloadObjectInfo } from '../objectInfo'
-import { deleteAction } from '../registry'
+import { deleteAction, saveAction } from '../registry'
+import { loadSources, sourceGraph, useSources } from '../sources'
 import { useActions } from '../store'
 import { ActionEditor } from './ActionEditor'
+import { SourceLine } from './SourceLine'
 import '../../styles/generation.css'
+import '../../styles/workflows.css'
 
 const fileBase = (name: string) => name.replace(/(\.api)?\.json$/i, '')
 
 export function ActionsDialog() {
   const { open, list } = useActions()
+  const hashes = useSources((s) => s.hashes)
   const [info, setInfo] = useState<ObjectInfo | null>(null)
   const [infoError, setInfoError] = useState('')
   const [draft, setDraft] = useState<{ def: ActionDef; key: number; fresh: boolean } | null>(null)
@@ -36,6 +41,7 @@ export function ActionsDialog() {
   useEffect(() => {
     if (!open) return
     setInfoError('')
+    attempt(loadSources())
     reloadObjectInfo().then(setInfo, (e: unknown) => setInfoError(e instanceof Error ? e.message : String(e)))
   }, [open])
   if (!open) return null
@@ -58,6 +64,15 @@ export function ActionsDialog() {
     edit(def, true)
   }
 
+  const refresh = async (def: ActionDef, path: string, objects: ObjectInfo) => {
+    const graph = await sourceGraph(path)
+    if (!graph) return
+    const next = relink(def, graph, hashes[path])
+    const settled = !next.unmatched.length && !next.unmatchedOutputs.length && !checkAction(next.def, objects).some((p) => p.level === 'error')
+    if (settled) await saveAction(next.def)
+    else edit(next.def)
+  }
+
   const remove = async (def: ActionDef) => {
     if (!await ask({ title: t('actions.delete', def.name), message: t('actions.deleteConfirm', def.name), confirm: t('home.delete'), danger: true })) return
     await deleteAction(def.id)
@@ -77,13 +92,18 @@ export function ActionsDialog() {
               <button className="is-primary" disabled={!info} onClick={() => fresh.current?.click()}><IconUpload size={14} />{t('actions.new')}</button>
               <button onClick={() => importer.current?.click()}>{t('actions.import')}</button>
             </div>
-            <small className="cr-workflows-hint">{t('actions.newHint')}</small>
+            <small className="cr-workflows-hint">{t('actions.newHint')} {t('links.hint')}</small>
             {problem && <small className="cr-notice is-error">{problem}</small>}
             {list.length ? (
               <ul className="cr-act-list">
                 {list.map((def) => (
                   <li key={def.id}>
-                    <span><b>{def.name}</b><small>{whereShown(def)}</small></span>
+                    <span>
+                      <b>{def.name}</b><small>{whereShown(def)}</small>
+                      {def.source && (
+                        <SourceLine path={def.source.path} stale={isStale(def, hashes)} onRelink={info ? () => attempt(refresh(def, def.source!.path, info)) : undefined} />
+                      )}
+                    </span>
                     <button title={t('actions.editOne', def.name)} aria-label={t('actions.editOne', def.name)} disabled={!info} onClick={() => edit(def)}><IconPencil size={14} /></button>
                     <button title={t('actions.export', def.name)} aria-label={t('actions.export', def.name)} onClick={() => exportOne(def)}><IconDownload size={14} /></button>
                     <button title={t('actions.delete', def.name)} aria-label={t('actions.delete', def.name)} onClick={() => attempt(remove(def))}><IconTrash size={14} /></button>

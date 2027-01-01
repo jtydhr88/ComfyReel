@@ -22,7 +22,6 @@
   "actions.edit.descriptionHint": "One sentence on what it does",
   "actions.edit.replace": "Replace workflow",
   "actions.edit.replaceHint": "Changed the workflow in ComfyUI? Replace it here: the ticked widgets and outputs follow their nodes.",
-  "actions.edit.unmatched": "Not found in the new workflow, tick these again: {0}",
   "actions.edit.save": "Save",
   "actions.manage": "Manage actions…",
   "actions.add": "Custom actions",

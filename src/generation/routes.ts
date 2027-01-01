@@ -122,6 +122,11 @@ export function describeRoute(route: Route, own?: Own): RouteRow {
 
 const BASES: CustomAction[] = ['generate', 'edit', 'animate']
 
+export const TOOL_WORKFLOWS = 'tool-workflows'
+
+/** The tool that is a tool feature's own, e.g. the cutout tool for the cutout feature. */
+export const ownTool = (action: CustomAction) => ROUTES.find((r) => r.own && r.uses === action)?.id
+
 export function rulesText(): string {
   const follow = BASES.map((a) => `- ${a}: ${ROUTES.filter((r) => r.uses === a).map(nameOf).join(', ')}`).join('\n')
   return [

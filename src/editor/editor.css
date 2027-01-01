@@ -1,0 +1,72 @@
+.cre-root { --cre-surface: var(--secondary, var(--comfy-input-bg)); --cre-border: var(--border, var(--border-color)); }
+.cre-root { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; font-size: 13px; line-height: 1.45; color: var(--input-text); }
+.cre-root > header { flex-shrink: 0; display: flex; align-items: center; min-height: 64px; padding: 0 16px; border-bottom: 1px solid var(--cre-border); font-size: 14px; font-weight: 700; }
+.cre-root .cre-body { flex: 1; min-height: 0; overflow: hidden auto; padding: 12px 16px 16px; scrollbar-width: thin; }
+.cre-root p { margin: 0 0 12px; font-size: 12px; color: var(--descrip-text); }
+.cre-root h4 { margin: 0; font-size: 13px; font-weight: 600; }
+.cre-root small { display: block; font-size: 11px; color: var(--descrip-text); overflow-wrap: anywhere; }
+
+.cre-root .ak-link, .cre-root .ak-link-editor, .cre-root .cre-features { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.cre-root .cre-features { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--cre-border); }
+.cre-root .ak-link-list { display: flex; flex-direction: column; gap: 6px; }
+.cre-root .ak-link-list:empty { display: none; }
+.cre-root .ak-link-hint { padding: 10px 12px; border-radius: 8px; background: var(--cre-surface); }
+.cre-root .ak-link-action { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: start; padding: 10px 12px; border-radius: 8px; background: var(--cre-surface); }
+.cre-root .ak-link-name { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.cre-root .ak-link-state { font-size: 12px; color: var(--descrip-text); text-align: right; }
+.cre-root [data-state="stale"] .ak-link-state { color: var(--warning, #c77700); }
+.cre-root .ak-link-action .ak-link-buttons { grid-column: 1 / -1; }
+.cre-root .ak-link-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.cre-root .ak-link-editor > .ak-link-buttons { justify-content: flex-end; }
+.cre-root .ak-link > .ak-link-editor > .ak-link-buttons { position: sticky; bottom: -16px; margin: 0 -16px; padding: 10px 16px; border-top: 1px solid var(--cre-border); background: var(--comfy-menu-bg); }
+.cre-root .ak-link > .ak-link-editor + .ak-link-error { order: -1; position: sticky; top: -12px; z-index: 1; padding: 8px 0; background: var(--comfy-menu-bg); }
+
+.cre-root .ak-link-buttons button, .cre-root .ak-link-create {
+  padding: 5px 12px; border: 1px solid var(--cre-border); border-radius: 6px; background: transparent; color: var(--input-text); font: inherit; font-size: 12px; cursor: pointer;
+}
+.cre-root .ak-link-create { padding: 7px 12px; background: var(--cre-surface); font-size: 13px; }
+.cre-root .ak-link-buttons button:hover:not(:disabled), .cre-root .ak-link-create:hover:not(:disabled) { border-color: var(--descrip-text); }
+.cre-root .ak-link-buttons button[data-action="save"], .cre-root [data-state="stale"] button[data-action="relink"] { border-color: transparent; background: var(--input-text); color: var(--comfy-menu-bg); font-weight: 500; }
+.cre-root button:disabled { opacity: 0.45; cursor: default; }
+
+.cre-root .ak-link-field { display: flex; flex-direction: column; gap: 4px; }
+.cre-root .ak-link-field > span { font-size: 12px; color: var(--descrip-text); }
+.cre-root .cre-input {
+  width: 100%; min-width: 0; height: 30px; padding: 0 8px; border: 1px solid var(--cre-border); border-radius: 6px; outline: none;
+  background: var(--cre-surface); color: var(--input-text); font: inherit; font-size: 13px;
+}
+.cre-root .cre-input:focus { border-color: var(--descrip-text); }
+.cre-root .cre-marker { display: flex; flex-direction: column; gap: 3px; }
+.cre-root .cre-marker > div { display: flex; align-items: baseline; gap: 8px; }
+.cre-root .cre-marker code { flex-shrink: 0; font-size: 12px; }
+.cre-root .cre-marker + .cre-marker { margin-top: 4px; }
+.cre-root .cre-check { display: inline-flex; align-items: center; gap: 6px; min-width: 0; cursor: pointer; }
+.cre-root .cre-check input { flex-shrink: 0; margin: 0; }
+.cre-root .cre-check span { overflow-wrap: anywhere; }
+.cre-root .cre-icon { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--descrip-text); cursor: pointer; }
+.cre-root .cre-icon:hover:not(:disabled), .cre-root .cre-icon.is-active { background: var(--comfy-menu-bg); color: var(--input-text); }
+.cre-root .cre-flip { display: inline-flex; transform: rotate(180deg); }
+
+.cre-root .ak-expose, .cre-root .ak-expose-section { display: flex; flex-direction: column; gap: 8px; }
+.cre-root .ak-expose { gap: 16px; }
+.cre-root .ak-expose-title { font-weight: 600; }
+.cre-root .ak-count { margin-left: 4px; font-weight: 400; color: var(--descrip-text); }
+.cre-root .ak-exposed-list { display: flex; flex-direction: column; gap: 6px; }
+.cre-root .ak-exposed { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px; border: 1px solid transparent; border-radius: 8px; background: var(--cre-surface); }
+.cre-root .ak-exposed > .cre-input { flex: 1 1 130px; background: var(--comfy-menu-bg); }
+.cre-root .ak-exposed > select.cre-input { flex-basis: 100%; }
+.cre-root .ak-exposed[data-missing] { border-color: var(--color-coral-500, var(--error-text)); }
+.cre-root .ak-missing { flex-basis: 100%; font-size: 12px; color: var(--color-coral-500, var(--error-text)); }
+.cre-root .ak-exposed-flags { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
+.cre-root .ak-exposed-buttons { display: flex; margin-left: auto; }
+.cre-root .ak-kind { flex-shrink: 0; padding: 1px 7px; border: 1px solid var(--cre-border); border-radius: 99px; font-size: 11px; color: var(--descrip-text); }
+.cre-root .ak-expose-node { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--cre-border); border-radius: 8px; }
+.cre-root .ak-expose-node-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; }
+.cre-root .ak-expose-node-title { font-weight: 500; overflow-wrap: anywhere; }
+.cre-root .ak-expose-node-type { font-size: 11px; color: var(--descrip-text); overflow-wrap: anywhere; }
+.cre-root .ak-candidate { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cre-root .ak-expose-empty, .cre-root .ak-expose-hint { font-size: 12px; color: var(--descrip-text); }
+.cre-root .ak-problems { margin: 0; padding: 0; list-style: none; font-size: 12px; }
+.cre-root .ak-problems [data-level="error"], .cre-root .ak-link-error { color: var(--color-coral-500, var(--error-text)); }
+.cre-root .ak-problems [data-level="warning"] { color: var(--warning, #c77700); }
+.cre-root .ak-link-error { font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }

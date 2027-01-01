@@ -3,13 +3,16 @@ import { create } from 'zustand'
 import { call, send, type PromptGraph } from '../platform/comfy/api'
 import { readPref, writePref } from '../platform/comfy/userStore'
 import { t } from '../platform/i18n'
+import type { ActionSource } from '../actionkit/types'
 import { objectInfo } from '../actions/objectInfo'
-import { asApiWorkflow, asModel, checkWorkflow, CUSTOM_ACTIONS, dropEmptySlots, emptySlots, fillWorkflow, findMarkers, outputOf, parseApiWorkflow, SLOT_MARKERS, specOf, type CustomAction, type CustomValues, type Markers } from './customMarkers'
+import { loadSources, sourceGraph } from '../actions/sources'
+import {
+  asApiWorkflow, asModel, checkWorkflow, CUSTOM_ACTIONS, dropEmptySlots, emptySlots, fillWorkflow, findMarkers, outputOf, parseApiWorkflow, SLOT_MARKERS, specOf, workflowFile,
+  type CustomAction, type CustomValues, type Markers,
+} from './customMarkers'
 import { missingNeeds, needText, type Need } from './customNeeds'
-import { describeRoute, ROUTES, rulesText, type Own } from './routes'
+import { describeRoute, ownTool, ROUTES, rulesText, TOOL_WORKFLOWS, type Own } from './routes'
 import type { Built } from './ops'
-
-const TOOLS = 'tool-workflows'
 
 const url = (action: CustomAction, file = '') => `/comfyreel/custom-workflows/${action}${file && `/${encodeURIComponent(file)}`}`
 
@@ -23,9 +26,6 @@ export const useWorkflowConfig = create<{ files: Files; tools: Record<string, st
 }))
 
 const baseOf = (tool: string) => ROUTES.find((r) => r.id === tool)?.uses
-
-/** The tool that is a tool feature's own, e.g. the cutout tool for the cutout feature. */
-const ownTool = (action: CustomAction) => ROUTES.find((r) => r.own && r.uses === action)?.id
 
 const PREFIX = 'custom:'
 
@@ -43,7 +43,7 @@ export const listCustomWorkflows = async (action: CustomAction) => (await call<{
 export const readCustomWorkflow = (action: CustomAction, file: string) => call<PromptGraph>(url(action, file))
 
 export async function loadWorkflowConfig() {
-  const [tools, rows] = await Promise.all([readPref<Record<string, string>>(TOOLS, {}), Promise.all(CUSTOM_ACTIONS.map(async ({ id }) => [id, await listCustomWorkflows(id)] as const))])
+  const [tools, rows] = await Promise.all([readPref<Record<string, string>>(TOOL_WORKFLOWS, {}), Promise.all(CUSTOM_ACTIONS.map(async ({ id }) => [id, await listCustomWorkflows(id)] as const))])
   const files: Files = Object.fromEntries(rows)
   const kept = Object.entries(tools).filter(([tool, file]) => { const base = baseOf(tool); return !!base && !!files[base]?.includes(file) })
   useWorkflowConfig.setState({ files, tools: Object.fromEntries(kept) })
@@ -84,14 +84,31 @@ export async function setToolWorkflow(tool: string, file: string | null) {
   if (file) next[tool] = file
   else delete next[tool]
   useWorkflowConfig.setState({ tools: next })
-  await writePref(TOOLS, next)
+  await writePref(TOOL_WORKFLOWS, next)
+}
+
+async function storeWorkflow(action: CustomAction, file: string, graph: PromptGraph, source?: ActionSource) {
+  await call(url(action, file) + (source ? `?${new URLSearchParams({ ...source })}` : ''), send('PUT', graph))
+  await Promise.all([refreshFiles(action), loadSources()])
+}
+
+export async function relinkCustomWorkflow(action: CustomAction, file: string, source: ActionSource) {
+  const graph = await sourceGraph(source.path)
+  if (!graph) return
+  const { errors } = checkWorkflow(graph, action)
+  if (errors.length) throw new Error(`${file}: ${errors.join(' ')}`)
+  await storeWorkflow(action, file, graph, source)
+}
+
+export async function unlinkCustomWorkflow(action: CustomAction, file: string) {
+  const graph = await readCustomWorkflow(action, file)
+  if (graph) await storeWorkflow(action, file, graph)
 }
 
 /** Saves an uploaded workflow. A tool feature's own tool runs it from then on; a generation feature lists it as a model. */
 export async function saveCustomWorkflow(action: CustomAction, name: string, graph: PromptGraph): Promise<string> {
-  const file = name.replace(/[\\/:*?"<>|]/g, '_').replace(/(\.api)?\.json$/i, '') + '.json'
-  await call(url(action, file), send('PUT', graph))
-  await refreshFiles(action)
+  const file = workflowFile(name)
+  await storeWorkflow(action, file, graph)
   const tool = ownTool(action)
   if (tool) await setToolWorkflow(tool, file)
   return file

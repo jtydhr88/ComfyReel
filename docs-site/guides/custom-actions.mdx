@@ -90,6 +90,17 @@ When you import the file, ComfyReel ticks the media loaders (Load Image, Load Vi
 
 Seeds that you leave unticked get a new value on every run, so a run never comes back from the cache.
 
+## Link an action to its workflow
+
+You can make an action right in the ComfyUI editor and keep it connected to the workflow it comes from.
+
+1. Open a saved workflow in ComfyUI and open the **ComfyReel** tab in the sidebar.
+2. Click **Link as action**, name it, tick its inputs and outputs as described above and click **Save**. The action is ready to use in ComfyReel.
+3. Change the workflow in ComfyUI whenever you like and save it. The action then shows **Source workflow updated** in the sidebar tab and in the **Custom actions** dialog, and keeps running the version you linked.
+4. Click **Relink** in either place to bring in the new version. Ticked widgets and outputs follow their nodes by node type and title, and a node you replaced is followed when it is the only one of its type. Defaults become the values now in the workflow, and the values you set on canvas nodes stay. If a node is gone, the action opens with that row marked: pick its replacement under **Use another node** and save.
+
+**Edit** in the sidebar tab opens the action's name, inputs and outputs and leaves its workflow as it is. The link follows the workflow when you rename it in ComfyUI. **Unlink** ends the connection and keeps the action as it is; replacing its workflow with a file does the same.
+
 ## Where an action shows up
 
 ComfyReel places each action by its required media inputs:

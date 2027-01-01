@@ -107,6 +107,17 @@ Each tool row in **Tools and features** has its own workflow choice once you hav
 
 Uploaded workflows are saved with your ComfyReel data. Click the bin next to one to delete it.
 
+## Link it from ComfyUI
+
+You can also add a workflow right from the ComfyUI editor and keep it connected to its source.
+
+1. Save the workflow in ComfyUI.
+2. Open the **ComfyReel** tab in the sidebar and click **Link to a built-in feature**. Pick the feature and give the workflow a name.
+3. Choose a node for each mark. Each list holds the nodes that can take the mark, and a node that already has it in its title, or is the only one a required mark can go on, is selected for you. What each mark receives is in [Mark the workflow](#mark-the-workflow). Click **Save**: ComfyReel adds the marks to the node titles, saves the workflow and links it. To change the marks later, click **Edit** on the linked workflow.
+4. After you change and save the workflow, it shows **Source workflow updated** in the sidebar tab and in the **Custom workflows** dialog. Click **Relink** in either place to bring in the new version. ComfyReel checks the marks first and keeps the version you have until they are all there. When one is missing, **Relink** in the sidebar tab shows the marks so you can choose the nodes there.
+
+**Unlink** ends the connection and keeps the workflow in ComfyReel as it is.
+
 ## Let the Agent do it
 
 Ask the ComfyReel Agent to connect a workflow: give it the API-format JSON and say which feature it is for. It reads the rules, titles the nodes, checks the result and installs it with the `custom_workflow` tool. **Copy rules** in the dialog copies the same rules for any other agent.

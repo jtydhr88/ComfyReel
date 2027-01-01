@@ -3,14 +3,19 @@ import { useEffect, useRef, useState } from 'react'
 import { t } from '../../platform/i18n'
 import { IconClose, IconTrash, IconUpload } from '../../ui/icons'
 import { toast } from '../../ui/Toast'
+import { loadSources, useSources } from '../../actions/sources'
+import { SourceLine } from '../../actions/ui/SourceLine'
 import { ask } from '../../ui/ask'
 import { asModel, checkWorkflow, CUSTOM_ACTIONS, parseApiWorkflow, type Check, type CustomAction, type CustomGroup } from '../customMarkers'
-import { deleteCustomWorkflow, ownWorkflows, readCustomWorkflow, saveCustomWorkflow, useWorkflowConfig } from '../customWorkflows'
+import {
+  deleteCustomWorkflow, ownWorkflows, readCustomWorkflow, relinkCustomWorkflow, saveCustomWorkflow, unlinkCustomWorkflow, useWorkflowConfig,
+} from '../customWorkflows'
 import { describeRoute, ROUTES, rulesText, type Own, type RouteGroup } from '../routes'
 import { toolPromptList } from '../toolPromptList'
 import { ToolRow } from './ToolRow'
 import { useEscape } from '../../ui/escape'
 import '../../styles/generation.css'
+import '../../styles/workflows.css'
 
 const GROUPS: CustomGroup[] = ['image', 'tools', 'video', 'videoTools', 'audio']
 const ROUTE_GROUPS: RouteGroup[] = ['image', 'video', 'other']
@@ -19,6 +24,7 @@ const nameOf = (file: string) => file.replace(/\.json$/, '')
 
 export function WorkflowsDialog() {
   const { open, files, tools } = useWorkflowConfig()
+  const { hashes, workflows } = useSources()
   const [checks, setChecks] = useState<Record<string, Check>>({})
   const [own, setOwn] = useState<Record<string, Own>>({})
   const upload = useRef<HTMLInputElement>(null)
@@ -40,6 +46,8 @@ export function WorkflowsDialog() {
     }))
     return () => { alive = false }
   }, [open, files, tools])
+
+  useEffect(() => { if (open) run(loadSources()) }, [open])
 
   // a prompt being edited is saved when its box loses the focus: the first Escape leaves the box, the next one closes the dialog
   useEscape(() => (document.activeElement instanceof HTMLTextAreaElement ? document.activeElement.blur() : useWorkflowConfig.setState({ open: false })), open)
@@ -67,7 +75,7 @@ export function WorkflowsDialog() {
       <div className="cr-dialog cr-workflows" onClick={(e) => e.stopPropagation()}>
         <header><b>{t('customWorkflows.title')}</b><button onClick={close}><IconClose size={16} /></button></header>
         <div className="cr-form">
-          <small className="cr-workflows-hint">{t('customWorkflows.intro')}</small>
+          <small className="cr-workflows-hint">{t('customWorkflows.intro')} {t('links.hint')}</small>
           <div className="cr-workflows-agent">
             <small className="cr-workflows-hint">{t('customWorkflows.agentHint')}</small>
             <button onClick={() => void navigator.clipboard.writeText(rulesText()).then(() => toast(t('customWorkflows.copied')))}>{t('customWorkflows.copyRules')}</button>
@@ -81,10 +89,19 @@ export function WorkflowsDialog() {
                   <div className="cr-workflows-files">
                     {(files[id] ?? []).map((f) => {
                       const check = checks[`${id}/${f}`]
+                      const link = workflows.find((w) => w.action === id && w.file === f)
                       return (
                         <div key={f} className="cr-workflows-file">
                           <span title={f}>{nameOf(f)}</span>
                           <button title={t('customWorkflows.delete', nameOf(f))} onClick={() => run(remove(id, f))}><IconTrash size={14} /></button>
+                          {link && (
+                            <SourceLine
+                              path={link.path}
+                              stale={!!hashes[link.path] && hashes[link.path] !== link.hash}
+                              onRelink={() => run(relinkCustomWorkflow(id, f, { path: link.path, hash: hashes[link.path] }))}
+                              onUnlink={() => run(unlinkCustomWorkflow(id, f))}
+                            />
+                          )}
                           {(check?.errors.length ?? 0) > 0 && <small className="cr-notice is-error">{check!.errors.join(' ')}</small>}
                           {(check?.warnings.length ?? 0) > 0 && <small className="cr-notice is-warn">{check!.warnings.join(' ')}</small>}
                         </div>

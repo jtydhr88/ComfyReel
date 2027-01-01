@@ -18,7 +18,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from ._common import app_path
-from .db_migrations import add_folder_cover, migrate_folders
+from .db_migrations import add_folder_cover, add_workflow_source, migrate_folders
 
 
 class Base(DeclarativeBase):
@@ -222,6 +222,19 @@ class CustomWorkflow(Base):
     created: Mapped[int] = mapped_column(Integer)
     updated: Mapped[int] = mapped_column(Integer)
 
+    source_path: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    source_hash: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+
+
+class WorkflowSource(Base):
+    __tablename__ = "comfyreel_sources"
+
+    user:    Mapped[str] = mapped_column(String, primary_key=True)
+    path:    Mapped[str] = mapped_column(String, primary_key=True)
+    graph:   Mapped[str] = mapped_column(Text)
+    hash:    Mapped[str] = mapped_column(String)
+    updated: Mapped[int] = mapped_column(Integer)
+
 
 class CustomAction(Base):
     __tablename__ = "comfyreel_custom_actions"
@@ -266,6 +279,7 @@ def _engine() -> Engine:
             Base.metadata.create_all(engine)
             migrate_folders(engine, path)
             add_folder_cover(engine)
+            add_workflow_source(engine)
             _engines[path] = engine
         return engine
 

@@ -5,13 +5,17 @@ import { build } from 'vite'
 
 const ROOT = join(import.meta.dirname, '..')
 const DIST = join(ROOT, 'dist')
-const out = mkdtempSync(join(tmpdir(), 'comfyreel-dist-'))
+const EDITOR = 'comfyreel.js'
+const tmp = mkdtempSync(join(tmpdir(), 'comfyreel-dist-'))
+const out = join(tmp, 'dist')
+const web = join(tmp, 'web')
 
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]))
 const files = (dir) => new Set(walk(dir).map((f) => relative(dir, f).replaceAll('\\', '/')))
 
 try {
   await build({ root: ROOT, logLevel: 'error', build: { outDir: out, emptyOutDir: true } })
+  await build({ root: ROOT, configFile: join(ROOT, 'vite.editor.config.ts'), logLevel: 'error', build: { outDir: web } })
   const fresh = files(out)
   const committed = files(DIST)
   const missing = [...fresh].filter((f) => !committed.has(f))
@@ -20,10 +24,12 @@ try {
   for (const f of missing) console.error(`missing in dist: ${f}`)
   for (const f of stale) console.error(`stale in dist: ${f}`)
   for (const f of changed) console.error(`changed: ${f}`)
-  if (missing.length || stale.length || changed.length) {
-    console.error('dist/ is out of date, run npm run build')
+  const editor = readFileSync(join(web, EDITOR)).equals(readFileSync(join(ROOT, 'web', EDITOR)))
+  if (!editor) console.error(`changed: web/${EDITOR}`)
+  if (missing.length || stale.length || changed.length || !editor) {
+    console.error('dist/ or web/ is out of date, run npm run build')
     process.exitCode = 1
-  } else console.log(`dist/ matches a fresh build (${fresh.size} files)`)
+  } else console.log(`dist/ (${fresh.size} files) and web/${EDITOR} match a fresh build`)
 } finally {
-  rmSync(out, { recursive: true, force: true })
+  rmSync(tmp, { recursive: true, force: true })
 }

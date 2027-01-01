@@ -59,7 +59,8 @@ export const CUSTOM_ACTIONS: ActionSpec[] = [
       'and a last frame given to a workflow with no @last is an error. LoRAs picked on the node are chained after @unet as for generate.',
   },
   {
-    id: 'refVideo', group: 'video', required: ['prompt'], optional: ['image', 'image2', 'image3', 'image4', 'image5', 'image6', 'image7', 'image8', 'image9', 'video', 'video2', 'video3', 'audio', 'audio2', 'audio3', 'size', 'seconds', 'unet'], slots: true,
+    id: 'refVideo', group: 'video', required: ['prompt'], slots: true,
+    optional: ['image', 'image2', 'image3', 'image4', 'image5', 'image6', 'image7', 'image8', 'image9', 'video', 'video2', 'video3', 'audio', 'audio2', 'audio3', 'size', 'seconds', 'unet'],
     note: 'Reference to video (the model offers the all-round, image, video and audio reference modes). Takes up to nine images (@image, @image2 ... @image9), ' +
       'three videos (@video, @video2, @video3) and three audios (@audio, @audio2, @audio3), filled in the order they are connected; the workflow decides how many references a node can take. ' +
       'A marker left without a reference is removed from the graph together with its links and every node that needs it, so connect all loaders as if every slot were filled. ' +
@@ -152,6 +153,8 @@ const MODEL_FEATURES: CustomAction[] = ['generate', 'edit', 'video', 'animate', 
 
 export const asModel = (action: CustomAction) => MODEL_FEATURES.includes(action)
 
+export const workflowFile = (name: string) => name.replace(/[\\/:*?"<>|]/g, '_').replace(/(\.api)?\.json$/i, '') + '.json'
+
 export const specOf =(action: CustomAction) => CUSTOM_ACTIONS.find((a) => a.id === action)!
 const label = (graph: PromptGraph, id: string) => `${id} (${graph[id].class_type})`
 
@@ -204,6 +207,8 @@ export function setPrompt(node: PromptGraph[string], text: string) {
   node.inputs[textKey(node)!] = text
 }
 
+export const textKeyOf = (node: PromptGraph[string], marker: Marker) => textKey(node, marker === 'lyrics' ? LYRICS_KEYS : TEXT_KEYS)
+
 function numberKey(node: PromptGraph[string], marker: Marker): string | null {
   const keys = Object.keys(node.inputs).filter((k) => typeof node.inputs[k] === 'number')
   return (NUMBER_KEYS[marker] ?? []).find((k) => keys.includes(k)) ?? null
@@ -223,6 +228,23 @@ function fillProblem(graph: PromptGraph, id: string, marker: Marker): string | n
   return numberKey(node, marker) ? null : t('customWorkflows.noNumberWidget', `@${marker}`, label(graph, id))
 }
 
+function outputProblem(graph: PromptGraph, id: string, { needsImages, needsFrames }: ActionSpec): string | null {
+  const { images, video } = graph[id].inputs
+  if (needsImages && !Array.isArray(images)) return t('customWorkflows.outputNeedsImages', label(graph, id))
+  if (needsFrames && !Array.isArray(images) && !Array.isArray(video)) return t('customWorkflows.outputNeedsFrames', label(graph, id))
+  return null
+}
+
+export const candidatesFor = (graph: PromptGraph, action: CustomAction, marker: Marker) =>
+  Object.keys(graph).filter((id) => !fillProblem(graph, id, marker) && (marker !== 'save' || !outputProblem(graph, id, specOf(action))))
+
+export const requiredMarkers = (graph: PromptGraph, action: CustomAction): Marker[] => (sinkOf(graph) ? specOf(action).required : [...specOf(action).required, 'save'])
+
+export function missingMarkers(graph: PromptGraph, action: CustomAction): Marker[] {
+  const markers = findMarkers(graph)
+  return requiredMarkers(graph, action).filter((m) => !markers[m] && !(m === 'size' && markers.width && markers.height))
+}
+
 export interface Check { markers: Markers; errors: string[]; warnings: string[] }
 
 export function checkWorkflow(graph: PromptGraph, action: CustomAction): Check {
@@ -230,8 +252,7 @@ export function checkWorkflow(graph: PromptGraph, action: CustomAction): Check {
   const markers = findMarkers(graph)
   const errors: string[] = []
   const warnings: string[] = []
-  const has = (m: Marker) => !!markers[m] || (m === 'size' && !!markers.width && !!markers.height)
-  const missing = spec.required.filter((m) => !has(m))
+  const missing = missingMarkers(graph, action).filter((m) => m !== 'save')
   if (missing.length) errors.push(t('customWorkflows.missingMarkers', missing.map((m) => (m === 'size' ? '@size (or @width + @height)' : `@${m}`)).join(', ')))
   const titles = new Map<string, string[]>()
   for (const [id, node] of Object.entries(graph)) {
@@ -254,8 +275,10 @@ export function checkWorkflow(graph: PromptGraph, action: CustomAction): Check {
   // ComfyUI runs nothing without an output node, and a result is only read from one
   if (!Object.values(graph).some((n) => isOutputNode(n.class_type))) errors.push(t('customWorkflows.noOutputNode'))
   else if (!out) errors.push(t('customWorkflows.noOutput'))
-  else if (spec.needsImages && !Array.isArray(graph[out].inputs.images)) errors.push(t('customWorkflows.outputNeedsImages', label(graph, out)))
-  else if (spec.needsFrames && !Array.isArray(graph[out].inputs.images) && !Array.isArray(graph[out].inputs.video)) errors.push(t('customWorkflows.outputNeedsFrames', label(graph, out)))
+  else {
+    const problem = outputProblem(graph, out, spec)
+    if (problem) errors.push(problem)
+  }
   return { markers, errors, warnings }
 }
 

@@ -4,6 +4,7 @@ from aiohttp import web
 
 from . import action_store
 from ._common import bad_request, json_body, request_user, routes
+from .sources import source_of, sources_changed
 
 _ID = re.compile(r"^[\w-]{1,64}$")
 
@@ -27,6 +28,8 @@ def _action(body: dict, action_id: str) -> dict:
         raise bad_request("workflow must be an API-format workflow object")
     if not isinstance(body.get("nodes", {}), dict):
         raise bad_request("nodes must be an object")
+    if "source" in body:
+        source_of(body["source"])
     return body
 
 
@@ -40,10 +43,12 @@ async def save_action(request: web.Request) -> web.Response:
     user = request_user(request)
     action_id = _id(request)
     action_store.save_action(user, _action(await json_body(request), action_id))
+    sources_changed()
     return web.json_response({"id": action_id})
 
 
 @routes.delete("/comfyreel/custom-actions/{id}")
 async def delete_action(request: web.Request) -> web.Response:
     action_store.delete_action(request_user(request), _id(request))
+    sources_changed()
     return web.json_response({"ok": True})

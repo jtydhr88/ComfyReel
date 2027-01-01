@@ -4,6 +4,7 @@ from aiohttp import web
 
 from . import workflow_store
 from ._common import bad_request, error, json_body, request_user, routes
+from .sources import source_of, sources_changed
 
 _NAME = re.compile(r"^[\w-]{1,40}$")
 _FILE = re.compile(r'^[^\/:*?"<>|]{1,200}\.json$')
@@ -38,11 +39,14 @@ async def get_workflow(request: web.Request) -> web.Response:
 async def save_workflow(request: web.Request) -> web.Response:
     user = request_user(request)
     action, file = _action(request), _file(request)
-    workflow_store.save_workflow(user, action, file, await json_body(request))
+    source = source_of(dict(request.query)) if "path" in request.query else None
+    workflow_store.save_workflow(user, action, file, await json_body(request), source)
+    sources_changed()
     return web.json_response({"file": file})
 
 
 @routes.delete("/comfyreel/custom-workflows/{action}/{file}")
 async def delete_workflow(request: web.Request) -> web.Response:
     workflow_store.delete_workflow(request_user(request), _action(request), _file(request))
+    sources_changed()
     return web.json_response({"ok": True})

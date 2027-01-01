@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PromptGraph } from '../platform/comfy/api'
 import { checkWorkflow, fillWorkflow, parseApiWorkflow } from './customMarkers'
 import { rulesText } from './routes'
-import { customGraph, customModel, customWorkflowCommand, deleteCustomWorkflow, listCustomWorkflows, resizeTo, useWorkflowConfig } from './customWorkflows'
+import {
+  customGraph, customModel, customWorkflowCommand, deleteCustomWorkflow, listCustomWorkflows, relinkCustomWorkflow, resizeTo, unlinkCustomWorkflow, useWorkflowConfig,
+} from './customWorkflows'
 import { buildGraph } from './generate'
 import { modelsFor } from './models'
 import { canvas, media, node } from '../__tests__/graph'
@@ -48,6 +50,7 @@ beforeEach(() => {
     const path = decodeURIComponent(String(url).split('?')[0])
     if (path.startsWith('/api/comfyreel/workflows/')) return setupFetch(url, init)
     if (path === '/api/object_info') return Response.json(INFO)
+    if (path === '/api/comfyreel/sources/graph') return Response.json(files['sources/graph'])
     const file = path.replace('/api/comfyreel/', '')
     if (file.startsWith('prefs/')) {
       if (init?.method === 'PUT') files[file] = JSON.parse(init.body as string).value
@@ -193,6 +196,23 @@ describe('custom workflow assignment', () => {
     expect(useWorkflowConfig.getState().tools).toEqual({})
     expect(useWorkflowConfig.getState().files.upscale).toEqual([])
     expect(await listCustomWorkflows('upscale')).toEqual([])
+  })
+
+  it('relinks to the stored source graph, and keeps the old one when a marker is gone', async () => {
+    const puts = () => vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === 'PUT').map(([url]) => decodeURIComponent(String(url)))
+    const source = { path: 'workflows/Mine.json', hash: 'new' }
+    files['custom-workflows/generate/mine.json'] = T2I()
+    const graph = T2I()
+    graph[3].inputs.width = 640
+    files['sources/graph'] = graph
+    await relinkCustomWorkflow('generate', 'mine.json', source)
+    expect(files['custom-workflows/generate/mine.json']).toEqual(graph)
+    expect(puts()).toEqual(['/api/comfyreel/custom-workflows/generate/mine.json?path=workflows/Mine.json&hash=new'])
+    files['sources/graph'] = { ...T2I(), 3: { ...T2I()[3], _meta: {} } }
+    await expect(relinkCustomWorkflow('generate', 'mine.json', source)).rejects.toThrow('mine.json')
+    await unlinkCustomWorkflow('generate', 'mine.json')
+    expect(files['custom-workflows/generate/mine.json']).toEqual(graph)
+    expect(puts().at(-1)).toBe('/api/comfyreel/custom-workflows/generate/mine.json')
   })
 
   it('refuses a file an input cannot go into', async () => {

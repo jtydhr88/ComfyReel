@@ -19,10 +19,15 @@ async function detectLang(): Promise<Lang> {
   return String(value || navigator.language).toLowerCase().startsWith('zh') ? 'zh' : 'en'
 }
 
+export function setMessages(next: Lang, texts: Record<string, string>) {
+  lang = next
+  messages = texts
+}
+
 export async function initLocale() {
-  lang = storedLang() ?? await detectLang()
-  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
-  messages = (await (lang === 'zh' ? import('../locales/zh') : import('../locales/en'))).default
+  const next = storedLang() ?? await detectLang()
+  document.documentElement.lang = next === 'zh' ? 'zh-CN' : 'en'
+  setMessages(next, (await (next === 'zh' ? import('../locales/zh') : import('../locales/en'))).default)
 }
 
 export function setLang(next: Lang) {

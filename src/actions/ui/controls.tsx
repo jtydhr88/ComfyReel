@@ -7,6 +7,7 @@ import { ColorButton, toHexa } from '../../opening/ui/ColorPicker'
 import { IconArrowUp, IconLayers, IconTrash } from '../../ui/icons'
 import { typed } from '../numberLimits'
 import '../../styles/generation.css'
+import '../../styles/workflows.css'
 import '../../styles/opening.css'
 import '../../styles/actions.css'
 

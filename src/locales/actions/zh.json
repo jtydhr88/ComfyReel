@@ -22,7 +22,6 @@
   "actions.edit.descriptionHint": "一句话说说它是干什么的",
   "actions.edit.replace": "换工作流",
   "actions.edit.replaceHint": "在 ComfyUI 里改过工作流？在这里换上新的，勾过的控件和输出会跟着原来的节点走。",
-  "actions.edit.unmatched": "新工作流里找不到这些，请重新勾选：{0}",
   "actions.edit.save": "保存",
   "actions.manage": "管理动作…",
   "actions.add": "自定义动作",

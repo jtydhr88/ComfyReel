@@ -2,13 +2,15 @@ import { useMemo, useRef, useState } from 'react'
 
 import { ExposePanel } from '../../actionkit/ExposePanel'
 import { checkAction, problemText, readWorkflow } from '../../actionkit/check'
-import { rebind, withIo } from '../../actionkit/rebind'
+import { unlink } from '../../actionkit/link'
+import { rebind, retargetInput, retargetOutput, withIo } from '../../actionkit/rebind'
 import type { ActionDef, ObjectInfo } from '../../actionkit/types'
 import { t } from '../../platform/i18n'
 import { IconUpload } from '../../ui/icons'
 import { attempt } from '../../ui/Toast'
 import { saveAction } from '../registry'
 import { ACTION_UI } from './controls'
+import { SourceLine } from './SourceLine'
 
 interface Props {
   start: ActionDef
@@ -19,7 +21,6 @@ interface Props {
 
 export function ActionEditor({ start, fresh, info, onDone }: Props) {
   const [def, setDef] = useState(start)
-  const [unmatched, setUnmatched] = useState<string[]>([])
   const [fileProblem, setFileProblem] = useState('')
   const [saving, setSaving] = useState(false)
   const replace = useRef<HTMLInputElement>(null)
@@ -32,9 +33,7 @@ export function ActionEditor({ start, fresh, info, onDone }: Props) {
     const read = readWorkflow(await file.text())
     if ('problem' in read) return setFileProblem(problemText(read.problem, t))
     setFileProblem('')
-    const next = rebind(def, read.graph)
-    setDef(next.def)
-    setUnmatched([...next.unmatched, ...next.unmatchedOutputs].map((it) => it.label))
+    setDef(rebind(unlink(def), read.graph).def)
   }
 
   const save = async () => {
@@ -61,6 +60,7 @@ export function ActionEditor({ start, fresh, info, onDone }: Props) {
           />
         </label>
       </div>
+      {def.source && <SourceLine path={def.source.path} onUnlink={() => setDef(unlink(def))} />}
       {!fresh && (
         <div className="cr-act-replace">
           <small className="cr-workflows-hint">{t('actions.edit.replaceHint')}</small>
@@ -68,8 +68,17 @@ export function ActionEditor({ start, fresh, info, onDone }: Props) {
         </div>
       )}
       {fileProblem && <small className="cr-notice is-error">{fileProblem}</small>}
-      {unmatched.length > 0 && <small className="cr-notice is-warn">{t('actions.edit.unmatched', unmatched.join(', '))}</small>}
-      <ExposePanel graph={def.workflow} objectInfo={info} io={def.io} nodes={def.nodes} onChange={(io) => setDef(withIo(def, io))} t={t} ui={ACTION_UI} />
+      <ExposePanel
+        graph={def.workflow}
+        objectInfo={info}
+        io={def.io}
+        nodes={def.nodes}
+        onChange={(io) => setDef(withIo(def, io))}
+        onRetargetInput={(i, w) => setDef(retargetInput(def, i, w))}
+        onRetargetOutput={(i, n) => setDef(retargetOutput(def, i, n))}
+        t={t}
+        ui={ACTION_UI}
+      />
       {problems.length > 0 && (
         <ul className="cr-act-problems">
           {problems.map((p, i) => <li key={i} className={`cr-notice ${p.level === 'error' ? 'is-error' : 'is-warn'}`}>{problemText(p, t)}</li>)}

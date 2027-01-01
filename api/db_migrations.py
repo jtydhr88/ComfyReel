@@ -11,6 +11,14 @@ def add_folder_cover(engine: Engine) -> None:
             conn.exec_driver_sql("ALTER TABLE comfyreel_folders ADD COLUMN cover VARCHAR")
 
 
+def add_workflow_source(engine: Engine) -> None:
+    with engine.begin() as conn:
+        columns = {r[1] for r in conn.exec_driver_sql("PRAGMA table_info(comfyreel_custom_workflows)")}
+        for name in ("source_path", "source_hash"):
+            if name not in columns:
+                conn.exec_driver_sql(f"ALTER TABLE comfyreel_custom_workflows ADD COLUMN {name} VARCHAR")
+
+
 def migrate_folders(engine: Engine, path: str) -> None:
     """Moves folders from JSON rows in comfyreel_asset_folders to comfyreel_folders, and a subject's kind and folder to columns.
 

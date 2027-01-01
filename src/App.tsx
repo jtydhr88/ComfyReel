@@ -6,7 +6,9 @@ import { startJobs } from './generation/jobs'
 import { LONG_JOBS } from './generation/longVideo'
 import { loadMaterials } from './generation/materials'
 import { loadWorkflowConfig } from './generation/customWorkflows'
+import { watchSources } from './generation/sources'
 import { loadActions } from './actions/registry'
+import { loadSources } from './actions/sources'
 import { loadMotion } from './motion/store'
 import { loadToolPrompts } from './generation/toolPrompts'
 import { loadGenDefaults } from './generation/defaults'
@@ -34,7 +36,7 @@ function Editor({ id }: { id: string }) {
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     setFailed('')
-    const prefs = [loadWorkflowConfig(), loadToolPrompts(), loadGenDefaults(), loadActions()].map((p) => p.catch(() => {}))
+    const prefs = [loadWorkflowConfig(), loadToolPrompts(), loadGenDefaults(), loadActions(), loadSources()].map((p) => p.catch(() => {}))
     // the canvas opens at once; the model check runs behind it and controls that need it say they are checking
     void loadInstances().catch(() => {}).then(loadModels).catch(() => {})
     void loadMotion().catch(() => {})
@@ -44,6 +46,7 @@ function Editor({ id }: { id: string }) {
       setLoaded({ project })
     }, (e: unknown) => setFailed(e instanceof Error ? e.message : String(e)))
   }, [id, attempt])
+  useEffect(watchSources, [])
   useEffect(() => {
     if (!loaded) return
     const stopSync = startSync(id, loaded.project, saved)

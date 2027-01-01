@@ -5,6 +5,7 @@ from sqlalchemy import delete, select
 from . import db
 from .db import CustomAction
 from .project_store import now_ms
+from .source_store import drop_unused
 
 
 def list_actions(user: str) -> list[dict]:
@@ -22,11 +23,13 @@ def save_action(user: str, action: dict) -> None:
             s.add(row)
         row.data = json.dumps(action, ensure_ascii=False)
         row.updated = now
+        drop_unused(s, user)
         s.commit()
 
 
 def delete_action(user: str, action_id: str) -> bool:
     with db.session() as s:
         gone = s.execute(delete(CustomAction).where(CustomAction.user == user, CustomAction.id == action_id)).rowcount > 0
+        drop_unused(s, user)
         s.commit()
         return gone
