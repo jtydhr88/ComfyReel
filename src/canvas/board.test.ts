@@ -1,9 +1,16 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { media, node } from '../__tests__/graph'
 import { t } from '../platform/i18n'
-import { cellAspect, clearGroup, liveOrder, makeBoard, ORIGINAL, setRatio, slotAt } from './board'
+import { cellAspect, clearGroup, liveOrder, makeBoard, ORIGINAL, setRatio, slotAt, stitch } from './board'
 import { useReel, type ReelNode } from './store'
+
+const sizes: Record<string, [number, number]> = { [media('a')]: [1080, 1177], [media('b')]: [736, 414] }
+vi.mock('../platform/media', async (original) => ({
+  ...(await original<typeof import('../platform/media')>()),
+  loadImage: async (src: string) => ({ src, naturalWidth: sizes[src][0], naturalHeight: sizes[src][1] }),
+  uploadCanvas: async () => 'stitched.png',
+}))
 
 const group = (name: string): ReelNode => ({ ...node('group', { name }), id: 'g', position: { x: 0, y: 0 }, style: { width: 800, height: 400 } })
 const cell = (i: number): ReelNode => ({ ...node('image', { outputs: [media(`c${i}`)] }), id: `c${i}`, parentId: 'g', position: { x: i * 700, y: 0 } })
@@ -73,5 +80,22 @@ describe('original ratio', () => {
     setRatio('g', '1:1')
     expect(cells().map((n) => n.data.settings)).toMatchObject([{ ratio: '1:1' }, { ratio: '1:1' }])
     expect(cells()[0].className).toBe('cr-cell')
+  })
+
+  it('stitches the pictures edge to edge, skips an empty cell and numbers the ones drawn', async () => {
+    const drawn: unknown[][] = []
+    const numbers: string[] = []
+    const g = {
+      save() {}, restore() {}, scale() {}, strokeText() {},
+      fillText: (text: string) => numbers.push(text),
+      drawImage: (img: HTMLImageElement, ...box: number[]) => drawn.push([img.src, ...box]),
+    }
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(g as unknown as CanvasRenderingContext2D)
+    const member = (i: number, outputs: string[]): ReelNode => ({ ...node('image', { outputs }), id: `c${i}`, parentId: 'g', position: { x: i * 700, y: 0 } })
+    const sheet = { ...node('group', { name: 'g', board: { cols: 2, rows: 2, ratio: ORIGINAL, numbers: true } }), id: 'g' }
+    useReel.setState({ nodes: [sheet, member(0, [media('a')]), member(1, []), member(2, [media('b')])], edges: [] })
+    await stitch('g', '2k')
+    expect(drawn).toEqual([[media('a'), 0, 0, 697, 760], [media('b'), 697, 0, 1351, 760]])
+    expect(numbers).toEqual(['01', '02'])
   })
 })

@@ -7,6 +7,7 @@ import { BASE, sizeFor } from './layout'
 import { loadImage, uploadCanvas } from '../platform/media'
 import { ratioOf } from '../generation/models'
 import { freeSpot, rightOf } from './placement'
+import { stitchRows } from './stitchRows'
 import { currentOutput, isKind, useReel, withData, type NodeOf, type NodePatch, type ReelNode } from './store'
 import type { Picked } from '../ui/files'
 
@@ -291,12 +292,6 @@ function cover(g: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y:
   g.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h)
 }
 
-function contain(g: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
-  const scale = Math.min(w / img.naturalWidth, h / img.naturalHeight)
-  const [dw, dh] = [img.naturalWidth * scale, img.naturalHeight * scale]
-  g.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh)
-}
-
 function number(g: CanvasRenderingContext2D, n: number, x: number, y: number, w: number, h: number, px: number) {
   const pad = Math.max(4, Math.min(14, Math.round(0.035 * Math.min(w, h))))
   const text = String(n).padStart(2, '0')
@@ -315,20 +310,27 @@ function number(g: CanvasRenderingContext2D, n: number, x: number, y: number, w:
   g.restore()
 }
 
-export async function stitch(id: string, resolution: Resolution): Promise<string> {
-  const { nodes } = useReel.getState()
-  const group = groupOf(nodes, id)
-  if (!group) throw new Error(t('board.stitch.noGroup'))
-  const board = group.data.board!
-  const cells = cellsOf(nodes, id)
-  if (!cells.length) throw new Error(t('board.stitch.noImages'))
-  const srcs = cells.map(currentOutput)
-  if (!srcs.some(Boolean)) throw new Error(t('board.stitch.nothing'))
-  const { cols, rows } = gridOf(cells.length, board)
-  const aspect = cellAspect(board, cells)
-  const draw = board.ratio === ORIGINAL ? contain : cover
+async function joinCells(srcs: (string | null)[], cols: number, long: number, numbers?: boolean) {
+  const loaded = await Promise.all(srcs.flatMap((src) => (src ? [loadImage(src).catch(() => null)] : [])))
+  const imgs = loaded.filter((img) => img !== null)
+  if (!imgs.length) throw new Error(t('board.stitch.nothing'))
+  const { width, height, boxes } = stitchRows(imgs.map((img) => [img.naturalWidth, img.naturalHeight]), cols, long)
+  const c = document.createElement('canvas')
+  c.width = width
+  c.height = height
+  const g = c.getContext('2d')!
+  g.imageSmoothingQuality = 'high'
+  boxes.forEach(({ x, y, w, h }, i) => g.drawImage(imgs[i], x, y, w, h))
+  const side = Math.max(cols, Math.ceil(imgs.length / cols))
+  const scale = long / (side * CELL)
+  g.scale(scale, scale)
+  if (numbers) boxes.forEach(({ x, y, w, h }, i) => number(g, i + 1, x / scale, y / scale, w / scale, h / scale, 8 * side))
+  return c
+}
+
+async function drawCells(srcs: (string | null)[], cols: number, rows: number, aspect: number, long: number, numbers?: boolean) {
   const [cw, ch] = aspect >= 1 ? [Math.round(CELL * aspect), CELL] : [CELL, Math.round(CELL / aspect)]
-  const scale = LONG[resolution] / Math.max(cols * cw, rows * ch)
+  const scale = long / Math.max(cols * cw, rows * ch)
   const c = document.createElement('canvas')
   c.width = Math.max(1, Math.floor(cols * cw * scale))
   c.height = Math.max(1, Math.floor(rows * ch * scale))
@@ -341,9 +343,26 @@ export async function stitch(id: string, resolution: Resolution): Promise<string
   for (let i = 0; i < cols * rows; i++) {
     const [x, y] = [(i % cols) * cw, Math.floor(i / cols) * ch]
     const img = srcs[i] ? await loadImage(srcs[i]!).catch(() => null) : null
-    if (img) draw(g, img, x, y, cw, ch)
-    if (board.numbers) number(g, i + 1, x, y, cw, ch, px)
+    if (img) cover(g, img, x, y, cw, ch)
+    if (numbers) number(g, i + 1, x, y, cw, ch, px)
   }
+  return c
+}
+
+export async function stitch(id: string, resolution: Resolution): Promise<string> {
+  const { nodes } = useReel.getState()
+  const group = groupOf(nodes, id)
+  if (!group) throw new Error(t('board.stitch.noGroup'))
+  const board = group.data.board!
+  const cells = cellsOf(nodes, id)
+  if (!cells.length) throw new Error(t('board.stitch.noImages'))
+  const srcs = cells.map(currentOutput)
+  if (!srcs.some(Boolean)) throw new Error(t('board.stitch.nothing'))
+  const { cols, rows } = gridOf(cells.length, board)
+  const long = LONG[resolution]
+  const c = board.ratio === ORIGINAL
+    ? await joinCells(srcs, cols, long, board.numbers)
+    : await drawCells(srcs, cols, rows, cellAspect(board, cells), long, board.numbers)
   const name = t('board.stitch.name', resolution)
   const url = await uploadCanvas(c, `${name}.png`)
   const width = Number(group.style?.width ?? 0)
