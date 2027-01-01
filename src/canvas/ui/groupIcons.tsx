@@ -1,5 +1,6 @@
 import { ratioOf } from '../../generation/models'
 import { stroke } from '../../ui/icons'
+import { ORIGINAL } from '../board'
 
 type P = { size?: number }
 
@@ -38,6 +39,7 @@ export const IconPreset = ({ size = 18 }: P) => stroke(size, <>
 </>)
 
 export function IconRatio({ ratio, size = 16 }: { ratio: string; size?: number }) {
+  if (ratio === ORIGINAL) return stroke(size, <><rect x="2.5" y="4" width="15" height="12" rx="2" /><path d="M7 4v12M13 4v12" /></>)
   const r = ratioOf(ratio)
   const room = size * 0.84
   const [w, h] = r >= 1 ? [room, room / r] : [room * r, room]

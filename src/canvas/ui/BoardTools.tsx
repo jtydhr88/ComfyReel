@@ -1,7 +1,7 @@
 import { useReactFlow } from '@xyflow/react'
 import { useRef, useState, type ReactNode } from 'react'
 
-import { clearGroup, gridOf, MAX_GRID, RATIOS, setGrid, setRatio, stitch, toggleNumbers, unboard, type Resolution } from '../board'
+import { clearGroup, gridOf, MAX_GRID, ORIGINAL, RATIOS, setGrid, setRatio, stitch, toggleNumbers, unboard, type Resolution } from '../board'
 import { ungroupSelection } from '../commands'
 import { childrenOf } from '../derived'
 import { arrangeGroup } from '../groupLayout'
@@ -48,6 +48,8 @@ function GridPicker({ onPick }: { onPick: (cols: number, rows: number) => void }
   )
 }
 
+const ratioLabel = (ratio: string) => (ratio === ORIGINAL ? t('board.ratio.original') : ratio)
+
 const savedRes = (): Resolution => {
   try { return localStorage.getItem(RES_KEY) === '4k' ? '4k' : '2k' } catch { return '2k' }
 }
@@ -85,9 +87,9 @@ export function BoardTools({ node }: { node: NodeOf<'group'> }) {
   }
   return (
     <>
-      <Drop label={<><IconRatio ratio={board.ratio} />{board.ratio}<IconChevron /></>}>
-        {(close) => RATIOS.map((r) => (
-          <button key={r} className={`cr-menu-item${r === board.ratio ? ' is-active' : ''}`} onClick={() => { close(); setRatio(node.id, r) }}><IconRatio ratio={r} size={14} />{r}</button>
+      <Drop label={<><IconRatio ratio={board.ratio} />{ratioLabel(board.ratio)}<IconChevron /></>}>
+        {(close) => [...RATIOS, ORIGINAL].map((r) => (
+          <button key={r} className={`cr-menu-item${r === board.ratio ? ' is-active' : ''}`} onClick={() => { close(); setRatio(node.id, r) }}><IconRatio ratio={r} size={14} />{ratioLabel(r)}</button>
         ))}
       </Drop>
       <Drop title={t('board.gridTip')} label={<><IconGrid />{t('board.grid', cols, rows)}<IconChevron /></>}>

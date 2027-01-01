@@ -15,6 +15,7 @@ export interface Board { cols: number; rows?: number; ratio: string; numbers?: b
 export type Resolution = '2k' | '4k'
 
 export const RATIOS = ['21:9', '16:9', '4:3', '1:1', '3:4', '9:16']
+export const ORIGINAL = 'original'
 export const MAX_GRID = 5
 const INSET = 4
 const GAP = 4
@@ -35,8 +36,14 @@ export function gridOf(count: number, board: Board) {
 
 export const capacity = (board: Board) => (board.rows ? Math.min(MAX_GRID, board.cols) * Math.min(MAX_GRID, board.rows) : MAX_GRID * MAX_GRID)
 
-export const slotAt = (i: number, cols: number, board: Board) => {
-  const [w, h] = sizeFor(ratioOf(board.ratio))
+export function cellAspect(board: Board, cells: ReelNode[]) {
+  if (board.ratio !== ORIGINAL) return ratioOf(board.ratio)
+  const logs = cells.flatMap((n) => (n.data.aspect ? [Math.log(n.data.aspect)] : []))
+  return logs.length ? Math.min(21 / 9, Math.max(9 / 21, Math.exp(logs.reduce((a, b) => a + b, 0) / logs.length))) : 16 / 9
+}
+
+export const slotAt = (i: number, cols: number, aspect: number) => {
+  const [w, h] = sizeFor(aspect)
   return { x: INSET + (i % cols) * (w + GAP), y: INSET + Math.floor(i / cols) * (h + GAP), w, h }
 }
 
@@ -45,7 +52,8 @@ export function liveOrder(nodes: ReelNode[], id: string): { nodes: ReelNode[]; c
   const board = group?.data.board
   if (!group || !board || board.free) return null
   const cells = cellsOf(nodes, id)
-  const [w, h] = sizeFor(ratioOf(board.ratio))
+  const aspect = cellAspect(board, cells)
+  const [w, h] = sizeFor(aspect)
   const member = cells.find((n) => n.dragging)
   const [gw, gh] = [Number(group.style?.width ?? group.width ?? 0), Number(group.style?.height ?? group.height ?? 0)]
   const over = (n: ReelNode) => {
@@ -62,7 +70,7 @@ export function liveOrder(nodes: ReelNode[], id: string): { nodes: ReelNode[]; c
   const slot = Math.min(row * cols + col, order.length)
   order.splice(slot, 0, dragged)
   const index = new Map(order.map((n, i) => [n.id, i]))
-  const place = (i: number) => { const { x, y } = slotAt(i, cols, board); return { x, y } }
+  const place = (i: number) => { const { x, y } = slotAt(i, cols, aspect); return { x, y } }
   return {
     nodes: nodes.map((n) => (n.parentId === id && n !== dragged ? { ...n, position: place(index.get(n.id)!) } : n)),
     cell: dragged.id,
@@ -97,8 +105,10 @@ function place(nodes: ReelNode[], id: string): ReelNode[] {
     return place(setBoard(nodes, id, { free: undefined }), id)
   }
   const { cols, rows } = gridOf(cells.length, board)
-  const [w, h] = sizeFor(ratioOf(board.ratio))
+  const aspect = cellAspect(board, cells)
+  const [w, h] = sizeFor(aspect)
   const slot = new Map(cells.map((n, i) => [n.id, i]))
+  const className = `cr-cell${board.ratio === ORIGINAL ? ' is-fit' : ''}${board.numbers ? ' is-numbered' : ''}`
   return nodes.map((n): ReelNode => {
     if (n.id === id) {
       const width = 2 * INSET + cols * w + (cols - 1) * GAP
@@ -107,9 +117,9 @@ function place(nodes: ReelNode[], id: string): ReelNode[] {
     }
     const i = slot.get(n.id)
     if (i === undefined) return n
-    const { x, y } = slotAt(i, cols, board)
+    const { x, y } = slotAt(i, cols, aspect)
     const style = cellStyle(i, w, h)
-    return { ...n, position: { x, y }, className: board.numbers ? 'cr-cell is-numbered' : 'cr-cell', style }
+    return { ...n, position: { x, y }, className, style }
   })
 }
 
@@ -135,7 +145,7 @@ export function relayout(id: string) {
 const setBoard = (nodes: ReelNode[], id: string, board: Partial<Board>) =>
   nodes.map((n) => (n.id === id && isKind(n, 'group') ? { ...n, data: { ...n.data, board: { ...n.data.board!, ...board } } } : n))
 
-const withRatio = (n: ReelNode, ratio: string) => withData(n, { settings: { ...n.data.settings, ratio } })
+const withRatio = (n: ReelNode, ratio: string) => (ratio === ORIGINAL ? n : withData(n, { settings: { ...n.data.settings, ratio } }))
 
 export function makeBoard(id: string) {
   const { nodes } = useReel.getState()
@@ -229,8 +239,9 @@ export function setGrid(id: string, cols: number, rows?: number) {
   update(id, (list) => {
     const group = groupOf(list, id)!
     const board = { ...group.data.board!, cols, rows }
-    const extra = new Set(cellsOf(list, id).slice(capacity(board)).map((n) => n.id))
-    const [w, h] = sizeFor(ratioOf(board.ratio))
+    const cells = cellsOf(list, id)
+    const extra = new Set(cells.slice(capacity(board)).map((n) => n.id))
+    const [w, h] = sizeFor(cellAspect(board, cells.slice(0, capacity(board))))
     let at = { x: group.position.x + 2 * INSET + cols * w + (cols - 1) * GAP + 120, y: group.position.y }
     return setBoard(list, id, { cols, rows, free: undefined }).map((n): ReelNode => {
       if (!extra.has(n.id)) return n
@@ -263,12 +274,14 @@ export function unboard(id: string) {
 export async function fillSlot(id: string, picked: Picked) {
   const { nodes, addNode, setGraph } = useReel.getState()
   const group = groupOf(nodes, id)!
-  const index = cellsOf(nodes, id).length
+  const board = group.data.board!
+  const cells = cellsOf(nodes, id)
+  const index = cells.length
   const img = await loadImage(picked.url)
-  const at = slotAt(index, gridOf(index + 1, group.data.board!).cols, group.data.board!)
+  const at = slotAt(index, gridOf(index + 1, board).cols, cellAspect(board, cells))
   const added = addNode('image', at, { outputs: [picked.url], aspect: img.naturalWidth / img.naturalHeight, name: t('board.item', index + 1) })
   const next = useReel.getState()
-  setGraph(next.nodes.map((n) => (n.id === added ? withRatio({ ...n, parentId: id, selected: false }, group.data.board!.ratio) : n)), next.edges)
+  setGraph(next.nodes.map((n) => (n.id === added ? withRatio({ ...n, parentId: id, selected: false }, board.ratio) : n)), next.edges)
   relayout(id)
 }
 
@@ -276,6 +289,12 @@ function cover(g: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y:
   const [iw, ih] = [img.naturalWidth, img.naturalHeight]
   const [sw, sh] = iw / ih > w / h ? [ih * (w / h), ih] : [iw, iw / (w / h)]
   g.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h)
+}
+
+function contain(g: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
+  const scale = Math.min(w / img.naturalWidth, h / img.naturalHeight)
+  const [dw, dh] = [img.naturalWidth * scale, img.naturalHeight * scale]
+  g.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh)
 }
 
 function number(g: CanvasRenderingContext2D, n: number, x: number, y: number, w: number, h: number, px: number) {
@@ -306,7 +325,8 @@ export async function stitch(id: string, resolution: Resolution): Promise<string
   const srcs = cells.map(currentOutput)
   if (!srcs.some(Boolean)) throw new Error(t('board.stitch.nothing'))
   const { cols, rows } = gridOf(cells.length, board)
-  const aspect = ratioOf(board.ratio)
+  const aspect = cellAspect(board, cells)
+  const draw = board.ratio === ORIGINAL ? contain : cover
   const [cw, ch] = aspect >= 1 ? [Math.round(CELL * aspect), CELL] : [CELL, Math.round(CELL / aspect)]
   const scale = LONG[resolution] / Math.max(cols * cw, rows * ch)
   const c = document.createElement('canvas')
@@ -321,7 +341,7 @@ export async function stitch(id: string, resolution: Resolution): Promise<string
   for (let i = 0; i < cols * rows; i++) {
     const [x, y] = [(i % cols) * cw, Math.floor(i / cols) * ch]
     const img = srcs[i] ? await loadImage(srcs[i]!).catch(() => null) : null
-    if (img) cover(g, img, x, y, cw, ch)
+    if (img) draw(g, img, x, y, cw, ch)
     if (board.numbers) number(g, i + 1, x, y, cw, ch, px)
   }
   const name = t('board.stitch.name', resolution)

@@ -16,6 +16,7 @@
 .react-flow__node.cr-cell .cr-node-surface { width: 100% !important; height: 100% !important; border-radius: var(--radius-md); }
 .react-flow__node.cr-cell .cr-node-title { display: none; }
 .react-flow__node.cr-cell .cr-media { object-fit: cover; }
+.react-flow__node.cr-cell.is-fit .cr-media { object-fit: contain; }
 .react-flow__node.cr-cell.is-numbered::after {
   content: var(--cell-no); position: absolute; left: 14px; bottom: 10px; z-index: 6; pointer-events: none;
   color: var(--white); font-size: 28px; font-weight: 600; text-shadow: 0 2px 6px var(--black-45), 0 0 2px var(--black-55);

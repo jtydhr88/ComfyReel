@@ -1,7 +1,7 @@
 import { NodeResizer, type NodeProps } from '@xyflow/react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
-import { capacity, fillSlot, gridOf, liveOrder, relayout, slotAt, type Board } from '../canvas/board'
+import { capacity, cellAspect, fillSlot, gridOf, liveOrder, relayout, slotAt, type Board } from '../canvas/board'
 import { coverGroup, fitGroup } from '../canvas/commands'
 import { childrenOf } from '../canvas/derived'
 import { t } from '../platform/i18n'
@@ -63,8 +63,9 @@ function Slots({ id, board }: { id: string; board: Board }) {
     return s.nodes.some((n) => dragsInto(n, id)) ? null : cells.map((n) => `${n.id}@${Math.round(n.position.x)},${Math.round(n.position.y)}`).sort().join(' ')
   })
   const count = useReel((s) => childrenOf(s.nodes, id).length)
+  const aspect = useReel((s) => cellAspect(board, childrenOf(s.nodes, id)))
   const { cols, rows } = gridOf(count, board)
-  useEffect(() => { if (key !== null) relayout(id) }, [id, key])
+  useEffect(() => { if (key !== null) relayout(id) }, [id, key, aspect])
   const [menu, setMenu] = useState<HTMLElement | null>(null)
   const [history, setHistory] = useState(false)
   const entries = useHistory((s) => s.entries)
@@ -83,7 +84,7 @@ function Slots({ id, board }: { id: string; board: Board }) {
   return (
     <>
       {Array.from({ length: board.free ? 0 : cols * rows - count }, (_, i) => {
-        const { x, y, w, h } = slotAt(count + i, cols, board)
+        const { x, y, w, h } = slotAt(count + i, cols, aspect)
         return (
           <button key={i} className="cr-slot nodrag" style={{ left: x, top: y, width: w, height: h }} onClick={(e) => { e.stopPropagation(); open(e.currentTarget) }}>
             <IconPlus size={22} /><span>{t('board.cell')}</span>
